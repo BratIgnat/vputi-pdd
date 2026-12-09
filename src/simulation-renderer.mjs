@@ -25,23 +25,15 @@ export function sceneSVG(s){
   alt=x.effect==="brake"?"Синий автомобиль приближается слева, автомобиль у выезда из двора намерен повернуть направо. По условию немедленный выезд вынудит синего затормозить.":"Синий автомобиль уже проехал выезд. По условию выезд не повлияет на его движение.";
   break;
  case "access": {
-  const exit=x.direction==="exit",place={yard:"Двор",station:"АЗС",parking:"Парковка"}[x.place];
-  b=road+'<rect y="150" width="360" height="32" fill="#ded6c4"/><rect x="144" y="182" width="72" height="48" fill="#555d60"/>'+label(8,28,"Улица")+label(8,171,"Тротуар")+label(230,217,place);
-  b+=exit?car(180,210,-90,"#be915e")+'<path d="M180 182V138Q180 124 200 124H230" stroke="#f6ce83" stroke-width="3" stroke-dasharray="6 4" fill="none"/>':car(87,125,0,"#be915e")+'<path d="M118 125H163Q180 125 180 145V215" stroke="#f6ce83" stroke-width="3" stroke-dasharray="6 4" fill="none"/>';
+  const exit=x.direction==="exit",place={yard:"Двор",station:"АЗС",parking:"Парковка"}[x.place],path=x.actors.includes("bike")||x.actors.includes("sim");
+  b=road+'<rect y="150" width="360" height="32" fill="#ded6c4"/><rect x="144" y="182" width="72" height="48" fill="#555d60"/>'+label(8,28,"Улица")+label(8,179,"Тротуар")+label(230,217,place);
+  if(path)b+='<rect y="150" width="360" height="15" fill="#a0b69e"/><path d="M0 157H360" stroke="#527c69" stroke-dasharray="5 6" fill="none"/>'+label(8,161,"Велодорожка");
+  b+=exit?car(180,211,-90,"#be915e")+'<path d="M180 182V138Q180 124 200 124H230" stroke="#f6ce83" stroke-width="3" stroke-dasharray="6 4" fill="none"/>':car(87,125,0,"#be915e")+'<path d="M118 125H163Q180 125 180 145V215" stroke="#f6ce83" stroke-width="3" stroke-dasharray="6 4" fill="none"/>';
   if(x.actors.includes("car"))b+=car(62,125);
   if(x.actors.includes("opposite"))b+=car(283,72,180);
-  if(x.actors.includes("pedestrian"))b+=person(240,166)+'<path d="M225 165H202m6-4-6 4 6 4" stroke="#79593e" stroke-width="2" fill="none"/>';
-  if(x.actors.includes("bike")||x.actors.includes("sim")){
-   b+='<rect y="6" width="360" height="26" fill="#a5b79e" opacity=".8"/>';
-   // Separate crossing bicycle path in front of the access; no exact real-world scale.
-   b+='<rect y="35" width="360" height="10" fill="#c6cdbb"/>';
-   // Show a narrow path between carriageway and sidewalk, with text labels in separate margin.
-   b+='<rect y="149" width="360" height="17" fill="#a0b69e"/><path d="M0 157H360" stroke="#527c69" stroke-dasharray="5 6" fill="none"/>';
-   if(x.actors.includes("bike"))b+=bike(274,157)+'<path d="M251 157H223m6-4-6 4 6 4" stroke="#385f57" stroke-width="2" fill="none"/>';
-   if(x.actors.includes("sim"))b+=sim(270,165)+'<path d="M250 157H225m6-4-6 4 6 4" stroke="#385f57" stroke-width="2" fill="none"/>';
-   // Pedestrian is on the separate remaining sidewalk band.
-   if(x.actors.includes("pedestrian"))b=b.replace(person(240,166),person(240,180)).replace('M225 165H202m6-4-6 4 6 4','M225 179H202m6-4-6 4 6 4');
-  }
+  if(x.actors.includes("pedestrian"))b+='<g transform="translate(270 '+(path?174:166)+') scale(.65)">'+person(0,0)+'</g><path d="M255 '+(path?174:166)+'H227m6-4-6 4 6 4" stroke="#79593e" stroke-width="2" fill="none"/>';
+  if(x.actors.includes("bike"))b+='<g transform="translate(280 157) scale(.65)">'+bike(0,0)+'</g><path d="M255 157H227m6-4-6 4 6 4" stroke="#385f57" stroke-width="2" fill="none"/>';
+  if(x.actors.includes("sim"))b+='<g transform="translate(280 158) scale(.65)">'+sim(0,0)+'</g><path d="M255 157H227m6-4-6 4 6 4" stroke="#385f57" stroke-width="2" fill="none"/>';
   alt=(exit?"Выезд на улицу с территории: ":"Поворот с улицы на территорию: ")+place+". Участники указаны в текстовом условии; жёлтый пунктир — намерение водителя.";break;
  }
  case "belts":
