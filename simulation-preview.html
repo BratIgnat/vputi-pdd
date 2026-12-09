@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>В пути · лаборатории</title><style>*{box-sizing:border-box}body{max-width:680px;margin:0 auto;padding:20px;background:#f6f2e9;color:#21332d;font:17px/1.6 system-ui,sans-serif}h1,h2,h3{line-height:1.25}h1{font-size:27px}button,a{color:inherit}button{font:inherit;min-height:44px;background:#fffdf7;border:1px solid #a1a99e;border-radius:9px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #316a54;outline-offset:3px}button[aria-pressed=true]{border:2px solid #316a54;background:#e6eee2}small{display:block;color:#546459}.choices{display:grid;gap:8px;margin:15px 0}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}article{padding:16px 0;border-bottom:1px solid #d5d9cd}.feedback{padding:12px;border-left:3px solid #316a54;background:#fffdf7}figure{margin:20px 0}figcaption{font-size:13px;color:#546459}label{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px;border:1px solid #b6bdb0;border-radius:8px;background:#fffdf7}input{width:20px;height:20px;flex-shrink:0}p{overflow-wrap:anywhere}</style></head><body><a href="./content-preview.html">‹ К тестовому учебнику</a><h1>Дорожная лаборатория</h1><p><small>Тестовый стенд · учебные схемы условны. Не физическая симуляция и не инструкция по выбору безопасного интервала в реальном движении. Материалы требуют экспертной проверки.</small></p><main id="view">Загрузка...</main><noscript>Для лабораторий необходим JavaScript.</noscript><script type="module">
+import {createSimulationEngine} from "./src/simulation-engine.mjs";
+import {sceneSVG} from "./src/simulation-renderer.mjs";
+const view=document.querySelector("#view");
+const el=(tag,text,parent=view)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n};
+const btn=(text,fn,parent=view,disabled=false)=>{const b=el("button",text,parent);b.type="button";b.disabled=disabled;b.onclick=fn;return b};
+try{
+const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);return r.json()};
+const [data,content]=await Promise.all([load("./content/simulations-01.json"),load("./content/chapter-01.json")]);
+const engine=createSimulationEngine(data,content),key="vp_simulation_preview_v1";
+let done=new Set(),saveOK=true;try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved)){const valid=new Set(data.cases.map(c=>c.id));done=new Set(saved.filter(id=>valid.has(id)))}}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify([...done]));saveOK=true}catch{saveOK=false}}
+let lab=null,index=0,selection=[],result=null;
+function resetCase(){selection=[];result=null}
+function render(){
+ view.replaceChildren();
+ if(!saveOK)el("small","Хранилище недоступно; прогресс лабораторий может не сохраниться.");
+ if(!lab){el("p","Исследовано ситуаций: "+done.size+" / "+data.cases.length);el("small","Это прогресс практики с подсказками, не подтверждение освоения ПДД.");for(const l of engine.labs){const a=el("article");el("h2",l.title,a);el("small",l.count+" ситуаций",a);btn("Открыть",()=>{lab=engine.lab(l.id);index=0;resetCase();render()},a)}return}
+ const scene=lab.cases[index];btn("К лабораториям",()=>{lab=null;resetCase();render()});el("h2",lab.title);el("small","Ситуация "+(index+1)+" из "+lab.cases.length);
+ const f=el("figure");const diagram=el("div",undefined,f);diagram.innerHTML=sceneSVG(scene);el("figcaption","Условная схема. Решение основывается на явных условиях задачи.",f);
+ el("h3",scene.prompt);
+ const opts=el("div");opts.className="choices";
+ for(const o of scene.options){if(scene.multi){const l=el("label",undefined,opts),input=el("input",undefined,l);input.type="checkbox";input.checked=selection.includes(o.id);input.disabled=!!result;input.onchange=()=>{selection=input.checked?[...selection,o.id]:selection.filter(id=>id!==o.id);submit.disabled=selection.length===0};el("span",o.label,l)}
+ else{const b=btn(o.label,()=>{selection=[o.id];render()},opts,!!result);b.setAttribute("aria-pressed",String(selection.includes(o.id)))}}
+ const submit=btn("Проверить решение",()=>{result=engine.evaluate(scene.id,selection);if(result.correct){done.add(scene.id);persist()}render();document.getElementById("feedback")?.focus()},view,!!result||selection.length===0);
+ if(result){const area=el("section");area.className="feedback";area.id="feedback";area.tabIndex=-1;el("strong",result.correct?"Верно.":"Разберём ситуацию.",area);el("p",result.feedback,area);
+ if(!result.correct){el("p","Правильный выбор: "+scene.options.filter(o=>result.correctIds.includes(o.id)).map(o=>o.label).join("; "),area)}
+ el("small","ПДД: "+result.clause,area);const a=el("a","Нормативный источник",area);a.href=data.source;a.target="_blank";a.rel="noopener noreferrer";const controls=el("div");controls.className="controls";btn("Повторить",()=>{resetCase();render()},controls);btn(index+1<lab.cases.length?"Следующая ситуация":"К лабораториям",()=>{if(index+1<lab.cases.length){index++;resetCase()}else{lab=null;resetCase()}render();window.scrollTo(0,0)},controls)}
+}
+render();
+}catch(err){view.textContent="Не удалось загрузить лаборатории: "+err.message}
+</script></body></html>
