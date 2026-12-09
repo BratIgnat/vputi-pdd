@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0-draft",
+  "source": "https://base.garant.ru/1305770/",
+  "reviewStatus": "draft-needs-instructor-review",
+  "labs": [
+    {
+      "id": "s01.ch01.lab.roles",
+      "title": "Смена роли",
+      "caseIds": [
+        "s01.ch01.sim.role-bike",
+        "s01.ch01.sim.role-walk",
+        "s01.ch01.sim.role-passenger"
+      ]
+    },
+    {
+      "id": "s01.ch01.lab.street",
+      "title": "Анатомия улицы",
+      "caseIds": [
+        "s01.ch01.sim.road-whole",
+        "s01.ch01.sim.road-carriage",
+        "s01.ch01.sim.road-lane",
+        "s01.ch01.sim.road-sidewalk"
+      ]
+    },
+    {
+      "id": "s01.ch01.lab.yield",
+      "title": "Последствия манёвра",
+      "caseIds": [
+        "s01.ch01.sim.yield-brake",
+        "s01.ch01.sim.yield-clear"
+      ]
+    },
+    {
+      "id": "s01.ch01.lab.access",
+      "title": "Въезд и выезд",
+      "caseIds": [
+        "s01.ch01.sim.access-yard",
+        "s01.ch01.sim.access-station",
+        "s01.ch01.sim.access-entry"
+      ]
+    },
+    {
+      "id": "s01.ch01.lab.belts",
+      "title": "Перед поездкой",
+      "caseIds": [
+        "s01.ch01.sim.belt-four",
+        "s01.ch01.sim.belt-two"
+      ]
+    },
+    {
+      "id": "s01.ch01.lab.trip",
+      "title": "Одна обычная поездка",
+      "caseIds": [
+        "s01.ch01.sim.belt-two",
+        "s01.ch01.sim.role-passenger",
+        "s01.ch01.sim.access-yard",
+        "s01.ch01.sim.access-station",
+        "s01.ch01.sim.trip-caution",
+        "s01.ch01.sim.trip-place",
+        "s01.ch01.sim.access-entry"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "s01.ch01.sim.role-bike",
+      "type": "role",
+      "lessonId": "s01.ch01.lesson01",
+      "prompt": "Человек едет на велосипеде. Какова его роль?",
+      "config": {
+        "action": "rideBike"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.role-walk",
+      "type": "role",
+      "lessonId": "s01.ch01.lesson01",
+      "prompt": "Тот же человек спешился и ведёт велосипед рядом. Какова его роль?",
+      "config": {
+        "action": "walkBike"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.role-passenger",
+      "type": "role",
+      "lessonId": "s01.ch01.lesson01",
+      "prompt": "Макс садится в автомобиль отца как пассажир. Какова его роль при посадке?",
+      "config": {
+        "action": "board"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.road-whole",
+      "type": "road",
+      "lessonId": "s01.ch01.lesson02",
+      "prompt": "Что охватывает выделенная область?",
+      "config": {
+        "highlight": "road"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.road-carriage",
+      "type": "road",
+      "lessonId": "s01.ch01.lesson02",
+      "prompt": "Что выделено на схеме?",
+      "config": {
+        "highlight": "carriageway"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.road-lane",
+      "type": "road",
+      "lessonId": "s01.ch01.lesson02",
+      "prompt": "Что выделено на схеме?",
+      "config": {
+        "highlight": "lane"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.road-sidewalk",
+      "type": "road",
+      "lessonId": "s01.ch01.lesson02",
+      "prompt": "Что выделено на схеме?",
+      "config": {
+        "highlight": "sidewalk"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.yield-brake",
+      "type": "yield",
+      "lessonId": "s01.ch01.lesson04",
+      "prompt": "Если выехать сейчас, приближающийся автомобиль с преимуществом вынужден затормозить. Как поступить?",
+      "config": {
+        "effect": "brake"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.yield-clear",
+      "type": "yield",
+      "lessonId": "s01.ch01.lesson04",
+      "prompt": "Автомобиль с преимуществом уже проехал. В заданной ситуации выезд не вынудит его изменить движение. Выполнено ли по отношению к нему требование уступить при таком выезде?",
+      "config": {
+        "effect": "clear"
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.access-yard",
+      "type": "access",
+      "lessonId": "s01.ch01.lesson05",
+      "prompt": "Выезд со двора. По улице движется автомобиль, по тротуару идёт пешеход. Кому требуется уступить по пункту 8.3?",
+      "config": {
+        "direction": "exit",
+        "place": "yard",
+        "actors": [
+          "car",
+          "pedestrian"
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.access-station",
+      "type": "access",
+      "lessonId": "s01.ch01.lesson05",
+      "prompt": "Выезд с АЗС. По дороге движутся автомобиль и человек на СИМ по разрешённой для него части дороги. Кому требуется уступить по пункту 8.3?",
+      "config": {
+        "direction": "exit",
+        "place": "station",
+        "actors": [
+          "car",
+          "sim"
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.access-entry",
+      "type": "access",
+      "lessonId": "s01.ch01.lesson05",
+      "prompt": "Поворот с улицы на парковку. Водитель пересекает путь пешехода и велосипедиста, законно движущегося по велосипедной дорожке. Другой автомобиль едет в противоположном направлении, его путь не пересекается. Кому необходимо уступить именно по правилу съезда в пункте 8.3?",
+      "config": {
+        "direction": "enter",
+        "place": "parking",
+        "actors": [
+          "opposite",
+          "pedestrian",
+          "bike"
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.belt-four",
+      "type": "belts",
+      "lessonId": "s01.ch01.lesson07",
+      "prompt": "В машине четыре взрослых. Ремни исправны. Водитель пристёгнут. Отметь места, на которых ещё необходимо пристегнуться.",
+      "config": {
+        "occupied": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "fastened": [
+          0
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.belt-two",
+      "type": "belts",
+      "lessonId": "s01.ch01.lesson07",
+      "prompt": "В машине отец и Макс. Отец пристёгнут, Макс — нет. Отметь занятые места, на которых ещё нужно пристегнуться.",
+      "config": {
+        "occupied": [
+          0,
+          1
+        ],
+        "fastened": [
+          0
+        ]
+      },
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.trip-caution",
+      "type": "caution",
+      "lessonId": "s01.ch01.lesson06",
+      "prompt": "Ты имеешь преимущество, но заметил угрозу столкновения. Отменяет ли преимущество обязанность не создавать опасность?",
+      "config": {},
+      "status": "draft"
+    },
+    {
+      "id": "s01.ch01.sim.trip-place",
+      "type": "place",
+      "lessonId": "s01.ch01.lesson03",
+      "prompt": "Проезд непосредственно примыкает к дороге и ведёт на парковку, сквозное движение не предусмотрено. Считается ли выезд перекрёстком?",
+      "config": {
+        "place": "parking"
+      },
+      "status": "draft"
+    }
+  ]
+}
