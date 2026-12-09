@@ -4,6 +4,7 @@
 </style></head><body><h1>В пути · тестовый стенд контента</h1><aside>Не коммерческий интерфейс. Черновики главы и учебных материалов. Публикация в основном приложении не выполнена.</aside><nav id="nav"></nav><p id="status" role="status">Загрузка...</p><main id="view"></main><noscript>Для проверки движка требуется JavaScript.</noscript>
 <script type="module">
 import {createContentEngine} from "./src/content-engine.mjs";
+import {createLearningEngine} from "./src/learning-engine.mjs";
 const view=document.querySelector("#view"),status=document.querySelector("#status"),nav=document.querySelector("#nav");
 function el(tag,text,parent=view){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n}
 function btn(text,fn,parent=view,disabled=false){const n=el("button",text,parent);n.type="button";n.disabled=disabled;n.addEventListener("click",fn);return n}
@@ -15,24 +16,41 @@ try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw);const prev=
 let s=saved&&saved.stateVersion===1?e.clean(saved):e.migrate(legacy);
 if(s.mode==="live"&&!s.anchor)s=e.changeMode(s,"live",Date.now());
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(s));storage=true}catch{storage=false}status.textContent=storage?"Прогресс стенда сохранён отдельно от основной версии.":"Сохранение недоступно; состояние только в памяти."};
+const learning=createLearningEngine(c), learningKey="vp_learning_preview_v1";
+let savedLearning=null;try{savedLearning=JSON.parse(localStorage.getItem(learningKey)||"null")}catch{}
+let ls=savedLearning?.version===1?learning.clean(savedLearning):learning.migrate(s);
+let learningStorage=true,reviewFeedback=null,learningError="";
+function persistLearning(){try{localStorage.setItem(learningKey,JSON.stringify(ls));learningStorage=true}catch{learningStorage=false}}
+function recordPractice(q,o){try{const result=learning.answer(ls,q.id,o.id,Date.now());ls=result.state;persistLearning();const old=e.answer(s,q.id,o.id);s=old.state;persist();learningError=""}catch(err){learningError="Не удалось записать попытку: "+err.message}}
+const labels={unseen:"Не изучено",introduced:"Знакомство",understood:"Предварительное понимание",applied:"Предварительное применение",retained:"Предварительное закрепление"};
+function reviewDate(at){return at===null?"Не назначено":new Date(at).toLocaleString("ru-RU")}
 let page="book",episode=null,lesson=null;
-const switchTo=p=>{page=p;episode=null;lesson=null;render()};
-for(const [p,label] of [["book","История"],["study","Учёба"],["messages","Сообщения"],["calendar","Время"],["progress","Прогресс"]])btn(label,()=>switchTo(p),nav);
+const switchTo=p=>{page=p;episode=null;lesson=null;reviewFeedback=null;render()};
+for(const [p,label] of [["book","История"],["study","Учёба"],["review","Повторение"],["messages","Сообщения"],["calendar","Время"],["progress","Прогресс"]])btn(label,()=>switchTo(p),nav);
 function render(){
-view.replaceChildren();
+view.replaceChildren();if(learningError)el("p",learningError);if(!learningStorage)el("small","История обучения не сохраняется: хранилище недоступно.");
 if(page==="book"){
 if(episode){const item=c.episodes.find(x=>x.id===episode);if(!e.canRead(s,item.id)){episode=null;return render()}btn("К оглавлению",()=>{episode=null;render()});el("h2",item.title);el("small","День "+item.day+" · "+item.view);el("p",item.body).className="prose";for(const a of c.assets.filter(x=>x.episodeId===item.id)){if(a.status==="ready"){const img=el("img");img.src=a.src;img.alt=a.alt;img.style.maxWidth="100%";img.loading="lazy"}else el("small","Иллюстрация ожидается: "+a.description)}btn("Отметить прочитанным",()=>{s=e.markRead(s,item.id);persist();episode=null;render()});return}
 el("h2",c.chapter.title);for(const ep of c.episodes){const row=el("article");el("h3",ep.title,row);el("small",s.readIds.includes(ep.id)?"Прочитано":"День "+ep.day,row);btn("Читать",()=>{episode=ep.id;render()},row,!e.canRead(s,ep.id))}
 }else if(page==="study"){
 if(!lesson){el("h2","Учебные материалы");for(const l of c.lessons){const row=el("article");el("h3",l.title,row);el("small",l.clauses+" · "+(s.lessonIds.includes(l.id)?"Прочитано":"Не прочитано"),row);btn("Открыть",()=>{lesson=l.id;render()},row)}return}
-const l=c.lessons.find(x=>x.id===lesson);btn("К урокам",()=>{lesson=null;render()});el("h2",l.title);el("small","ПДД "+l.clauses+" · требуется актуальная правовая и экспертная проверка");el("p",l.objective);el("p",l.explanation);const link=el("a","Нормативный источник");link.href=l.source;link.target="_blank";link.rel="noopener noreferrer";el("p","Лаборатория (пока сценарий): "+l.labBrief);btn("Отметить прочитанным",()=>{s=e.markLesson(s,l.id);persist();render()});
-for(const q of c.questions.filter(x=>x.lessonId===l.id)){const row=el("article");el("h3",q.question,row);const opts=el("div",undefined,row);opts.className="options";for(const o of q.options){const b=btn(o.text,()=>{const result=e.answer(s,q.id,o.id);s=result.state;persist();render();document.getElementById(q.id)?.focus()},opts);b.setAttribute("aria-pressed",String(s.answers[q.id]===o.id))}if(s.answers[q.id]){const f=el("p",(s.answers[q.id]===q.correctOptionId?"Верно. ":"Разберёмся. ")+q.feedback,row);f.className="feedback";f.id=q.id;f.tabIndex=-1}}
+const l=c.lessons.find(x=>x.id===lesson);btn("К урокам",()=>{lesson=null;render()});el("h2",l.title);el("small","ПДД "+l.clauses+" · требуется актуальная правовая и экспертная проверка");el("p",l.objective);el("p",l.explanation);const link=el("a","Нормативный источник");link.href=l.source;link.target="_blank";link.rel="noopener noreferrer";el("p","Лаборатория (пока сценарий): "+l.labBrief);btn("Отметить прочитанным",()=>{try{if(c.lessons.slice(0,7).some(u=>u.id===l.id)){ls=learning.read(ls,l.id,Date.now());persistLearning()}s=e.markLesson(s,l.id);persist();learningError=""}catch(err){learningError=err.message}render()});
+for(const q of c.questions.filter(x=>x.lessonId===l.id)){const row=el("article");el("h3",q.question,row);const opts=el("div",undefined,row);opts.className="options";for(const o of q.options){const b=btn(o.text,()=>{recordPractice(q,o);render();document.getElementById(q.id)?.focus()},opts);b.setAttribute("aria-pressed",String(s.answers[q.id]===o.id))}if(s.answers[q.id]){const f=el("p",(s.answers[q.id]===q.correctOptionId?"Верно. ":"Разберёмся. ")+q.feedback,row);f.className="feedback";f.id=q.id;f.tabIndex=-1}}
+}else if(page==="review"){
+el("h2","Повторение");
+el("small","Учебные часы независимы от сюжетного календаря. Интервалы — рабочая модель, не гарантия запоминания.");
+if(reviewFeedback){el("p",reviewFeedback.text).className="feedback";el("small",reviewFeedback.credited?"Отложенная проверка засчитана.":"Интервал не повышен.");btn("Далее",()=>{reviewFeedback=null;render()});return}
+const report=learning.derive(ls,Date.now()),next=report.reviewQueue[0];
+if(next){const q=c.questions.find(x=>x.id===next.questionId),u=report.units.find(x=>x.id===next.unitId);el("small",u.title);el("h3",q.question);const opts=el("div");opts.className="options";for(const o of q.options)btn(o.text,()=>{try{const result=learning.answer(ls,q.id,o.id,Date.now(),"review");ls=result.state;persistLearning();s=e.answer(s,q.id,o.id).state;persist();reviewFeedback={text:(result.correct?"Верно. ":"Разберёмся. ")+result.feedback,credited:result.credited};learningError=""}catch(err){learningError=err.message}render()},opts)}
+else{el("p","Сейчас нет доступных заданий на отложенное повторение.");const dates=report.units.filter(u=>u.dueAt!==null&&u.dueAt>Date.now()).map(u=>u.dueAt);if(dates.length)el("p","Ближайшее повторение: "+reviewDate(Math.min(...dates)));if(report.units.some(u=>u.overdue&&!u.reviewQuestion))el("small","Некоторые повторения ожидают паузы после разбора или подходящей задачи.")}
+btn("К учебным материалам",()=>switchTo("study"));
 }else if(page==="messages"){
 el("h2","Переписка");const messages=e.availableMessages(s,Date.now());s=e.markSeen(s,Date.now());persist();for(const m of messages){const row=el("article");el("small",m.sender+" · "+m.stamp,row);el("p",m.text,row)}
 }else if(page==="calendar"){
 el("h2","Сюжетное время");const remaining=Math.ceil((c.chapter.deadlineMinute*60000-e.elapsed(s,Date.now()))/60000);el("p",remaining===0?"Дедлайн наступил.":"До встречи: "+Math.floor(remaining/1440)+" дн. "+Math.floor(remaining%1440/60)+" ч. "+remaining%60+" мин.");el("small","Режим: "+(s.mode==="live"?"Живая история":"Роман"));for(const [m,t] of [["novel","Роман"],["live","Живая история"]])btn(t,()=>{s=e.changeMode(s,m,Date.now());persist();render()},view,s.mode===m);btn("Следующий сюжетный день",()=>{s=e.advance(s);persist();render()},view,s.mode!=="novel"||remaining===0);
-}else{el("h2","Прогресс");const p=e.progress(s);el("p","История: "+p.read+" / "+p.episodes);el("p","Прочитано уроков: "+p.lessonsRead+" / "+p.lessons);el("p","Разобрано вопросов: "+p.attempted+" / "+p.questions);el("p","Текущие правильные ответы: "+p.correct+" / "+p.questions);el("p","Старые задачи выезда: "+p.legacyYard+" / 2");el("small","Прочтение и последний ответ не означают устойчивое освоение.");}
+}else{el("h2","Прогресс");const p=e.progress(s);el("p","История: "+p.read+" / "+p.episodes);el("p","Прочитано уроков: "+p.lessonsRead+" / "+p.lessons);el("p","Разобрано вопросов: "+p.attempted+" / "+p.questions);el("p","Текущие правильные ответы: "+p.correct+" / "+p.questions);el("p","Старые задачи выезда: "+p.legacyYard+" / 2");el("small","Прочтение и последний ответ не означают устойчивое освоение.");
+const report=learning.derive(ls,Date.now());el("h2","Освоение тем");el("p","Записано попыток: "+report.attempts+" · доступно повторений: "+report.reviewQueue.length);for(const u of report.units){const row=el("article");el("h3",u.title,row);el("p",labels[u.stage],row);el("small","Разных первых правильных ответов: "+u.distinctFirstCorrect+" · ошибок: "+u.wrong+" · подтверждённых интервалов: "+u.reviewStep,row);el("small","Следующее повторение: "+reviewDate(u.dueAt),row);if(u.needsTransfer)el("small","Для проверки переноса знаний нужны новые задачи.",row)}btn("Повторить",()=>switchTo("review"));}
 }
-persist();render();setInterval(()=>{if(page==="calendar"&&s.mode==="live"&&document.activeElement?.tagName!=="BUTTON")render()},15000);
+persist();persistLearning();render();setInterval(()=>{if(page==="calendar"&&s.mode==="live"&&document.activeElement?.tagName!=="BUTTON")render()},15000);
 }catch(err){status.textContent="Не удалось загрузить тестовый стенд: "+err.message;}
 </script></body></html>
