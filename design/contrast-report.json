@@ -1,0 +1,215 @@
+{
+  "method": "WCAG relative luminance ratio; token pairs only",
+  "results": [
+    {
+      "theme": "light",
+      "pair": "ink/bg",
+      "ratio": 11.93,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "ink/surface",
+      "ratio": 13.1,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "muted/bg",
+      "ratio": 5.4,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "muted/surface",
+      "ratio": 5.93,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "onPrimary/primary",
+      "ratio": 6.32,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "accent/bg",
+      "ratio": 5.31,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "accent/surface",
+      "ratio": 5.83,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "success/successBg",
+      "ratio": 6.45,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "error/errorBg",
+      "ratio": 5.64,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "ink/diary",
+      "ratio": 9.88,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "onCinema/cinema",
+      "ratio": 12.04,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "control/surface",
+      "ratio": 3.92,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "control/bg",
+      "ratio": 3.57,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "focus/surface",
+      "ratio": 6.22,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "focus/bg",
+      "ratio": 5.66,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "ink/bg",
+      "ratio": 14.74,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "ink/surface",
+      "ratio": 12.19,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "muted/bg",
+      "ratio": 9.22,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "muted/surface",
+      "ratio": 7.63,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "onPrimary/primary",
+      "ratio": 8.94,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "accent/bg",
+      "ratio": 10.6,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "accent/surface",
+      "ratio": 8.76,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "success/successBg",
+      "ratio": 6.32,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "error/errorBg",
+      "ratio": 7.57,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "ink/diary",
+      "ratio": 9.81,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "onCinema/cinema",
+      "ratio": 14.93,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "control/surface",
+      "ratio": 4.35,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "control/bg",
+      "ratio": 5.26,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "focus/surface",
+      "ratio": 9.2,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "focus/bg",
+      "ratio": 11.13,
+      "min": 3,
+      "pass": true
+    }
+  ]
+}
