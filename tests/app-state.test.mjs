@@ -1,0 +1,38 @@
+import {readFileSync} from "node:fs";
+import {createContentEngine} from "../src/content-engine.mjs";
+import {createLearningEngine} from "../src/learning-engine.mjs";
+import {createSimulationEngine} from "../src/simulation-engine.mjs";
+import {createAppState} from "../src/app-state.mjs";
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
+function runAppTests(c,d,createContentEngine,createLearningEngine,createSimulationEngine,createAppState){
+ const story=createContentEngine(c),learning=createLearningEngine(c),sim=createSimulationEngine(d,c),s=createAppState(c,d,story,learning),T=1700000000000,p="s01.ch01.",checks=[];
+ const check=(name,ok)=>{if(!ok)throw Error(name);checks.push(name)};
+ const z=s.restore(null,{},T);
+ check("fresh state",z.version===1&&s.resume(z).id===p+"ep01"&&z.learning.events.length===0);
+ const old={mode:"live",elapsed:1000,anchor:T-100,read:[0,1,2],seen:["m1"],learn:[0,1]},m=s.restore(null,old,T);
+ check("legacy read IDs preserved",m.story.readIds.join(",")===[p+"ep01",p+"ep02",p+"ep05"].join(","));
+ check("legacy clock and task history preserved",m.story.anchor===T-100&&m.story.elapsed===1000&&m.story.legacyYardIds.length===2);
+ check("resume skips read and does not unlock finale",s.resume(m).id===p+"ep03"&&!story.canRead(m.story,p+"ep06"));
+ check("legacy migration no fabricated learning",m.learning.events.length===0);
+ let x=s.position(z,p+"ep01",3);
+ check("reading position round trip",s.restore(JSON.parse(JSON.stringify(x)),old,T).positions[p+"ep01"].paragraph===3);
+ check("saved state wins over legacy",s.restore(JSON.parse(JSON.stringify(x)),old,T).story.readIds.length===0);
+ check("locked episode position ignored",s.position(x,p+"ep06",0)===x);
+ check("out-of-range position ignored",s.position(x,p+"ep01",9999)===x);
+ check("outdated paragraph anchor discarded",!s.clean({...x,positions:{[p+"ep01"]:{body:"changed",paragraph:0}}}).positions[p+"ep01"]);
+ x=s.finish(x,p+"ep01");check("finish updates story and resume",x.story.readIds.includes(p+"ep01")&&x.lastEpisode===null&&s.resume(x).id===p+"ep02");
+ let rejected=false;try{s.finish(z,p+"ep06")}catch{rejected=true}check("cannot finish locked finale",rejected);
+ let l=s.readLesson(z,p+"lesson01",T);
+ check("lesson exposure in both engines",l.story.lessonIds.includes(p+"lesson01")&&l.learning.events.length===1&&learning.derive(l.learning,T).units[0].stage==="introduced");
+ const q=c.questions[0],r=s.answer(l,q.id,q.correctOptionId,T+1,"practice");
+ check("answer updates both engines",r.correct&&r.state.story.answers[q.id]===q.correctOptionId&&r.state.learning.events.length===2);
+ check("old state immutable",l.learning.events.length===1&&!Object.hasOwn(l.story.answers,q.id));
+ const lab=sim.lab(p+"lab.access"),first=lab.cases[0],correct=sim.evaluate(first.id,["car","pedestrian"]);
+ check("guided case completion distinct",s.complete(s.complete(z,first.id,correct),first.id,correct).completed.length===1);
+ check("lab cannot award learning credit",s.complete(z,first.id,correct).learning.events.length===0);
+ check("incorrect lab not completed",s.complete(z,first.id,sim.evaluate(first.id,["car"])).completed.length===0);
+ check("invalid preferences and case ids removed",s.clean({...z,preferences:{theme:"bad",readingSize:"bad"},completed:["bad"]}).preferences.theme==="system"&&s.clean({...z,completed:["bad"]}).completed.length===0);
+ rejected=false;try{s.restore({version:2},old,T)}catch{rejected=true}check("unknown version rejected rather than overwritten",rejected);
+ return checks;
+}
+const checks=runAppTests(read("../content/chapter-01.json"),read("../content/simulations-01.json"),createContentEngine,createLearningEngine,createSimulationEngine,createAppState);for(const t of checks)console.log("PASS",t);console.log(checks.length+" tests passed");
