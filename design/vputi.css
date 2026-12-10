@@ -121,3 +121,7 @@ body.vp { margin:0; background:var(--vp-bg); color:var(--vp-ink); font:17px/1.55
 .vp-skip { position:absolute; left:12px; top:-100px; z-index:10; }
 .vp-skip:focus { top:12px; background:var(--vp-surface); padding:12px; }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Explicitly override component display rules for hidden navigation. */
+.vp [hidden] { display:none !important; }
+.vp-label:focus-within { outline:2px solid var(--vp-focus); outline-offset:2px; }
