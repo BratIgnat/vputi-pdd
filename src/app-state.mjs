@@ -1,0 +1,43 @@
+// Integrated application state; existing production keys remain read-only.
+export function createAppState(content,simulations,storyEngine,learningEngine){
+ const validCase=new Set(simulations.cases.map(x=>x.id)),episodes=new Map(content.episodes.map(e=>[e.id,e]));
+ const defaults={theme:"system",readingSize:"normal"};
+ function clean(raw){
+  const r=raw&&typeof raw==="object"?raw:{};
+  const story=storyEngine.clean(r.story), learning=learningEngine.clean(r.learning);
+  const completed=[...new Set((Array.isArray(r.completed)?r.completed:[]).filter(id=>validCase.has(id)))];
+  const preferences={theme:["light","dark","system"].includes(r.preferences?.theme)?r.preferences.theme:defaults.theme,readingSize:["small","normal","large","xlarge"].includes(r.preferences?.readingSize)?r.preferences.readingSize:defaults.readingSize};
+  const positions={};
+  if(r.positions&&typeof r.positions==="object")for(const [id,p] of Object.entries(r.positions)){
+   const ep=episodes.get(id);if(ep&&p?.body===ep.body&&Number.isInteger(p.paragraph)&&p.paragraph>=0&&p.paragraph<ep.body.split("\n\n").length)positions[id]={body:ep.body,paragraph:p.paragraph};
+  }
+  const lastEpisode=episodes.has(r.lastEpisode)&&storyEngine.canRead(story,r.lastEpisode)?r.lastEpisode:null;
+  return {version:1,story,learning,completed,preferences,positions,lastEpisode};
+ }
+ function migrate(old,now){
+  let story=storyEngine.migrate(old);
+  if(story.mode==="live"&&!story.anchor)story=storyEngine.changeMode(story,"live",now);
+  return clean({story,learning:learningEngine.migrate(story)});
+ }
+ function restore(raw,old,now){
+  if(raw&&raw.version!==1)throw Error("Unsupported application state version");
+  return raw?clean(raw):migrate(old,now);
+ }
+ function resume(s){const id=s.lastEpisode;if(id&&!s.story.readIds.includes(id)&&storyEngine.canRead(s.story,id))return episodes.get(id);return storyEngine.nextEpisode(s.story)}
+ function position(s,id,paragraph){
+  const ep=episodes.get(id);if(!ep||!storyEngine.canRead(s.story,id)||!Number.isInteger(paragraph)||paragraph<0||paragraph>=ep.body.split("\n\n").length)return s;
+  return {...s,lastEpisode:id,positions:{...s.positions,[id]:{body:ep.body,paragraph}}};
+ }
+ function finish(s,id){return {...s,story:storyEngine.markRead(s.story,id),lastEpisode:s.lastEpisode===id?null:s.lastEpisode}}
+ function answer(s,id,opt,at,mode){
+  const learned=learningEngine.answer(s.learning,id,opt,at,mode),story=storyEngine.answer(s.story,id,opt);
+  return {state:{...s,story:story.state,learning:learned.state},correct:learned.correct,credited:learned.credited,feedback:learned.feedback};
+ }
+ function readLesson(s,id,at){
+  const story=storyEngine.markLesson(s.story,id);
+  const learning=content.lessons.slice(0,7).some(l=>l.id===id)?learningEngine.read(s.learning,id,at):s.learning;
+  return {...s,story,learning};
+ }
+ function complete(s,id,result){if(!validCase.has(id)||!result?.correct||result.credit!=="guided-practice-only")return s;return {...s,completed:[...new Set([...s.completed,id])]}}
+ return {clean,migrate,restore,resume,position,finish,answer,readLesson,complete};
+}
