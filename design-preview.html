@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>В пути · Design System 3.0</title><link rel="stylesheet" href="./design/vputi.css"><style>
+.ds-tools{display:grid;gap:12px;padding:12px 0 16px;border-bottom:1px solid var(--vp-line)}.ds-tools select{font:inherit;min-height:44px;max-width:100%;padding:6px;border:1px solid var(--vp-control);border-radius:8px;color:var(--vp-ink);background:var(--vp-surface)}.ds-tools label{display:grid;gap:4px}.ds-controls{display:flex;flex-wrap:wrap;gap:10px}.ds-tools .vp-meta{margin-top:0}.ds-main{padding:24px 0;display:grid;gap:20px}.ds-main:focus{outline:none}.ds-nav-icon{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ds-actions{display:grid;gap:10px}.ds-spacer{height:8px}.ds-note{border-left:2px solid var(--vp-accent);padding-left:12px}.ds-progress-row{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--vp-line)}.ds-page{display:grid;gap:16px}.ds-layout{display:grid;gap:12px}.ds-cover{display:grid;place-items:center;min-height:140px;padding:20px;text-align:center;border:1px dashed var(--vp-control);border-radius:10px}.ds-cover span{color:var(--vp-muted)}.ds-reader-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ds-selection{display:grid;gap:8px}.ds-tools summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.ds-tools summary::before{content:"＋";margin-right:8px}.ds-tools[open] summary::before{content:"−"}.vp-nav{position:sticky;bottom:0;background:var(--vp-bg);padding-bottom:calc(8px + var(--vp-safe-bottom))}.ds-reader-footer{padding:16px 0}.ds-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.ds-top a{font-size:13px}.ds-page .vp-section:first-child{padding-top:0}
+</style></head>
+<body class="vp"><a class="vp-skip" href="#view">К содержанию</a><div class="vp-shell">
+<header class="ds-top"><h1>В пути.</h1><a href="./content-preview.html">Тестовый учебник</a></header>
+<details class="ds-tools"><summary>Настройки демонстрации</summary><p class="vp-meta">Дизайн-стенд: образец композиции, не пользовательский прогресс. Утверждённые сюжетные изображения пока не подключены.</p><div class="ds-controls"><label>Тема<select id="theme"><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="system">Системная</option></select></label><label>Размер текста<select id="size"><option value="small">18</option><option value="normal" selected>20</option><option value="large">23</option><option value="xlarge">26</option></select></label></div></details>
+<main id="view" class="ds-main" tabindex="-1" aria-live="off"><p>Загрузка стенда…</p></main><nav class="vp-nav" id="nav" aria-label="Основные разделы"></nav><noscript>Для стенда нужен JavaScript.</noscript></div>
+<script type="module">
+import {createSimulationEngine} from "./src/simulation-engine.mjs";
+import {sceneSVG} from "./src/simulation-renderer.mjs";
+const view=document.querySelector("#view"),nav=document.querySelector("#nav");
+const icons={today:'<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/>',story:'<path d="M12 5c-3-3-6-3-9-2v16c4-1 7 0 9 2 2-2 5-3 9-2V3c-3-1-6-1-9 2v16"/>',practice:'<path d="M6 22 10 2m4 0 4 20m-6-4v-3m0-4V8m0-4V2"/>',progress:'<path d="M3 20h18M6 16v-4m6 4V8m6 8V4"/>'};
+const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
+const button=(text,fn,parent=view,kind="",disabled=false)=>{const b=node("button",text,parent,"vp-btn "+kind);b.type="button";b.disabled=disabled;b.addEventListener("click",fn);return b};
+const theme=document.querySelector("#theme"),size=document.querySelector("#size");
+function apply(){if(theme.value==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme.value;document.documentElement.dataset.readingSize=size.value}
+theme.addEventListener("change",apply);size.addEventListener("change",apply);apply();
+try{
+ const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);return r.json()};
+ const [c,d]=await Promise.all([load("./content/chapter-01.json"),load("./content/simulations-01.json")]);
+ const e=createSimulationEngine(d,c),episode=c.episodes.find(x=>x.id==="s01.ch01.ep02");
+ const lab=e.labs.find(x=>x.id==="s01.ch01.lab.access"),scenes=e.lab(lab.id).cases;
+ let page="today",scenario=0,selection=[],feedback=null;
+ function switchTo(p){page=p;render();view.focus({preventScroll:true});window.scrollTo(0,0)}
+ function section(parent=view){return node("section",undefined,parent,"vp-section")}
+ function heading(title,kicker){if(kicker)node("p",kicker,view,"vp-kicker");node("h2",title)}
+ function render(){
+ view.replaceChildren();nav.replaceChildren();nav.hidden=page==="reader";
+ for(const [id,title] of [["today","Сегодня"],["story","История"],["practice","Практика"],["progress","Прогресс"]]){const b=node("button",undefined,nav);b.type="button";b.innerHTML='<svg class="ds-nav-icon" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';node("span",title,b);if(page===id)b.setAttribute("aria-current","page");b.onclick=()=>switchTo(id)}
+ if(page==="today"){
+ const meta=node("div",undefined,view,"vp-row vp-between");node("span","Глава I · Понедельник",meta,"vp-kicker");node("span","До субботы — 5 дней",meta,"vp-meta");
+ const cover=node("div",undefined,view,"ds-cover");node("span","Место утверждённой иллюстрации · 16:9",cover,"vp-meta");
+ node("h1",episode.title);node("p",episode.body.split("\n\n")[0]);button("Продолжить чтение",()=>switchTo("reader"),view,"vp-btn--primary vp-btn--full");
+ const msg=section();node("span","Сюжетная переписка · пример",msg,"vp-meta");node("h3","Отец",msg);node("p",c.messages.find(x=>x.id==="s01.ch01.msg02").text,msg);node("span","Пн · 17:00",msg,"vp-meta");
+ const study=section();node("h3","Сегодня в практике",study);node("p","Разобраться, как выезжать со двора.",study);button("К лаборатории",()=>switchTo("practice"),study);
+ }else if(page==="story"){
+ heading(c.chapter.title,"Глава I");node("p","Шесть эпизодов · демонстрационное оглавление",view,"vp-meta");
+ for(const ep of c.episodes){const row=section();node("span","День "+ep.day,row,"vp-meta");node("h3",ep.title,row);if(ep.id===episode.id)button("Читать",()=>switchTo("reader"),row,"vp-btn--primary");else node("span","Не входит в этот дизайн-образец",row,"vp-meta")}
+ }else if(page==="reader"){
+ const top=node("div",undefined,view,"ds-reader-head");button("‹ История",()=>switchTo("story"),top,"vp-btn--quiet");button("Аа · размер",()=>{const controls=document.querySelector(".ds-tools");controls.open=true;size.focus()},top,"vp-btn--quiet");
+ const article=node("article",undefined,view,"vp-reader");node("div","Глава I · День 2",article,"vp-kicker");node("h1",episode.title,article);for(const para of episode.body.split("\n\n"))node("p",para,article);
+ const end=node("div",undefined,view,"ds-reader-footer");button("К оглавлению",()=>switchTo("story"),end,"vp-btn--primary vp-btn--full"); 
+ }else if(page==="practice"){
+ heading(lab.title,"Дорожная лаборатория");const scene=scenes[scenario];node("p","Ситуация "+(scenario+1)+" из "+scenes.length,view,"vp-meta");
+ const fig=node("div",undefined,view,"vp-diagram");fig.innerHTML=sceneSVG(scene);node("span","Условная схема · учитывай текстовое условие",view,"vp-meta");node("h3",scene.prompt);
+ const options=node("div",undefined,view,"ds-selection");const submit=button("Проверить решение",()=>{feedback=e.evaluate(scene.id,selection);render();document.querySelector("#ds-feedback")?.focus()},view,"vp-btn--primary vp-btn--full",!selection.length||!!feedback);
+ for(const o of scene.options){const l=node("label",undefined,options,"vp-label");const input=node("input",undefined,l);input.type=scene.multi?"checkbox":"radio";input.name="answer";input.checked=selection.includes(o.id);input.disabled=!!feedback;input.onchange=()=>{selection=scene.multi?(input.checked?[...selection,o.id]:selection.filter(id=>id!==o.id)):[o.id];submit.disabled=!selection.length};node("span",o.label,l)}
+ if(feedback){const f=node("section",undefined,view,"vp-feedback "+(feedback.correct?"":"vp-feedback--error"));f.id="ds-feedback";f.tabIndex=-1;node("strong",feedback.correct?"Верно.":"Разберём ситуацию.",f);node("p",feedback.feedback,f);if(!feedback.correct)node("p","Правильный выбор: "+scene.options.filter(o=>feedback.correctIds.includes(o.id)).map(o=>o.label).join("; "),f);node("p","ПДД · "+feedback.clause,f);
+ const row=node("div",undefined,view,"vp-row");button("Повторить",()=>{selection=[];feedback=null;render()},row);button("Следующая ситуация",()=>{scenario=(scenario+1)%scenes.length;selection=[];feedback=null;render()},row,"vp-btn--primary")}
+ node("p","Черновик учебного материала. Требуется экспертная проверка.",view,"vp-meta");
+ }else{
+ heading("Карта знаний","Прогресс");node("p","Демонстрационные состояния, не оценка твоих знаний.",view,"vp-meta");
+ const states=["Знакомство","Предварительное понимание","Не изучено","Не изучено","Знакомство","Не изучено","Не изучено"];
+ for(const [i,l] of c.lessons.slice(0,7).entries()){const row=node("div",undefined,view,"ds-progress-row");node("h3",l.title,row);node("span",states[i],row,"vp-status");const meter=node("div",undefined,row,"vp-progress");meter.setAttribute("aria-hidden","true");const bar=node("span",undefined,meter);bar.style.width=states[i]==="Не изучено"?"0%":states[i]==="Знакомство"?"20%":"40%"}
+ const next=node("section",undefined,view,"vp-diary");node("h3","Повторение",next);node("p","Пример очереди: выезд с прилегающей территории.",next);button("Открыть практику",()=>switchTo("practice"),next,"vp-btn--primary");
+ }
+ }
+ render();
+}catch(err){view.textContent="Не удалось загрузить стенд: "+err.message}
+</script></body></html>
