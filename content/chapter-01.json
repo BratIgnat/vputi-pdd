@@ -871,57 +871,64 @@
       "id": "s01.ch01.art01",
       "episodeId": "s01.ch01.ep01",
       "description": "Антон в дверях",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/anton-at-the-door.webp",
+      "alt": "Антон в застёгнутой куртке стоит на пороге квартиры Макса.",
+      "afterParagraph": "Антон приехал около восьми. Поставил машину под окнами, поднялся и, не снимая куртки, попросил стакан воды."
     },
     {
       "id": "s01.ch01.art02",
       "episodeId": "s01.ch01.ep01",
       "description": "Разговор за кухонным столом",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/kitchen-conversation.webp",
+      "alt": "Макс и Антон сидят друг напротив друга за столом на кухне.",
+      "afterParagraph": "Макс сел напротив."
     },
     {
       "id": "s01.ch01.art03",
       "episodeId": "s01.ch01.ep02",
       "description": "Отец и Макс в салоне Focus",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/inside-the-focus.webp",
+      "alt": "Отец за рулём универсала, Макс на переднем пассажирском сиденье.",
+      "afterParagraph": "Отец включил передачу и медленно выехал с парковочного места."
     },
     {
       "id": "s01.ch01.art04",
       "episodeId": "s01.ch01.ep02",
       "description": "Колёса возле гаража",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/winter-wheel.webp",
+      "alt": "Макс грузит зимнее колесо в багажник, отец стоит у гаража.",
+      "afterParagraph": "Они вынесли первое колесо и положили его в багажник."
     },
     {
       "id": "s01.ch01.art05",
       "episodeId": "s01.ch01.ep02",
       "description": "Школьная фотография",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/school-photo.webp",
+      "alt": "На фотографии в рамке школьники Макс и Антон сидят на капоте машины.",
+      "afterParagraph": "На полке стояла фотография в рамке. Они с Антоном, ещё школьники, сидели на капоте отцовского универсала. Антон показывал в камеру два пальца. Макс держал в руках бутылку лимонада."
     },
     {
       "id": "s01.ch01.art06",
       "episodeId": "s01.ch01.ep03",
       "description": "Коридор автошколы",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/driving-school-hallway.webp",
+      "alt": "Макс с рюкзаком стоит в коридоре у стеклянной двери автошколы.",
+      "afterParagraph": "Автошкола занимала два кабинета на втором этаже здания, в котором раньше, судя по вывеске, располагалось туристическое агентство."
     },
     {
       "id": "s01.ch01.art07",
       "episodeId": "s01.ch01.ep03",
       "description": "Первое появление Веры",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/vera.webp",
+      "alt": "Вера держит очки в руке и смотрит на Макса.",
+      "afterParagraph": "— А водили раньше?"
     },
     {
       "id": "s01.ch01.art08",

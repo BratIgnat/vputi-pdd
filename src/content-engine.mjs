@@ -18,7 +18,13 @@ export function createContentEngine(c){
   for(const g of ["episodes","lessons"])for(const id of by[g].keys())dependencies(g,id);
   for(const q of c.questions){refs([q.lessonId],"lessons");assert(Array.isArray(q.options)&&q.options.length>=2&&q.options.every(o=>typeof o.id==="string"&&typeof o.text==="string")&&new Set(q.options.map(o=>o.id)).size===q.options.length&&q.options.some(o=>o.id===q.correctOptionId)&&q.feedback,"Invalid question")}
   c.messages.forEach((m,i)=>{refs(m.requires,"episodes");assert(validTime(m.atMinute)&&m.sender&&m.text&&(!i||c.messages[i-1].atMinute<=m.atMinute),"Invalid message")});
-  for(const a of c.assets){refs([a.episodeId],"episodes");assert(a.status==="pending"&&a.src===null||a.status==="ready"&&typeof a.src==="string"&&a.src.startsWith("assets/")&&!a.src.includes("..")&&typeof a.alt==="string"&&a.alt.trim(),"Invalid asset")}
+  for(const asset of c.assets){
+    refs([asset.episodeId],"episodes");
+    if(asset.status==="pending"&&asset.src===null)continue;
+    assert(asset.status==="ready"&&typeof asset.src==="string"&&asset.src.startsWith("assets/")&&!asset.src.includes("..")&&typeof asset.alt==="string"&&asset.alt.trim(),"Invalid asset");
+    const paragraphs=by.episodes.get(asset.episodeId).body.split("\n\n");
+    assert(asset.afterParagraph!=="***"&&paragraphs.filter(p=>p===asset.afterParagraph).length===1,"Invalid asset placement "+asset.id);
+  }
   refs(c.legacy.read,"episodes");refs(c.legacy.seen,"messages");assert(Array.isArray(c.legacy.yard)&&new Set(c.legacy.yard).size===c.legacy.yard.length,"Invalid legacy tasks");
   const END=c.chapter.deadlineMinute*60000,clamp=n=>Math.min(END,Math.max(0,Number.isFinite(n)?n:0)),distinct=a=>[...new Set(a)],allowed=(a,g)=>distinct(Array.isArray(a)?a.filter(id=>by[g].has(id)):[]);
   const epDeps=new Map(c.episodes.map(e=>[e.id,[...dependencies("episodes",e.id)]]));

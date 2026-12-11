@@ -43,7 +43,13 @@ try{
  const head=(title,kicker)=>{if(kicker)node("p",kicker,view,"vp-kicker");node("h2",title)};
  const backLink=(text,fn=back)=>button("‹ "+text,fn,view,quiet+" app-back");
  function timeInfo(){const ms=story.elapsed(state.story,now()),mins=Math.ceil((c.chapter.deadlineMinute*60000-ms)/60000),day=Math.min(7,Math.floor((ms/60000+1200)/1440)+1);return {day,mins,label:mins===0?"Время встречи наступило":mins>=1440?"До субботы — "+Math.floor(mins/1440)+" дн. "+Math.floor(mins%1440/60)+" ч.":mins>=60?"До встречи — "+Math.floor(mins/60)+" ч. "+mins%60+" мин.":"До встречи — "+mins+" мин."}}
- function art(ep,parent){const a=c.assets.find(x=>x.episodeId===ep.id&&x.status==="ready");if(!a)return false;const img=node("img",undefined,parent,"vp-media");img.src=a.src;img.alt=a.alt;img.width=1600;img.height=900;img.addEventListener("error",()=>img.remove());return true}
+ function addIllustration(asset,article){
+  const figure=node("figure",undefined,article);
+  const img=node("img",undefined,figure,"vp-media");
+  img.alt=asset.alt;img.width=1280;img.height=720;img.loading="lazy";img.decoding="async";
+  img.addEventListener("error",()=>figure.remove(),{once:true});
+  img.src=asset.src;
+ }
  function choiceUI(opts,multi,onSubmit,selected=[]){let picks=[...selected];const box=node("div",undefined,view,"app-options");for(const o of opts){const l=node("label",undefined,box,"vp-label");const input=node("input",undefined,l);input.type=multi?"checkbox":"radio";input.name="choices";input.checked=picks.includes(o.id);input.onchange=()=>{picks=multi?(input.checked?[...picks,o.id]:picks.filter(x=>x!==o.id)):[o.id];submit.disabled=!picks.length};node("span",o.label??o.text,l)}const submit=button("Проверить",()=>onSubmit(picks),view,primary,!picks.length)}
  function showFeedback(r,correctText){const f=node("section",undefined,view,"vp-feedback "+(r.correct?"":"vp-feedback--error"));f.id="feedback";f.tabIndex=-1;node("strong",r.correct?"Верно.":"Разберём ситуацию.",f);node("p",r.feedback,f);if(!r.correct&&correctText)node("p","Правильный ответ: "+correctText,f);return f}
  function render(){
@@ -53,17 +59,20 @@ try{
  for(const [id,title] of [["today","Сегодня"],["story","История"],["practice","Практика"],["progress","Прогресс"]]){const b=node("button",undefined,nav);b.type="button";b.innerHTML='<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';node("span",title,b);if(active()===id)b.setAttribute("aria-current","page");b.onclick=()=>go(id)}
  if(page==="today"){
  const t=timeInfo(),meta=node("div",undefined,view,"app-deadline");node("span","Глава I · День "+t.day,meta,"vp-kicker").id="story-day";const deadline=node("span",t.label,meta,"vp-meta");deadline.id="deadline";
- const ep=store.resume(state);if(ep){const cover=node("section",undefined,view,"app-cover");art(ep,cover);node("p","До субботы",cover,"vp-meta");node("h1",ep.title,cover);node("p",ep.body.split("\n\n")[0],cover);button("Продолжить чтение",()=>openEpisode(ep.id),view,primary)}else{node("h1","До субботы");node("p","Глава прочитана.");button("К оглавлению",()=>go("story"),view,primary)}
+ const ep=store.resume(state);if(ep){const cover=node("section",undefined,view,"app-cover");node("p","До субботы",cover,"vp-meta");node("h1",ep.title,cover);node("p",ep.body.split("\n\n")[0],cover);button("Продолжить чтение",()=>openEpisode(ep.id),view,primary)}else{node("h1","До субботы");node("p","Глава прочитана.");button("К оглавлению",()=>go("story"),view,primary)}
  const ms=story.availableMessages(state.story,now()),unread=ms.filter(m=>!state.story.seenIds.includes(m.id));const msg=section();node("h3","Переписка",msg);if(ms.length){const m=ms.at(-1);node("span",m.sender+" · "+m.stamp,msg,"vp-meta");node("p",m.text,msg)}else node("p","Пока нет сообщений.",msg);button(unread.length?"Новые сообщения: "+unread.length:"Открыть архив",()=>go("messages"),msg);
  const practice=section();node("h3","Сегодня в практике",practice);const q=report().reviewQueue;node("p",q.length?"Темы на повторение: "+q.length:"Можно изучить новую тему или открыть лабораторию.",practice);button(q.length?"К повторению":"К практике",()=>go(q.length?"review":"practice"),practice);button("Сюжетный календарь",()=>go("calendar"),view,quiet);
  }else if(page==="story"){
  head(c.chapter.title,"Глава I");for(const ep of c.episodes){const row=section();node("span","День "+ep.day+" · "+(state.story.readIds.includes(ep.id)?"Прочитано":story.canRead(state.story,ep.id)?"Доступно":"После предыдущих эпизодов"),row,"vp-meta");node("h3",ep.title,row);button("Читать",()=>openEpisode(ep.id),row,"",!story.canRead(state.story,ep.id))}button("Календарь",()=>go("calendar"));button("Переписка",()=>go("messages"));
  }else if(page==="reader"){
  const ep=c.episodes.find(x=>x.id===epId);const row=node("div",undefined,view,"vp-row vp-between");button("‹ Оглавление",()=>go("story"),row,quiet);button("Аа",()=>go("settings"),row,quiet);
- const a=node("article",undefined,view,"vp-reader app-reader");node("div","Глава I · День "+ep.day,a,"vp-kicker");node("h1",ep.title,a);art(ep,a);
- for(const [i,p] of ep.body.split("\n\n").entries()){const line=node("p",p==="***"?"· · ·":p,a,p==="***"?"app-break":"");line.dataset.paragraph=i}
- // Additional assets require editorial anchors; no guessed mid-paragraph placements.
- for(const asset of c.assets.filter(x=>x.episodeId===ep.id&&x.status==="ready").slice(1)){const f=node("figure",undefined,a);const im=node("img",undefined,f,"vp-media");im.src=asset.src;im.alt=asset.alt;im.loading="lazy";im.width=1600;im.height=900}
+ const a=node("article",undefined,view,"vp-reader app-reader");node("div","Глава I · День "+ep.day,a,"vp-kicker");node("h1",ep.title,a);
+ const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&asset.status==="ready");
+ for(const [i,p] of ep.body.split("\n\n").entries()){
+  const line=node("p",p==="***"?"· · ·":p,a,p==="***"?"app-break":"");
+  line.dataset.paragraph=i;
+  for(const asset of illustrations.filter(asset=>asset.afterParagraph===p))addIllustration(asset,a);
+ }
  button(state.story.readIds.includes(ep.id)?"К оглавлению":"Отметить прочитанным",()=>{recordPosition();state=store.finish(state,ep.id);save();page="story";renderAtTop()},view,primary);
  if(ep.lessonIds.length){const s=section();node("h3","Практика по эпизоду",s);for(const id of ep.lessonIds){const l=c.lessons.find(x=>x.id===id);button(l.title,()=>openLesson(id),s)}}
  }else if(page==="calendar"){

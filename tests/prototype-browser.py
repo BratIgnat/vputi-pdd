@@ -133,6 +133,28 @@ def run(page, scheme):
     print(f"Completed {page.viewport_size['width']}px ({scheme})")
 
 
+def check_illustrations(page):
+    page.route("https://telegram.org/**", lambda route: route.abort())
+    page.goto(args.url)
+    button(page, "История").click()
+    illustrated = [asset for asset in content["assets"] if asset["status"] == "ready"]
+    for index, episode in enumerate(content["episodes"]):
+        assets = [asset for asset in illustrated if asset["episodeId"] == episode["id"]]
+        if not assets:
+            break
+        button(page, "Читать").nth(index).click()
+        expect(page.locator("article figure")).to_have_count(len(assets))
+        for asset in assets:
+            img = page.get_by_role("img", name=asset["alt"], exact=True)
+            img.scroll_into_view_if_needed()
+            img.evaluate("(img) => img.decode()")
+            assert img.evaluate("(img) => img.naturalWidth > 0")
+            assert img.locator("..").evaluate("(figure) => figure.previousElementSibling.textContent") == asset["afterParagraph"]
+            fits(page, f"illustration {asset['id']}")
+        button(page, "Отметить прочитанным").click()
+    print(f"Completed placement and loading checks for {len(illustrated)} images")
+
+
 def check_telegram_hooks(page):
     page.route("https://telegram.org/**", lambda route: route.fulfill(
         content_type="application/javascript",
@@ -182,6 +204,7 @@ with sync_playwright() as playwright:
                                       is_mobile=True, has_touch=True, device_scale_factor=2)
         run(context.new_page(), scheme)
         context.close()
+    check_illustrations(browser.new_page(viewport={"width": 320, "height": 720}))
     check_telegram_hooks(browser.new_page())
 
 if issues:
