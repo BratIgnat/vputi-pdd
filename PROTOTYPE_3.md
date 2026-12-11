@@ -11,5 +11,25 @@ Single new key vp_app_30. Reads old vp_living_20 on first launch, never writes/d
 ## Verification
 Run node tests/content-engine.test.mjs, node tests/learning-engine.test.mjs, node tests/simulation-engine.test.mjs, node tests/app-state.test.mjs. 20 new app-state assertions executed against fetched modules. 10 smoke checks of interface logic executed with a minimal mocked DOM before the live-summary refresh patch; not a real browser, not visual or accessibility QA. The final app module syntax checked. Production index blob unchanged.
 
+## QA Studio 1.0
+
+Run the Chromium smoke suite with Python Playwright:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python -m http.server 8000
+```
+
+In a second terminal, run `python tests/prototype-browser.py`. Use `--chromium /path/to/chromium` to supply a local executable and `--url` to test another preview.
+
+The suite covers navigation, reading resume after reload, episode unlock, dark mode, large text, calendar modes, question feedback, a guided lab, progress and due reviews at 320, 390 and 430 CSS px. It checks keyboard focus and screen overflow. A separate scenario verifies Telegram SDK calls against a simulated WebApp.
+
+| Defect | Resolution |
+| --- | --- |
+| A fresh episode opened scrolled past the title and reader controls. | Start at the top when the saved paragraph is zero. Restore later paragraphs by their original index. |
+| Back from reader settings led to Today. | Return to the episode from both the screen's back button and the Telegram BackButton. |
+| Finishing an episode or advancing an exercise left keyboard focus on the document body. | Focus the main content after rendering the next screen. |
+
 ## Before deployment
-Real browser and Telegram QA (320–430 CSS px, reader resume, back navigation, theme, large font, keyboard/focus, no overflow), visual review of all SVG, legal and instructor review of PDD, editorial review of chapter, approved assets with anchors, performance check, data backup/migration rehearsal. No certification or exam-readiness claims. Main merge/deployment requires approval.
+Real-device Telegram WebView validation, manual visual and accessibility review (including all SVG), legal and instructor review of PDD, editorial review of chapter, approved assets with anchors, performance check, data backup/migration rehearsal. No certification or exam-readiness claims. Main merge/deployment requires approval.

@@ -20,7 +20,7 @@ try{
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
  try{const a=localStorage.getItem(key),b=localStorage.getItem("vp_living_20");if(a!==null)raw=JSON.parse(a);if(b!==null)legacy=JSON.parse(b)}catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
  state=store.restore(raw,legacy,Date.now());
- let page="today",epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false;
+ let page="today",epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
  const parents={reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"practice",settings:"today"};
  const active=()=>({reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"practice",labs:"practice",lab:"practice",review:"practice",settings:"today"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
@@ -30,10 +30,14 @@ try{
  function recordPosition(){if(page!=="reader"||restoring||!epId)return;const ps=[...view.querySelectorAll("[data-paragraph]")];if(!ps.length)return;const target=ps.find(el=>el.getBoundingClientRect().bottom>24)||ps.at(-1);state=store.position(state,epId,+target.dataset.paragraph);save()}
  window.addEventListener("scroll",()=>{if(page==="reader"&&!restoring){clearTimeout(scrollTimer);scrollTimer=setTimeout(recordPosition,220)}},{passive:true});
  window.addEventListener("pagehide",recordPosition);
- function go(p){recordPosition();page=p;selection=[];feedback=null;if(p==="review"){reviewItem=null;reviewFeedback=null}render();window.scrollTo(0,0);view.focus({preventScroll:true})}
- function back(){go(parents[page]||"today")}
+ function go(p){recordPosition();if(p==="settings")settingsFromReader=page==="reader";page=p;selection=[];feedback=null;if(p==="review"){reviewItem=null;reviewFeedback=null}renderAtTop()}
+ function renderAtTop(){render();window.scrollTo(0,0);view.focus({preventScroll:true})}
+ function back(){
+  if(page==="settings"&&settingsFromReader){openEpisode(epId);return}
+  go(parents[page]||"today")
+ }
  try{tg?.BackButton?.onClick(back)}catch{}
- function openEpisode(id){if(!story.canRead(state.story,id))return;recordPosition();epId=id;const pos=state.positions[id]?.paragraph||0;state=store.position(state,id,pos);save();page="reader";restoring=true;render();view.focus({preventScroll:true});requestAnimationFrame(()=>{view.querySelector('[data-paragraph="'+pos+'"]')?.scrollIntoView({block:"start"});requestAnimationFrame(()=>{restoring=false})})}
+ function openEpisode(id){if(!story.canRead(state.story,id))return;recordPosition();epId=id;const pos=state.positions[id]?.paragraph||0;state=store.position(state,id,pos);save();page="reader";restoring=true;render();view.focus({preventScroll:true});requestAnimationFrame(()=>{if(pos>0)view.querySelector('[data-paragraph="'+pos+'"]')?.scrollIntoView({block:"start"});else window.scrollTo(0,0);requestAnimationFrame(()=>{restoring=false})})}
  function openLesson(id){lessonId=id;questionIndex=0;go("lesson")}
  function openLab(id){labId=id;caseIndex=0;go("lab")}
  const head=(title,kicker)=>{if(kicker)node("p",kicker,view,"vp-kicker");node("h2",title)};
@@ -55,12 +59,12 @@ try{
  }else if(page==="story"){
  head(c.chapter.title,"Глава I");for(const ep of c.episodes){const row=section();node("span","День "+ep.day+" · "+(state.story.readIds.includes(ep.id)?"Прочитано":story.canRead(state.story,ep.id)?"Доступно":"После предыдущих эпизодов"),row,"vp-meta");node("h3",ep.title,row);button("Читать",()=>openEpisode(ep.id),row,"",!story.canRead(state.story,ep.id))}button("Календарь",()=>go("calendar"));button("Переписка",()=>go("messages"));
  }else if(page==="reader"){
- const ep=c.episodes.find(x=>x.id===epId);const row=node("div",undefined,view,"vp-row vp-between");button("‹ Оглавление",()=>go("story"),row,quiet);button("Аа",()=>{recordPosition();go("settings")},row,quiet);
+ const ep=c.episodes.find(x=>x.id===epId);const row=node("div",undefined,view,"vp-row vp-between");button("‹ Оглавление",()=>go("story"),row,quiet);button("Аа",()=>go("settings"),row,quiet);
  const a=node("article",undefined,view,"vp-reader app-reader");node("div","Глава I · День "+ep.day,a,"vp-kicker");node("h1",ep.title,a);art(ep,a);
  for(const [i,p] of ep.body.split("\n\n").entries()){const line=node("p",p==="***"?"· · ·":p,a,p==="***"?"app-break":"");line.dataset.paragraph=i}
  // Additional assets require editorial anchors; no guessed mid-paragraph placements.
  for(const asset of c.assets.filter(x=>x.episodeId===ep.id&&x.status==="ready").slice(1)){const f=node("figure",undefined,a);const im=node("img",undefined,f,"vp-media");im.src=asset.src;im.alt=asset.alt;im.loading="lazy";im.width=1600;im.height=900}
- button(state.story.readIds.includes(ep.id)?"К оглавлению":"Отметить прочитанным",()=>{recordPosition();state=store.finish(state,ep.id);save();page="story";render();window.scrollTo(0,0)},view,primary);
+ button(state.story.readIds.includes(ep.id)?"К оглавлению":"Отметить прочитанным",()=>{recordPosition();state=store.finish(state,ep.id);save();page="story";renderAtTop()},view,primary);
  if(ep.lessonIds.length){const s=section();node("h3","Практика по эпизоду",s);for(const id of ep.lessonIds){const l=c.lessons.find(x=>x.id===id);button(l.title,()=>openLesson(id),s)}}
  }else if(page==="calendar"){
  backLink("История");head("Календарь","До субботы");const t=timeInfo();node("p",t.label).id="deadline";const week=node("div",undefined,view,"app-week");for(const [i,w] of ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"].entries()){const day=node("span",w,week);day.dataset.day=String(i+1);if(i+1===t.day)day.setAttribute("aria-current","date")}node("p","Режим: "+(state.story.mode==="live"?"Живая история":"Роман"));for(const [m,title] of [["novel","Роман"],["live","Живая история"]])button(title,()=>action(()=>{state={...state,story:story.changeMode(state.story,m,now())}}),view,"",state.story.mode===m);button("Следующий сюжетный день",()=>action(()=>{state={...state,story:story.advance(state.story)}}),view,primary,state.story.mode!=="novel"||t.mins===0);node("p","Сюжетное время не ограничивает обучение. Внешние уведомления пока отключены.",view,"vp-meta");
@@ -73,21 +77,21 @@ try{
  }else if(page==="question"){
  backLink("Урок");const qs=c.questions.filter(q=>q.lessonId===lessonId),q=qs[questionIndex];head("Самостоятельная практика","Вопрос "+(questionIndex+1)+" из "+qs.length);node("h3",q.question);
  if(!feedback)choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"practice");state=r.state;feedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}});
- else{showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);button("Повторить вопрос",()=>{feedback=null;render()});button(questionIndex+1<qs.length?"Следующий вопрос":"К уроку",()=>{if(++questionIndex>=qs.length){go("lesson")}else{feedback=null;render();window.scrollTo(0,0)}},view,primary)}
+ else{showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);button("Повторить вопрос",()=>{feedback=null;renderAtTop()});button(questionIndex+1<qs.length?"Следующий вопрос":"К уроку",()=>{if(++questionIndex>=qs.length){go("lesson")}else{feedback=null;renderAtTop()}},view,primary)}
  }else if(page==="labs"){
  backLink("Практика");head("Дорожные лаборатории");node("p","Исследовано ситуаций: "+state.completed.length+" / "+d.cases.length);for(const l of sim.labs){const s=section();node("h3",l.title,s);node("span",l.count+" ситуаций",s,"vp-meta");button("Открыть",()=>openLab(l.id),s)}
  }else if(page==="lab"){
  backLink("Лаборатории");const l=sim.lab(labId),q=l.cases[caseIndex];head(l.title,"Ситуация "+(caseIndex+1)+" из "+l.cases.length);const fig=node("div",undefined,view,"vp-diagram");fig.innerHTML=sceneSVG(q);node("p","Условная схема. Учитывай текстовое условие.",view,"vp-meta");node("h3",q.prompt);
  if(!feedback)choiceUI(q.options,q.multi,p=>{feedback=sim.evaluate(q.id,p);state=store.complete(state,q.id,feedback);save();render();document.querySelector("#feedback")?.focus()});
- else{showFeedback(feedback,q.options.filter(o=>feedback.correctIds.includes(o.id)).map(o=>o.label).join("; "));button("Повторить",()=>{feedback=null;render()});button(caseIndex+1<l.cases.length?"Следующая ситуация":"К лабораториям",()=>{if(++caseIndex>=l.cases.length)go("labs");else{feedback=null;render();window.scrollTo(0,0)}},view,primary)}
+ else{showFeedback(feedback,q.options.filter(o=>feedback.correctIds.includes(o.id)).map(o=>o.label).join("; "));button("Повторить",()=>{feedback=null;renderAtTop()});button(caseIndex+1<l.cases.length?"Следующая ситуация":"К лабораториям",()=>{if(++caseIndex>=l.cases.length)go("labs");else{feedback=null;renderAtTop()}},view,primary)}
  node("p","Практика с обратной связью не начисляет баллы освоения.",view,"app-draft");
  }else if(page==="review"){
- backLink("Практика");head("Повторение");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Интервал не повышен.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;render()},view,primary)}
+ backLink("Практика");head("Повторение");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Интервал не повышен.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
  else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=r.state;reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p","Сейчас нет доступных повторений.");const dates=report().units.filter(u=>u.dueAt>now()).map(u=>u.dueAt);if(dates.length)node("p","Ближайшее повторение: "+new Date(Math.min(...dates)).toLocaleString("ru-RU"));button("К урокам",()=>go("practice"),view,primary)}}
  }else if(page==="progress"){
  head("Карта знаний","Прогресс");const p=story.progress(state.story),r=report();node("p","Прочитано "+p.read+" из "+p.episodes+" эпизодов · "+p.lessonsRead+" из "+p.lessons+" уроков");node("p","Попытки: "+r.attempts+" · лаборатории: "+state.completed.length+" / "+d.cases.length);if(p.legacyYard)node("p","Задачи ранней версии: "+p.legacyYard+" / 2",view,"vp-meta");for(const u of r.units){const row=node("section",undefined,view,"app-topic");node("h3",u.title,row);node("span",labels[u.stage],row,"app-state");node("span","Ошибок: "+u.wrong+" · интервалов: "+u.reviewStep,row,"vp-meta");if(u.dueAt)node("span","Повторение: "+new Date(u.dueAt).toLocaleString("ru-RU"),row,"vp-meta");if(u.needsTransfer)node("span","Нужны дополнительные задачи на перенос знаний.",row,"vp-meta");button("К теме",()=>openLesson(u.id),row)}button("К повторению",()=>go("review"),view,primary);node("p","Оценки предварительные. Не прогноз сдачи экзамена.",view,"app-draft");
  }else if(page==="settings"){
- backLink("Сегодня");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","Prototype 3.0 · экспериментальная сборка.",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Сегодня");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","Prototype 3.0 · экспериментальная сборка.",view,"vp-meta");
  }
  }
  save();render();
