@@ -148,7 +148,12 @@ def check_illustrations(page):
             img = page.get_by_role("img", name=asset["alt"], exact=True)
             img.scroll_into_view_if_needed()
             img.evaluate("(img) => img.decode()")
-            assert img.evaluate("(img) => img.naturalWidth > 0")
+            assert img.evaluate("""img => {
+                const rect = img.getBoundingClientRect();
+                const expectedHeight = rect.width * img.naturalHeight / img.naturalWidth;
+                return rect.width > 0 && Math.abs(rect.height - expectedHeight) < 1
+                    && getComputedStyle(img).objectFit === 'contain';
+            }"""), asset["id"]
             assert img.locator("..").evaluate("(figure) => figure.previousElementSibling.textContent") == asset["afterParagraph"]
             fits(page, f"illustration {asset['id']}")
         button(page, "Отметить прочитанным").click()

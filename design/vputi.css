@@ -106,7 +106,7 @@ body.vp { margin:0; background:var(--vp-bg); color:var(--vp-ink); font:17px/1.55
 .vp-reader h1 { font-size:clamp(27px,7vw,32px); margin:18px 0 24px; }
 .vp-reader p { margin:0 0 1em; white-space:pre-wrap; }
 .vp-reader .vp-kicker,.vp-reader .vp-meta { font-family:var(--vp-ui); }
-.vp-media { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; border-radius:10px; }
+.vp-media { width:100%; height:auto; object-fit:contain; display:block; border-radius:10px; }
 .vp-cinema { background:var(--vp-cinema); color:var(--vp-on-cinema); border-radius:10px; padding:24px; display:grid; gap:12px; }
 .vp-diary { background:var(--vp-diary); color:var(--vp-ink); padding:16px; border-radius:4px; display:grid; gap:8px; }
 .vp-status { font:500 13px/1.5 var(--vp-ui); display:inline-flex; gap:6px; align-items:center; }
