@@ -143,6 +143,13 @@ def check_illustrations(page):
         if not assets:
             break
         button(page, "Читать").nth(index).click()
+        if index == 1:
+            expect(button(page, "Закрепить · выезд со двора")).to_have_count(0)
+            button(page, "Сесть за руль").click()
+            button(page, "Подъеду ближе, чтобы он остановился").click()
+            button(page, "Отмотать назад").click()
+            button(page, "Подожду перед тротуаром").click()
+            button(page, "Вернуться в машину").click()
         expect(page.locator("article figure")).to_have_count(len(assets))
         for asset in assets:
             img = page.get_by_role("img", name=asset["alt"], exact=True)
@@ -156,7 +163,12 @@ def check_illustrations(page):
             }"""), asset["id"]
             assert img.locator("..").evaluate("(figure) => figure.previousElementSibling.textContent") == asset["afterParagraph"]
             fits(page, f"illustration {asset['id']}")
-        button(page, "Отметить прочитанным").click()
+        if index == 1:
+            button(page, "Закрепить · выезд со двора").click()
+            button(page, "Нет").click()
+            button(page, "Завершить эпизод").click()
+        else:
+            button(page, "Отметить прочитанным").click()
     print(f"Completed placement and loading checks for {len(illustrated)} images")
 
 

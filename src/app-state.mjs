@@ -12,7 +12,7 @@ export function createAppState(content,simulations,storyEngine,learningEngine){
    const ep=episodes.get(id);if(ep&&p?.body===ep.body&&Number.isInteger(p.paragraph)&&p.paragraph>=0&&p.paragraph<ep.body.split("\n\n").length)positions[id]={body:ep.body,paragraph:p.paragraph};
   }
   const lastEpisode=episodes.has(r.lastEpisode)&&storyEngine.canRead(story,r.lastEpisode)?r.lastEpisode:null;
-  return {version:1,story,learning,completed,preferences,positions,lastEpisode};
+  return {version:1,story,learning,completed,preferences,positions,lastEpisode,roadSound:r.roadSound!==false,yardSeen:r.yardSeen===true,repeatYard:r.repeatYard===true};
  }
  function migrate(old,now){
   let story=storyEngine.migrate(old);

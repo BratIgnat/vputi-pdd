@@ -1,3 +1,4 @@
+import {startYard,yardEpisode,approach} from "./yard-scene.mjs";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs";
 import {createSimulationEngine} from "./simulation-engine.mjs";
@@ -33,11 +34,39 @@ try{
  function go(p){recordPosition();if(p==="settings")settingsFromReader=page==="reader";page=p;selection=[];feedback=null;if(p==="review"){reviewItem=null;reviewFeedback=null}renderAtTop()}
  function renderAtTop(){render();window.scrollTo(0,0);view.focus({preventScroll:true})}
  function back(){
+  const scene=document.querySelector("dialog.yard[open]");
+  if(scene){scene.close();return}
   if(page==="settings"&&settingsFromReader){openEpisode(epId);return}
   go(parents[page]||"today")
  }
  try{tg?.BackButton?.onClick(back)}catch{}
- function openEpisode(id){if(!story.canRead(state.story,id))return;recordPosition();epId=id;const pos=state.positions[id]?.paragraph||0;state=store.position(state,id,pos);save();page="reader";restoring=true;render();view.focus({preventScroll:true});requestAnimationFrame(()=>{if(pos>0)view.querySelector('[data-paragraph="'+pos+'"]')?.scrollIntoView({block:"start"});else window.scrollTo(0,0);requestAnimationFrame(()=>{restoring=false})})}
+ function openEpisode(id){if(!story.canRead(state.story,id))return;recordPosition();epId=id;const pos=state.positions[id]?.paragraph||0;state=store.position(state,id,pos);save();page="reader";restoring=true;render();view.focus({preventScroll:true});requestAnimationFrame(()=>{if(pos>0)(view.querySelector('[data-paragraph="'+pos+'"]')||view.querySelector(".yard-entry"))?.scrollIntoView({block:"start"});else window.scrollTo(0,0);requestAnimationFrame(()=>{restoring=false})})}
+ function finishEpisode(){
+  state=store.finish(state,epId);save();page="story";renderAtTop();
+ }
+ function runYard(final){
+  recordPosition();
+  const question=c.questions.find(q=>q.id==="s01.ch01.q10");
+  startYard({
+   final,question,sound:state.roadSound,
+   onSound(enabled){state={...state,roadSound:enabled};save()},
+   onPedestrian(correct){state={...state,repeatYard:!correct};save()},
+   onAnswer(value){
+    const result=store.answer(state,question.id,value,now(),"practice");
+    state=result.state;save();return result.correct;
+   },
+   onDone(){
+    if(final){finishEpisode();return}
+    const episode=c.episodes.find(ep=>ep.id===yardEpisode);
+    const paragraph=episode.body.split("\n\n").findIndex(p=>p.startsWith(approach));
+    state=store.position({...state,yardSeen:true},epId,paragraph);
+    save();render();
+    const continuation=view.querySelector(".yard-continuation");
+    continuation?.scrollIntoView({block:"start"});
+    continuation?.focus({preventScroll:true});
+   }
+  });
+ }
  function openLesson(id){lessonId=id;questionIndex=0;go("lesson")}
  function openLab(id){labId=id;caseIndex=0;go("lab")}
  const head=(title,kicker)=>{if(kicker)node("p",kicker,view,"vp-kicker");node("h2",title)};
@@ -59,6 +88,7 @@ try{
  for(const [id,title] of [["today","Сегодня"],["story","История"],["practice","Практика"],["progress","Прогресс"]]){const b=node("button",undefined,nav);b.type="button";b.innerHTML='<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';node("span",title,b);if(active()===id)b.setAttribute("aria-current","page");b.onclick=()=>go(id)}
  if(page==="today"){
  const t=timeInfo(),meta=node("div",undefined,view,"app-deadline");node("span","Глава I · День "+t.day,meta,"vp-kicker").id="story-day";const deadline=node("span",t.label,meta,"vp-meta");deadline.id="deadline";
+ if(story.canRead(state.story,yardEpisode))button(state.repeatYard?"Повторить · пешеход у выезда":"Зимняя резина · за руль",()=>{openEpisode(yardEpisode);runYard(false)},view,quiet);
  const ep=store.resume(state);if(ep){const cover=node("section",undefined,view,"app-cover");node("p","До субботы",cover,"vp-meta");node("h1",ep.title,cover);node("p",ep.body.split("\n\n")[0],cover);button("Продолжить чтение",()=>openEpisode(ep.id),view,primary)}else{node("h1","До субботы");node("p","Глава прочитана.");button("К оглавлению",()=>go("story"),view,primary)}
  const ms=story.availableMessages(state.story,now()),unread=ms.filter(m=>!state.story.seenIds.includes(m.id));const msg=section();node("h3","Переписка",msg);if(ms.length){const m=ms.at(-1);node("span",m.sender+" · "+m.stamp,msg,"vp-meta");node("p",m.text,msg)}else node("p","Пока нет сообщений.",msg);button(unread.length?"Новые сообщения: "+unread.length:"Открыть архив",()=>go("messages"),msg);
  const practice=section();node("h3","Сегодня в практике",practice);const q=report().reviewQueue;node("p",q.length?"Темы на повторение: "+q.length:"Можно изучить новую тему или открыть лабораторию.",practice);button(q.length?"К повторению":"К практике",()=>go(q.length?"review":"practice"),practice);button("Сюжетный календарь",()=>go("calendar"),view,quiet);
@@ -69,18 +99,35 @@ try{
  const a=node("article",undefined,view,"vp-reader app-reader");node("div","Глава I · День "+ep.day,a,"vp-kicker");node("h1",ep.title,a);
  const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&asset.status==="ready");
  for(const [i,p] of ep.body.split("\n\n").entries()){
+  if(epId===yardEpisode&&p.startsWith(approach)){
+   const entry=node("p",approach,a);
+   entry.dataset.paragraph=i;
+   const played=state.yardSeen||state.story.readIds.includes(epId);
+   button(played?"Повторить выезд со двора":"Сесть за руль",()=>runYard(false),a,primary+" yard-entry");
+   if(!played)return;
+   const rest=node("p",p.slice(approach.length).trim(),a,"yard-continuation");
+   rest.tabIndex=-1;
+   continue;
+  }
   const line=node("p",p==="***"?"· · ·":p,a,p==="***"?"app-break":"");
   line.dataset.paragraph=i;
   for(const asset of illustrations.filter(asset=>asset.afterParagraph===p))addIllustration(asset,a);
  }
- button(state.story.readIds.includes(ep.id)?"К оглавлению":"Отметить прочитанным",()=>{recordPosition();state=store.finish(state,ep.id);save();page="story";renderAtTop()},view,primary);
+ if(epId===yardEpisode){
+  button("Закрепить · выезд со двора",()=>runYard(true),view,primary);
+  if(state.story.readIds.includes(epId))backLink("Оглавление",()=>go("story"));
+ }else button(state.story.readIds.includes(ep.id)?"К оглавлению":"Отметить прочитанным",()=>{recordPosition();finishEpisode()},view,primary);
  if(ep.lessonIds.length){const s=section();node("h3","Практика по эпизоду",s);for(const id of ep.lessonIds){const l=c.lessons.find(x=>x.id===id);button(l.title,()=>openLesson(id),s)}}
  }else if(page==="calendar"){
  backLink("История");head("Календарь","До субботы");const t=timeInfo();node("p",t.label).id="deadline";const week=node("div",undefined,view,"app-week");for(const [i,w] of ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"].entries()){const day=node("span",w,week);day.dataset.day=String(i+1);if(i+1===t.day)day.setAttribute("aria-current","date")}node("p","Режим: "+(state.story.mode==="live"?"Живая история":"Роман"));for(const [m,title] of [["novel","Роман"],["live","Живая история"]])button(title,()=>action(()=>{state={...state,story:story.changeMode(state.story,m,now())}}),view,"",state.story.mode===m);button("Следующий сюжетный день",()=>action(()=>{state={...state,story:story.advance(state.story)}}),view,primary,state.story.mode!=="novel"||t.mins===0);node("p","Сюжетное время не ограничивает обучение. Внешние уведомления пока отключены.",view,"vp-meta");
  }else if(page==="messages"){
  backLink("История");head("Переписка","Вымышленные сообщения");const ms=story.availableMessages(state.story,now());state={...state,story:story.markSeen(state.story,now())};save();if(!ms.length)node("p","Пока нет сообщений.");for(const m of ms){const s=node("div",undefined,view,"app-msg "+(m.sender==="Макс"?"out":""));node("span",m.sender+" · "+m.stamp,s,"vp-meta");node("p",m.text,s)}
  }else if(page==="practice"){
- head("Практика");const q=report().reviewQueue;button("Повторение · "+q.length+" тем",()=>go("review"),view,primary);button("Дорожные лаборатории",()=>go("labs"));const a=section();node("h3","Учебная программа",a);for(const l of c.lessons){const s=section(a);node("span","ПДД · "+l.clauses,s,"vp-meta");node("h3",l.title,s);button(state.story.lessonIds.includes(l.id)?"Повторить урок":"Открыть урок",()=>openLesson(l.id),s)}const old=node("a","Ранняя лаборатория кругового движения (версия 2.0)",view,"app-link");old.href="./index.html";node("p","Черновики: требуется проверка преподавателем ПДД.",view,"app-draft");
+ head("Практика");
+ if(state.repeatYard&&story.canRead(state.story,yardEpisode)){
+  button("Повторить · пешеход у выезда",()=>{openEpisode(yardEpisode);runYard()});
+ }
+ const q=report().reviewQueue;button("Повторение · "+q.length+" тем",()=>go("review"),view,primary);button("Дорожные лаборатории",()=>go("labs"));const a=section();node("h3","Учебная программа",a);for(const l of c.lessons){const s=section(a);node("span","ПДД · "+l.clauses,s,"vp-meta");node("h3",l.title,s);button(state.story.lessonIds.includes(l.id)?"Повторить урок":"Открыть урок",()=>openLesson(l.id),s)}const old=node("a","Ранняя лаборатория кругового движения (версия 2.0)",view,"app-link");old.href="./index.html";node("p","Черновики: требуется проверка преподавателем ПДД.",view,"app-draft");
  }else if(page==="lesson"){
  backLink("Практика");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"ПДД · "+l.clauses);node("p",l.objective);node("p",l.explanation);const link=node("a","Нормативный источник",view,"app-link");link.href=l.source;link.target="_blank";link.rel="noopener noreferrer";node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
  }else if(page==="question"){
