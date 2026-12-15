@@ -33,3 +33,9 @@ body:has(dialog.yard[open]) { overflow:hidden }
 .scene-jump strong{font:600 19px/1.35 var(--vp-editorial);grid-column:1}
 .scene-jump span:last-child{grid-column:2;grid-row:1/3;font-size:23px}
 #view>*{min-width:0}
+
+#nav.app-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#nav[hidden]{display:none}
+.app-reader .letter{border-inline-start:2px solid currentColor;padding-inline-start:1em;font-size:.92em;margin:.65em 0}
+.app-reader .yard-entry{margin-block:1em;white-space:normal}
+.app-reader figure img{height:auto;object-fit:contain}
