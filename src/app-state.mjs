@@ -12,8 +12,13 @@ export function createAppState(content,simulations,storyEngine,learningEngine){
    const ep=episodes.get(id);if(ep&&p?.body===ep.body&&Number.isInteger(p.paragraph)&&p.paragraph>=0&&p.paragraph<ep.body.split("\n\n").length)positions[id]={body:ep.body,paragraph:p.paragraph};
   }
   const lastEpisode=episodes.has(r.lastEpisode)&&storyEngine.canRead(story,r.lastEpisode)?r.lastEpisode:null;
-  return {version:1,story,learning,completed,preferences,positions,lastEpisode,roadSound:r.roadSound!==false,roadMotion:typeof r.roadMotion==="boolean"?r.roadMotion:null,
-   sceneIds:[...new Set((Array.isArray(r.sceneIds)?r.sceneIds:[]).filter(id=>["ad","walk","car","recall","report","kitchen","key","bike"].includes(id)))],yardSeen:r.yardSeen===true,repeatYard:r.repeatYard===true};
+  const metro={};
+  for(const role of ['foot','driver','transfer']){
+   const item=r.metro?.[role];
+   if(typeof item?.first==='boolean'&&typeof item.last==='boolean'&&Number.isFinite(item.at))metro[role]={first:item.first,last:item.last,at:item.at};
+  }
+  return {version:1,metro,story,learning,completed,preferences,positions,lastEpisode,roadSound:r.roadSound!==false,roadMotion:typeof r.roadMotion==="boolean"?r.roadMotion:null,
+   sceneIds:[...new Set((Array.isArray(r.sceneIds)?r.sceneIds:[]).filter(id=>["ad","walk","car","recall","report","kitchen","key","metro","bike"].includes(id)))],yardSeen:r.yardSeen===true,repeatYard:r.repeatYard===true};
  }
  function migrate(old,now){
   let story=storyEngine.migrate(old);

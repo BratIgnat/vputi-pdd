@@ -1,10 +1,10 @@
-import {renderScene} from "./chapter-scenes.mjs?v=40";
+import {renderScene} from "./chapter-scenes.mjs?v=50";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs";
 import {createSimulationEngine} from "./simulation-engine.mjs";
 import {sceneSVG} from "./simulation-renderer.mjs";
-import {createAppState} from "./app-state.mjs?v=31";
+import {createAppState} from "./app-state.mjs?v=50";
 const view=document.querySelector("#view"),nav=document.querySelector("#nav"),header=document.querySelector("#header"),storage=document.querySelector("#storage");
 const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
 const button=(text,fn,parent=view,kind="",disabled=false)=>{const b=node("button",text,parent,"vp-btn "+kind);b.type="button";b.disabled=disabled;b.onclick=fn;return b};
@@ -23,8 +23,8 @@ try{
  try{const a=localStorage.getItem(key),b=localStorage.getItem("vp_living_20");if(a!==null)raw=JSON.parse(a);if(b!==null)legacy=JSON.parse(b)}catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
  state=store.restore(raw,legacy,Date.now());
  let page="story",epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
- const parents={scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"practice",settings:"story"};
- const active=()=>({scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"practice",labs:"practice",lab:"practice",review:"practice",settings:"story"})[page]||page;
+ const parents={transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"practice",settings:"story"};
+ const active=()=>({transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"practice",labs:"practice",lab:"practice",review:"practice",settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{localStorage.setItem(key,JSON.stringify(state));storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
  function apply(){const pref=state.preferences;if(pref.theme==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=pref.theme;document.documentElement.dataset.readingSize=pref.readingSize}
@@ -48,18 +48,25 @@ try{
   page="story";
   if(next)openEpisode(next.id);else renderAtTop();
  }
+ const transfer={prompt:"Ты в правой полосе. Слева в попутной полосе легковая машина замедлилась перед нерегулируемым переходом. Никто ещё не вышел на зебру. Как поступишь?",choices:[["Продолжу с прежней скоростью",false],["Тоже замедлюсь или остановлюсь",true],["Подам сигнал и проеду без замедления",false]],explanation:"Другая машина уже замедлилась перед переходом. По п. 14.2 ПДД обязанность возникает и у тебя, даже если ты едешь справа. Продолжая движение, уступи пешеходам по п. 14.1."};
  const chapterScenes=[
   ['walk','Понедельник','Пешеход у выезда','Посмотреть глазами водителя'],
   ['car','Понедельник','Рыжая машина','Посмотреть налево'],
+  ['metro','Вторник','К метро','Подойти к переходу'],
   ['bike','Суббота','Человек с велосипедом','Проследить за выездом']
  ];
  const byScene=new Map(chapterScenes.map(x=>[x[0],x]));
  const points=[
   [1,approach,'walk',true],
   [1,'— А зачем ты её вообще продаёшь','car',true],
+  [2,'В метро он написал','metro',true],
   [5,'Они выехали со двора.','bike',true]
  ].map(([ep,prefix,id,before])=>({ep:c.episodes[ep].id,prefix,id,before}));
  const hasScene=id=>state.sceneIds.includes(id)||(id==="walk"&&state.yardSeen);
+ function recordMetro(role,ok){
+  const first=state.metro?.[role]?.first??ok;
+  state={...state,metro:{...state.metro,[role]:{first,last:ok,at:now()}}};save()
+ }
  function launchScene(id,test=false,index=0){
   if(document.querySelector('dialog.yard[open]'))return;
   const from=page,episode=epId;
@@ -79,7 +86,7 @@ try{
    const block=points.find(p=>p.id===id);
    const target=index+(block.before?0:1);
    state=store.position(state,epId,target);save();render();
-   const anchor=view.querySelector('[data-paragraph="'+target+'"]');
+   const anchor=id==='metro'?view.querySelector('.metro-return'):view.querySelector('[data-paragraph="'+target+'"]');
    if(anchor){anchor.tabIndex=-1;anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'})}
   },{once:true});
   if(id==="film"){
@@ -94,9 +101,10 @@ try{
    dialog.showModal();
    try{
     renderScene(dialog,{
-     id,test,dark:getComputedStyle(document.documentElement).colorScheme==="dark",sound:state.roadSound,motion:state.roadMotion,large:['large','xlarge'].includes(state.preferences.readingSize),
+     id,test,transfer,dark:getComputedStyle(document.documentElement).colorScheme==="dark",sound:state.roadSound,motion:state.roadMotion,large:['large','xlarge'].includes(state.preferences.readingSize),
      onSound(enabled){state={...state,roadSound:enabled};save()},
      onMotion(enabled){state={...state,roadMotion:enabled};save()},
+     onMetro(role,ok){if(!test)recordMetro(role,ok)},
      onWalk(ok){if(!test){state={...state,repeatYard:!ok};save()}},
      onCar(ok){if(!test){const r=store.answer(state,"s01.ch01.q10",ok?"opt2":"opt1",now(),"practice");state=r.state;save()}}
     })
@@ -131,7 +139,7 @@ try{
  try{parents[page]?tg?.BackButton?.show():tg?.BackButton?.hide()}catch{}
  for(const [id,title] of [["story","История"],["practice","Тренажёр"],["progress","Прогресс"]]){const b=node("button",undefined,nav);b.type="button";b.innerHTML='<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';node("span",title,b);if(active()===id)b.setAttribute("aria-current","page");b.onclick=()=>go(id)}
  if(page==="scenes"){
- backLink("Тренажёр");head("Дорожные сцены","До субботы · 4.0");
+ backLink("Тренажёр");head("Дорожные сцены","До субботы · 5.0");
  node("p","Можно открыть любую сцену. Ответы здесь не меняют прогресс чтения и занятий.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
@@ -155,7 +163,11 @@ try{
    if(pivot.id==="walk"){
     const entry=node("p",approach,a);entry.className="approach";
    }
+   if(pivot.id==='metro'){
+    node('p','На другой стороне улицы светилась красная буква «М». Макс убрал телефон в карман. Перед переходом мягко качнулся и замер белый фургон.',a)
+   }
    if(storyGate(a,pivot.id,i,ep))return;
+   if(pivot.id==='metro')node('p','Макс дождался, пока обе машины остановятся. Убедившись, что путь свободен, он перешёл улицу и спустился в метро.',a,'metro-return');
    if(pivot.id==="car")node("p","Отец пропустил обе машины.",a);
    if(pivot.id==="walk"){
     const rest=node("p","Мужчина с бумажным пакетом прошёл мимо. Макс посмотрел налево.",a,"yard-continuation");rest.tabIndex=-1;
@@ -176,11 +188,22 @@ try{
  const next=c.episodes[c.episodes.indexOf(ep)+1];
  button(next?"Дальше · "+next.title:"Завершить главу",()=>{recordPosition();finishEpisode()},view,primary);
  button("К оглавлению",()=>go("story"),view,quiet);
+ }else if(page==="transfer"){
+  backLink("Прогресс");head("Перед остановкой","Новая ситуация · без подсказок");
+  node("p",transfer.prompt);
+  if(feedback===null){
+   for(const [label,ok] of transfer.choices)button(label,()=>{recordMetro("transfer",ok);feedback=ok;renderAtTop()})
+  }else{
+   node("h3",feedback?"Верно":"Нужно снизить скорость или остановиться");
+   node("p",transfer.explanation);
+   button("К прогрессу",()=>go("progress"),view,primary)
+  }
  }else if(page==="practice"){
  head("Тренажёр");button("Дорожные сцены",()=>go("scenes"),view,primary);
  if(state.repeatYard&&story.canRead(state.story,yardEpisode)){
   button("Повторить · пешеход у выезда",()=>launchScene("walk",true));
  }
+ if(hasScene("metro")&&!state.metro?.transfer)button("Проверить себя · другой переход",()=>go("transfer"));
  const q=report().reviewQueue;button("Повторение · "+q.length+" тем",()=>go("review"),view,primary);button("Дорожные лаборатории",()=>go("labs"));const a=section();node("h3","Учебная программа",a);for(const l of c.lessons){const s=section(a);node("span","ПДД · "+l.clauses,s,"vp-meta");node("h3",l.title,s);button(state.story.lessonIds.includes(l.id)?"Повторить урок":"Открыть урок",()=>openLesson(l.id),s)}const old=node("a","Ранняя лаборатория кругового движения (версия 2.0)",view,"app-link");old.href="./legacy.html";node("p","Черновики: требуется проверка преподавателем ПДД.",view,"app-draft");
  }else if(page==="lesson"){
  backLink("Тренажёр");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"ПДД · "+l.clauses);node("p",l.objective);node("p",l.explanation);const link=node("a","Нормативный источник",view,"app-link");link.href=l.source;link.target="_blank";link.rel="noopener noreferrer";node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
@@ -199,13 +222,23 @@ try{
  backLink("Тренажёр");head("Повторение");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Интервал не повышен.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
  else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=r.state;reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p","Сейчас нет доступных повторений.");const dates=report().units.filter(u=>u.dueAt>now()).map(u=>u.dueAt);if(dates.length)node("p","Ближайшее повторение: "+new Date(Math.min(...dates)).toLocaleString("ru-RU"));button("К урокам",()=>go("practice"),view,primary)}}
  }else if(page==="progress"){
- head("Карта знаний","Прогресс");const p=story.progress(state.story),r=report();node("p","Прочитано "+p.read+" из "+p.episodes+" эпизодов · "+p.lessonsRead+" из "+p.lessons+" уроков");node("p","Попытки: "+r.attempts+" · лаборатории: "+state.completed.length+" / "+d.cases.length);if(p.legacyYard)node("p","Задачи ранней версии: "+p.legacyYard+" / 2",view,"vp-meta");for(const u of r.units){const row=node("section",undefined,view,"app-topic");node("h3",u.title,row);node("span",labels[u.stage],row,"app-state");node("span","Ошибок: "+u.wrong+" · интервалов: "+u.reviewStep,row,"vp-meta");if(u.dueAt)node("span","Повторение: "+new Date(u.dueAt).toLocaleString("ru-RU"),row,"vp-meta");if(u.needsTransfer)node("span","Нужны дополнительные задачи на перенос знаний.",row,"vp-meta");button("К теме",()=>openLesson(u.id),row)}button("К повторению",()=>go("review"),view,primary);node("p","Оценки предварительные. Не прогноз сдачи экзамена.",view,"app-draft");
+ head("Карта знаний","Прогресс");
+ if(state.metro?.foot){
+  const block=section();node("h3","К метро · первая попытка",block);
+  for(const [role,title] of [["foot","Пешеход"],["driver","Водитель"],["transfer","Новая ситуация"]]){
+   const item=state.metro[role];
+   node("p",title+" · "+(!item?"Впереди":item.first?"Верно":item.last?"Исправлено со второй или следующей попытки":"Стоит повторить"),block)
+  }
+  if(state.metro.driver)button("Новая ситуация",()=>go("transfer"),block)
+ }
+const p=story.progress(state.story),r=report();node("p","Прочитано "+p.read+" из "+p.episodes+" эпизодов · "+p.lessonsRead+" из "+p.lessons+" уроков");node("p","Попытки: "+r.attempts+" · лаборатории: "+state.completed.length+" / "+d.cases.length);if(p.legacyYard)node("p","Задачи ранней версии: "+p.legacyYard+" / 2",view,"vp-meta");for(const u of r.units){const row=node("section",undefined,view,"app-topic");node("h3",u.title,row);node("span",labels[u.stage],row,"app-state");node("span","Ошибок: "+u.wrong+" · интервалов: "+u.reviewStep,row,"vp-meta");if(u.dueAt)node("span","Повторение: "+new Date(u.dueAt).toLocaleString("ru-RU"),row,"vp-meta");if(u.needsTransfer)node("span","Нужны дополнительные задачи на перенос знаний.",row,"vp-meta");button("К теме",()=>openLesson(u.id),row)}button("К повторению",()=>go("review"),view,primary);node("p","Оценки предварительные. Не прогноз сдачи экзамена.",view,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Оглавление");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 4.0",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Оглавление");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 5.0",view,"vp-meta");
  }
  }
  const resume=store.resume(state);
- if(location.hash==="#scenes"||location.hash==="#film"){page="scenes";render();if(location.hash==="#film")launchScene("film",true)}
+ if(location.hash==="#metro"){page="scenes";render();launchScene("metro",true)}
+ else if(location.hash==="#scenes"||location.hash==="#film"){page="scenes";render();if(location.hash==="#film")launchScene("film",true)}
  else if(resume)openEpisode(resume.id);else render();
  save();
 }catch(err){view.replaceChildren();node("h2","Не удалось открыть учебник");node("p",err.message);button("Попробовать ещё раз",()=>location.reload());node("p","Существующее сохранение не удалено.",view,"vp-meta")}

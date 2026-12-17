@@ -945,11 +945,188 @@ function depart(){
  play(3320,draw,()=>{view('Суббота   /   У подъезда','','emptySat','Универсал скрылся за углом.',false,'',true,true);go('Вернуться к Антону',done);ghost('Повторить отъезд',depart)},'exit')
 }
 
+// The same uncontrolled crossing, viewed from the pavement and the left lane.
+function metroBackdrop(driver){
+ cached(driver?'mStreetD':'mStreetP',()=>{
+  box(0,0,960,540,linear(0,255,'#83979d','#ffe3b9'));
+  for(let i=0;i<6;i++)house(i*185-45,24+random()*84,185,193,['#b7a990','#937966','#8a9592'][i%3],28);
+  for(let i=0;i<13;i++)tree(i*91-40,230,.38+random()*.46);
+  box(0,0,960,222,linear(0,224,'#ffd9a32e','#d1d1b377'));
+  box(0,221,960,319,linear(221,540,'#848889','#424b50','#303838'));
+  if(driver){
+   poly('#ab967d',0,221,396,221,0,526);poly('#b29c81',437,221,960,221,960,356);
+   line('#e3d3b6',6,0,526,396,221);line('#d4c6a9',6,437,221,960,356);
+   for(let x of [58,196,835,947])tree(x,264,.91);
+  }else{
+   poly('#c0b49c',0,220,960,220,960,258,0,234);
+   line('#efe2c8',4,0,234,960,258);
+   poly('#867969',0,376,960,526,960,540,0,540);
+   line('#d2c2a3',10,0,376,960,526);
+   for(let i=0;i<8;i++)line('#393b396b',2,i*140,378+i*22,i*140-158,540);
+   for(let i=0;i<8;i++)poly('#e3dcc7',538-i*25,248+i*29,620+i*34,250+i*31,635+i*34,266+i*32,524-i*25,263+i*29);
+   line('#f5eaceaa',3,0,292,191,303);line('#f5eaceaa',3,259,307,420,317);
+  }
+  for(let j=0;j<1150;j++){let x=random()*960,y=226+random()*312;line(random()<.5?'#151d2422':'#ffedcd1c',.4+random()*1.7,x,y,x+random()*34,y)}
+  for(let i=0;i<260;i++){let x=random()*960,y=240+random()*285;if(driver?Math.abs(x-480)>100+y*.55:y>396+x*.155)ov(x,y,1+random()*5,2,['#bd692b','#e6af47','#ffc977'][i%3],random()*3)}
+  grit(4000)
+ })
+}
+function zebraSign(x,y,s){
+ at(x,y,s,()=>{
+  box(-4,-189,8,189,'#434e4b');box(-2,-189,2,188,'#dad1bf');
+  box(-44,-219,88,88,'#dcd95b',3);box(-39,-214,78,78,'#f8f6df',4);box(-36,-211,72,72,'#285d97',3);
+  poly('#fdfaf0',0,-207,32,-145,-32,-145);
+  for(let i=-2;i<3;i++)line('#203034',3,i*9,-150,i*9-2,-147);
+  ov(5,-187,4,4,'#1f2729');line('#1f2729',5,4,-181,-2,-168);line('#1f2729',3,-11,-154,-2,-168,8,-155);line('#1f2729',3,-11,-171,0,-179,11,-170)
+ })
+}
+function panelVan(rear){
+ ov(1,1,145,16,'#111a1db0');
+ for(let x of [-85,85])box(x-15,-55,30,57,'#12191a',8);
+ for(let x of [-1,1])at(0,0,x,()=>{line('#242a2c',7,104,-115,130,-124);box(120,-148,21,39,'#272d30',6)},1);
+ const shell=linear(-226,-15,'#fff3d4','#c9c7bc','#918f86');
+ shape('M-110 -37 L-107 -155 Q-102 -213 -91 -222 Q0 -236 91 -222 Q102 -213 107 -155 L110 -37 Q110 -16 97 -16 L-97 -16 Q-110 -16 -110 -37',shell);
+ if(rear){
+  for(let i of [-1,1])at(0,0,i,()=>{
+   box(4,-209,86,159,'#6f736d',8);box(6,-207,82,154,shell,7);
+   box(11,-201,71,77,'#adafa8',6);box(13,-200,68,73,'#c7c6bb',5);
+   box(11,-93,22,6,'#333b3d',3);
+   box(93,-110,13,72,'#761e14',4);box(94,-101,11,26,'#ff5531',3);box(94,-70,11,9,'#fcddad');light(98,-90,26,'#ff512da0')
+  },1);
+  box(-25,-219,50,5,'#ff5432');
+ }else{
+  shape('M-95 -111 L-83 -180 Q0 -187 83 -180 L95 -111 Z',linear(-185,-110,'#79898a','#303e42','#242b2b'));
+  poly('#f3e3b82a',-80,-179,56,-181,-38,-113,-92,-113);
+  ov(48,-143,13,16,'#202829');ov(48,-119,26,13,'#202829');
+  line('#182328',3,-84,-113,-23,-120);line('#182328',3,1,-113,75,-120);
+  box(-60,-84,120,44,'#1d2526',11);
+  for(let i=0;i<5;i++)line('#747b76',2,-55,-77+7*i,55,-77+7*i);
+  for(let x of [-1,1])at(0,0,x,()=>{poly('#ffefbb',61,-81,104,-95,99,-65,67,-64);light(82,-76,39,'#ffdc87c9')},1)
+ }
+ box(-111,-39,222,23,'#272d2c',8);box(-29,-46,58,14,'#efe8d6',2);line('#333b39',2,-22,-39,16,-39);
+}
+function pavement(t){
+ metroBackdrop(false);
+ zebraSign(703,249,.79);
+ const z=ease(t);
+ at(229+52*z,365+20*z,.84+.14*z,()=>{
+  // The passenger side recedes to the left along the kerb.
+  ov(-78,-8,176,19,'#111a1d99');
+  poly(linear(-228,-8,'#dedace','#98998e','#676c65'),-60,-225,-222,-190,-229,-52,-65,-15);
+  poly('#565952',-227,-70,-66,-42,-67,-15,-229,-49);
+  poly('#2f4040',-95,-179,-118,-172,-119,-118,-81,-111);
+  poly('#6b7875',-97,-177,-115,-171,-115,-141,-90,-149);
+  line('#61615b',2,-125,-195,-127,-45);line('#696c65',2,-206,-169,-132,-182,-133,-108,-206,-114,-206,-169);
+  line('#eee9d897',3,-222,-190,-61,-225);
+  line('#2c3334',5,-117,-98,-106,-97);
+  for(const [x,y,r] of [[-195,-56,20],[-93,-31,28]]){
+   ov(x,y,r*.54,r,'#172020');ov(x,y,r*.36,r*.68,'#84847a');ov(x,y,r*.22,r*.48,'#484e49')
+  }
+  at(0,0,.68,()=>panelVan(false),1)
+ });
+ for(let i=0;i<7;i++)line('#ffd79544',2,235+i*4,396+i*2,264+i*3,398+i*2);
+}
+function windshield(distance){
+ metroBackdrop(true);
+ const d=distance;
+ // Project markings on the road plane. Camera height 1.35 m.
+ let xy=(x,z)=>[406+630*(x+1.75)/(z+d),213+850/(z+d)];
+ for(let i=0;i<10;i++){
+  const x=-3.48+i*.7;
+  poly('#efe7d2',...xy(x,0),...xy(x+.38,0),...xy(x+.38,4),...xy(x,4))
+ }
+ for(let z of [5,10,15,-5,-10,-15])if(z+d>1)line('#ede1cb',Math.max(1,29/(z+d)),...xy(0,z),...xy(0,z+2));
+ const [x,y]=xy(-4,4);zebraSign(x,y,4.7/(d+4));
+ const [u,v]=xy(4,0);zebraSign(u,v,4.7/d);
+ if(d>6.5){const [a,b]=xy(1.75,-6);at(a,b,5.9/(d-6),()=>panelVan(true))}
+ shape('M0 427 Q400 378 960 425 L960 540 H0 Z',linear(405,540,'#344042','#141c1e','#101617'));
+ shape('M0 0 L70 0 L184 415 L0 452 Z',linear(0,430,'#363838','#1d2323'));line('#c9b492',6,73,0,184,403);
+ shape('M0 540 Q214 233 468 540', '#101414',32);shape('M0 528 Q214 228 463 532','#725c46',4);
+ box(628,-20,273,81,'#1b2323',22);box(640,-16,248,66,linear(0,54,'#b3afa2','#536368'),13);
+ line('#141b1c',7,507,404,807,399);line('#141b1c',5,634,407,892,423)
+}
+function metroPlan(t,safe,walk=false){
+ const z=unit(t),v=safe?1-(1-z)**2:z;
+ const carY=walk?390-166*z:454-(safe?229:458)*v;
+ cached('metroMap',()=>{
+  box(0,0,960,540,'#a69b83');
+  for(let x=0;x<960;x+=66)for(let y=0;y<540;y+=45)box(x+1,y+1,64,43,'#c5b69d');
+  for(let x of [55,882])for(let y of [62,310,495]){ov(x,y,80,74,'#6b623d');for(let i=0;i<330;i++){let a=random()*6.28,r=random()*78;ov(x+r*Math.cos(a),y+r*Math.sin(a),6,4,['#cc8c38','#dfb24c','#a55b2a'][i%3])}}
+  box(284,0,392,540,'#ede4cf');box(292,0,376,540,linear(0,540,'#484f4f','#343d42'));
+  for(let x=301;x<661;x+=37)box(x,49,20,106,'#e1ddc9');
+  for(let y=181;y<540;y+=61)box(477,y,5,32,'#eee8cd');
+  grit(4400)
+ });
+ const px=walk&&!safe?726-168*ease(z):726;
+ const edge=104+(px-292)*129/(px-535);
+ c.save();c.beginPath();c.rect(292,0,460,540);c.clip();
+ poly('#ffb34459',px,104,535,233,292,edge,292,2700,610,394);
+ line('#ffe5a7a6',2,px,104,535,233,292,edge);c.restore();
+ at(572,314,.95,()=>{roadCar(0,0,0,0,true);box(-38,-51,76,127,'#e1dfcf',7);for(let i=-2;i<3;i++)line('#b9bcaf',3,i*13,-44,i*13,64)});
+ at(389,carY,.86,()=>roadCar(0,0,0,2,safe));
+ roadPerson(px,104);
+ if(z>.8&&carY>0){line('#ffcf7e',4,px,104,389,carY);ring(389,104,32)}
+}
+function metroStart(){
+ const draw=t=>pavement(t);
+ view('Вторник   /   К метро','Перед переходом',draw,'До метро осталась одна улица. Слева у зебры остановился фургон.',false,'Две попутные полосы. Белый фургон в ближней полосе.',true);
+ play(1650,draw,askFoot,'approach')
+}
+function askFoot(){
+ view('К метро   /   1 из 2','Можно идти?',()=>pavement(1),'Переход нерегулируемый. За фургоном Максу не видно второй полосы.',false,'Вид с тротуара на остановившийся фургон и переход.');
+ btn('Выйти на зебру и посмотреть за фургон',()=>footChoice(false));
+ btn('Остаться на тротуаре и проверить обе полосы',()=>footChoice(true))
+}
+const metroLaw=(part,slug)=>help('ПДД РФ · <a target="_blank" rel="noopener" href="https://www.consultant.ru/document/cons_doc_LAW_2709/'+slug+'/">'+part+'</a>');
+function footChoice(ok){
+ options.onMetro('foot',ok);
+ const draw=t=>metroPlan(t,ok,true);
+ view('К метро   /   Вид сверху',ok?'Макс ждёт':'Если сделать несколько шагов',draw,'Янтарным отмечено то, что скрывает фургон.',false,'Во второй полосе к переходу приближается машина.',true);
+ play(2150,draw,()=>{
+  view('К метро   /   Вид сверху',ok?'Из-за фургона появилась машина':'Макс уже на дороге',()=>draw(1),(ok?'Макс заметил её с тротуара.':'В этом варианте Макс уже на проезжей части, когда замечает вторую машину.')+'|'+fact('До выхода оцени расстояние до машин и их скорость. Если обзор закрыт, дождись момента, когда сможешь убедиться в безопасности перехода.')+metroLaw('п. 4.5','1736bcf22f8e05f9d3db535f6d084651bad887a4'),false,'Синяя машина во второй полосе у самой зебры.');
+  go('За руль синей машины',driverStart);ghost('Решить ещё раз',askFoot)
+ },'single')
+}
+function driverStart(){
+ const draw=t=>windshield(25-10*t);
+ view('Несколькими секундами раньше','Теперь ты за рулём',draw,'Ты едешь в левой полосе. Справа перед зеброй остановился фургон.',false,'Вид через лобовое стекло на нерегулируемый переход и задние фонари фургона.',true);
+ play(1900,draw,askDriver,'approach')
+}
+function askDriver(){
+ view('К метро   /   2 из 2','Как проедешь переход?',()=>windshield(15),'Обе полосы ведут в одну сторону. Людей за фургоном не видно.',false,'Остановившийся фургон справа перед переходом.');
+ btn('Снижу скорость или остановлюсь',()=>driverChoice(true));
+ btn('Сохраню скорость, пока не вижу пешехода',()=>driverChoice(false))
+}
+function driverChoice(ok,replay=false){
+ if(!replay)options.onMetro('driver',ok);
+ const draw=t=>metroPlan(t,ok);
+ view('К метро   /   Вид сверху',ok?'Плавное торможение':'Без замедления',draw,'Следи за расстоянием до зебры.',false,'Синяя машина приближается к переходу по соседней полосе.',true);
+ play(2550,draw,()=>{
+  view('К метро   /   Разбор',ok?'Перед зеброй остался запас':'Машина миновала зебру',()=>draw(1),(ok?'В этом варианте ты остановился. Макс ещё на тротуаре.':'Макс остался на тротуаре. Ты проехал переход с прежней скоростью и нарушил правило.')+'|'+fact('Если перед нерегулируемым переходом машина остановилась или замедлилась, водители в том же направлении тоже обязаны остановиться или снизить скорость. Продолжая движение, уступи тем, кто переходит дорогу или вступает на неё для перехода.')+metroLaw('пп. 14.1–14.2','7c45508e360f5b7b8ae1443d73feb01f52a6199d'),false,'Положение синей машины относительно перехода после решения.');
+  if(ok)go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
+  else go('Попробовать ещё раз',askDriver);
+  if(ok&&options.test)btn('Другой переход · проверить себя',metroTransfer);
+  ghost('Сравнить оба варианта',()=>compareMetro(ok))
+ },ok?'stop':'single')
+}
+function metroTransfer(){
+ view('К метро   /   Проверка','Полосы поменялись',null,options.transfer.prompt);
+ for(const [label,correct] of options.transfer.choices)btn(label,()=>{
+  view('К метро   /   Проверка',correct?'Верно':'Сохранять скорость нельзя',null,options.transfer.explanation);
+  go('К дорожным сценам',done)
+ })
+}
+function compareMetro(ok){
+ view('К метро   /   Сравнение','Одинаковый момент',()=>{metroPlan(1,true);c.save();c.globalAlpha=.6;at(389,-4,.86,()=>roadCar(0,0,0,2));c.restore()},'Перед переходом — машина после торможения. Полупрозрачный силуэт показывает, куда она успела бы доехать с прежней скоростью.',false,'Два положения машины за одно и то же время.');
+ go(ok?'Повторить торможение':'Решить ещё раз',ok?()=>driverChoice(true,true):askDriver)
+}
+
 function start(){
  mistakes={};scene=1;
  switch(options.id){
   case "walk":warm("emptyMon","return");approach();break;
   case "car":carStart();break;
+  case "metro":metroStart();break;
   case "bike":satStart();break;
  }
 }
@@ -959,7 +1136,7 @@ markControls();
 $('dismiss').onclick=()=>dialog.close();
 $('sound').onclick=()=>{toggleSound();options.onSound(sound)};
 if(options.large)$('type').click();
-if(options.sound&&['walk','car','bike'].includes(options.id))toggleSound();
+if(options.sound&&['walk','car','metro','bike'].includes(options.id))toggleSound();
 start();
 
 }
