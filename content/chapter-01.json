@@ -934,41 +934,46 @@
       "id": "s01.ch01.art08",
       "episodeId": "s01.ch01.ep04",
       "description": "Разговор в кафе",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/cafe.webp",
+      "alt": "Макс опускает глаза к телефону. Антон сидит напротив у окна кафе.",
+      "afterParagraph": "Макс кивнул."
     },
     {
       "id": "s01.ch01.art09",
       "episodeId": "s01.ch01.ep04",
       "description": "Рабочие отчёты",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/office.webp",
+      "alt": "За столом с отчётами Макс смотрит на руководителя.",
+      "afterParagraph": "Макс поднял глаза."
     },
     {
       "id": "s01.ch01.art10",
       "episodeId": "s01.ch01.ep05",
       "description": "Отец у окна",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/window.webp",
+      "alt": "Отец у окна кухни. Во дворе под дождём стоит серебристый универсал.",
+      "afterParagraph": "Отец встал и подошёл к окну. Универсал стоял напротив подъезда. На крыше лежали мокрые листья."
     },
     {
       "id": "s01.ch01.art11",
       "episodeId": "s01.ch01.ep05",
       "description": "Лиза и нетронутый суп",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/soup.webp",
+      "alt": "Лиза снимает тарелку с кастрюли в холодильнике.",
+      "afterParagraph": "Она сняла тарелку. Суп был холодный."
     },
     {
       "id": "s01.ch01.art12",
       "episodeId": "s01.ch01.ep06",
       "description": "Передача ключа",
-      "status": "pending",
-      "src": null,
-      "alt": null
+      "status": "ready",
+      "src": "assets/chapter-01/key.webp",
+      "alt": "Макс передаёт отцу запасной ключ у открытого багажника.",
+      "afterParagraph": "Отец протянул руку."
     }
   ],
   "legacy": {

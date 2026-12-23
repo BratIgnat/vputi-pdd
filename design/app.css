@@ -39,3 +39,11 @@ body:has(dialog.yard[open]) { overflow:hidden }
 .app-reader .letter{border-inline-start:2px solid currentColor;padding-inline-start:1em;font-size:.92em;margin:.65em 0}
 .app-reader .yard-entry{margin-block:1em;white-space:normal}
 .app-reader figure img{height:auto;object-fit:contain}
+.chapter-summary{gap:12px;padding:18px 0}
+.chapter-summary progress{appearance:none;display:block;width:100%;height:7px;overflow:hidden;border:0;border-radius:6px;accent-color:var(--vp-primary);background:var(--vp-line)}
+.chapter-summary progress::-webkit-progress-bar{background:var(--vp-line)}
+.chapter-summary progress::-webkit-progress-value{background:var(--vp-primary);border-radius:8px}
+.chapter-summary progress::-moz-progress-bar{background:var(--vp-primary)}
+#view>.app-section .vp-btn{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#view>details summary{cursor:pointer;padding:12px 0}
+#view>.app-section{min-width:0;grid-template-columns:minmax(0,1fr)}
