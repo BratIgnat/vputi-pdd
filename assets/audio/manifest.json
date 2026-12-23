@@ -1,0 +1,46 @@
+{
+  "single": {
+    "bytes": 33323,
+    "sha256": "7a620f2191754f75285c2a1dc0af780d0c21a82e39a24603183bd887f1b0203e"
+  },
+  "start": {
+    "bytes": 26740,
+    "sha256": "ec3a92cc817a24c4cc00d4c0c4917984b265cef8bad1cbf3d7249a46df081ee0"
+  },
+  "exit": {
+    "bytes": 56363,
+    "sha256": "8e5e0d374ff47b0cbad752c26a52288038b19165c03120440962e5d23b446b60"
+  },
+  "wheels": {
+    "bytes": 63677,
+    "sha256": "ed994c1847d9969d9b99e9eb18a8111772e82b0d175c2279a610e0b95967fbf0"
+  },
+  "bike": {
+    "bytes": 31860,
+    "sha256": "e8e3ca5d4ec63cbce5465d3d279d1871a3293006863fad12c61779075955e390"
+  },
+  "stop": {
+    "bytes": 31860,
+    "sha256": "b56bc2f8968195558f917dd9fb6daaad6bf0bd34aef817d90c9b32d13b6a1d5a"
+  },
+  "pass": {
+    "bytes": 49414,
+    "sha256": "888fb510980eaca33d80d609364d4a7e178519cb89511b2e1d5ce1fa34dcd054"
+  },
+  "short": {
+    "bytes": 13836,
+    "sha256": "b9554ac8757497163795e777519d5c6faaea02b3882b9823a19d870fd74f5229"
+  },
+  "walk": {
+    "bytes": 45183,
+    "sha256": "1fc8b1f06a0f3b74f654968f13a07d04d713c9fbb928eb6a5f707ff42fc17fd7"
+  },
+  "approach": {
+    "bytes": 19688,
+    "sha256": "d8517f2c0e772f16b1693fff77ccffccab86088c3dcc25f226413b7dff683347"
+  },
+  "belt": {
+    "bytes": 16971,
+    "sha256": "2c22b15201e4979a1ec046331e7101e8d04d449a41bcf07611c6b75112fdfe47"
+  }
+}
