@@ -1,4 +1,42 @@
 // Learning Engine 1.0 — provisional evidence model for chapter 01.
+// Only these editorial changes retain the same question, option IDs and correct choice.
+// A future change to either the lesson or the question invalidates the pair.
+const edits65={
+  q01:["413-f779ef33","534-2024d4c5"],
+  q02:["489-a01c5750","575-a180aa5a"],
+  q03:["522-f204b76d","560-de401099"],
+  q04:["549-af882741","701-ee41ae90"],
+  q05:["557-8a3cc400","763-175f9646"],
+  q06:["612-9528cab","760-63a8414e"],
+  q07:["536-6d766125","698-731c78b7"],
+  q08:["626-4ed0717f","714-b2f4d8c2"],
+  q09:["576-1f6e8d21","741-2e68b1f8"],
+  q10:["667-61e8b801","769-856d907e"],
+  q11:["634-24f84eda","786-d5a1fe9d"],
+  q12:["639-25256645","792-e09773d7"],
+  q13:["563-e1c3b498","716-944d8c3f"],
+  q14:["652-966778fa","702-d2903cf8"],
+  q15:["572-ff59ac6c","796-ea00b423"],
+  q16:["475-90350ed0","673-668c4a46"],
+  q17:["567-d4eedd70","678-3f0e76d6"],
+  q18:["507-9867d95f","725-147f8bd6"],
+  q19:["613-3bc0132f","731-8cd9b3bf"],
+  q20:["670-9fc1c5d7","861-717783d7"],
+  q21:["584-58be20ad","790-16e0524b"],
+  q22:["457-5e646a1a","586-e7b08b29"],
+  q23:["562-6a082e8f","748-dbd0b852"],
+  q24:["666-890b7ce1","828-ce74ec7e"]
+};
+function revisionTag(text){
+  let h=2166136261;
+  for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+  return text.length+"-"+(h>>>0).toString(16);
+}
+function matchesEdition(meta,revision){
+  return meta.revision===revision||(
+    meta.before65&&typeof revision==="string"&&revisionTag(revision)===meta.before65
+  );
+}
 export function createLearningEngine(c){
   const DAY=86400000,MIN=60000,intervals=[1,3,7,14,30];
   const assert=(x,m)=>{if(!x)throw Error(m)};
@@ -12,7 +50,9 @@ export function createLearningEngine(c){
   const map=new Map(c.questions.map(q=>{
     const tail=q.id.split(".").at(-1),unitId=special[tail]?p+special[tail]:q.lessonId;
     assert(unitMap.has(unitId),"Unmapped question "+q.id);
-    return [q.id,{unitId,kind:transfer.has(tail)?"transfer-candidate":"practice",revision:JSON.stringify([q.question,q.options,q.correctOptionId,q.feedback,unitId,c.lessons.find(l=>l.id===unitId)?.explanation])}];
+    const revision=JSON.stringify([q.question,q.options,q.correctOptionId,q.feedback,unitId,c.lessons.find(l=>l.id===unitId)?.explanation]);
+    const pair=edits65[tail],before65=pair&&revisionTag(revision)===pair[1]?pair[0]:null;
+    return [q.id,{unitId,kind:transfer.has(tail)?"transfer-candidate":"practice",revision,before65}];
   }));
   const time=t=>Number.isSafeInteger(t)&&t>0;
   const empty=()=>({version:1,events:[],legacyRead:[],legacyAnswers:{}});
@@ -24,8 +64,8 @@ export function createLearningEngine(c){
       if(ev.type==="read"&&unitMap.has(ev.unitId)){
         if(ev.revision!==lessonRevision(ev.unitId))continue;
         events.push({type:"read",unitId:ev.unitId,at:ev.at,revision:ev.revision});
-      }else if(ev.type==="answer"&&qmap.has(ev.questionId)&&map.get(ev.questionId).revision===ev.revision&&qmap.get(ev.questionId).options.some(o=>o.id===ev.optionId)&&["practice","review"].includes(ev.mode)){
-        events.push({type:"answer",questionId:ev.questionId,optionId:ev.optionId,mode:ev.mode,at:ev.at,revision:ev.revision});
+      }else if(ev.type==="answer"&&qmap.has(ev.questionId)&&matchesEdition(map.get(ev.questionId),ev.revision)&&qmap.get(ev.questionId).options.some(o=>o.id===ev.optionId)&&["practice","review"].includes(ev.mode)){
+        events.push({type:"answer",questionId:ev.questionId,optionId:ev.optionId,mode:ev.mode,at:ev.at,revision:map.get(ev.questionId).revision});
       }else continue;
       last=ev.at;
     }

@@ -1,12 +1,12 @@
 import {preloadAudio} from "./audio-files.mjs?v=61";
 import {ruleCard} from "./rules.mjs?v=63";
-import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=61";
-import {renderScene} from "./chapter-scenes.mjs?v=63";
+import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=65";
+import {renderScene} from "./chapter-scenes.mjs?v=65";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
-import {createLearningEngine} from "./learning-engine.mjs";
-import {createSimulationEngine} from "./simulation-engine.mjs";
-import {sceneSVG} from "./simulation-renderer.mjs";
+import {createLearningEngine} from "./learning-engine.mjs?v=65";
+import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
+import {sceneSVG} from "./simulation-renderer.mjs?v=65";
 import {createAppState} from "./app-state.mjs?v=64";
 const view=document.querySelector("#view"),nav=document.querySelector("#nav"),header=document.querySelector("#header"),storage=document.querySelector("#storage");
 const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
@@ -20,7 +20,7 @@ function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bot
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status+" · "+path);return r.json()};
 try{
- const [c,d]=await Promise.all([load("./content/chapter-01.json?v=64"),load("./content/simulations-01.json")]);
+ const [c,d]=await Promise.all([load("./content/chapter-01.json?v=65"),load("./content/simulations-01.json?v=65")]);
  const story=createContentEngine(c),learning=createLearningEngine(c),sim=createSimulationEngine(d,c),store=createAppState(c,d,story,learning);
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
  try{const a=localStorage.getItem(key),b=localStorage.getItem("vp_living_20");if(a!==null)raw=JSON.parse(a);if(b!==null)legacy=JSON.parse(b)}catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
@@ -267,7 +267,7 @@ try{
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
- backLink("Практика");head("Дорожные сцены","До субботы · 6.4");
+ backLink("Практика");head("Дорожные сцены","До субботы · 6.5");
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
@@ -397,7 +397,7 @@ try{
  button("К повторению по темам",()=>go("review"),topics);
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 6.4",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 6.5",view,"vp-meta");
  }
  }
  if(location.hash==="#chapter"){page="story";render()}

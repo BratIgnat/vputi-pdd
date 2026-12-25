@@ -12,13 +12,13 @@ export function sceneSVG(s){
  let b="",alt="";
  switch(s.type){
  case "role":
-  if(x.action==="board"){b=road+car(210,123,0,"#a8b1b5")+person(160,166)+label(16,202,"Посадка в автомобиль");alt="Макс подходит к пассажирской двери автомобиля."}
+  if(x.action==="board"){b=road+car(210,123,0,"#a8b1b5")+person(160,166)+label(16,202,"Посадка в автомобиль");alt="Макс садится справа от отца, который за рулём."}
   else {b='<rect y="178" width="360" height="3" fill="#778a79"/>'+`<g transform="translate(0 22) scale(2.2 2.2)">${bike(x.action==="rideBike"?82:99,64)}</g>`+`<g transform="translate(${x.action==="rideBike"?180:135} ${x.action==="rideBike"?95:130}) scale(2.4)">${person(0,0)}</g>`+label(15,211,x.action==="rideBike"?"Едет":"Ведёт велосипед");alt=x.action==="rideBike"?"Человек едет на велосипеде.":"Человек идёт рядом с велосипедом."}
   break;
  case "road":
   b='<rect y="10" width="360" height="25" fill="#e3daca"/><rect y="35" width="360" height="76" fill="#555d60"/><rect y="111" width="360" height="24" fill="#91a17d"/><rect y="135" width="360" height="76" fill="#555d60"/><rect y="211" width="360" height="19" fill="#e3daca"/><path d="M0 73H360M0 173H360" stroke="#f4efdf" stroke-width="2" stroke-dasharray="12 10"/>'+car(93,55,180)+car(244,92,180)+car(81,154)+car(241,192);
   b+=({road:hi(2,10,356,218),carriageway:hi(2,135,356,76),lane:hi(2,173,356,38),sidewalk:hi(2,10,356,25)})[x.highlight];
-  alt="Две проезжие части, разделительная полоса и тротуары. Жёлтая рамка выделяет "+({road:"всю дорогу",carriageway:"нижнюю проезжую часть",lane:"нижнюю полосу движения",sidewalk:"верхний тротуар"}[x.highlight])+".";
+  alt="Между встречными потоками газон. С двух сторон идут пешеходы. Жёлтая рамка охватывает "+({road:"все участки от одного края до другого",carriageway:"оба ряда машин внизу, без газона и зон для пешеходов",lane:"один ряд машин внизу",sidewalk:"место для пешеходов вдоль верхнего края улицы"}[x.highlight])+".";
   break;
  case "yield":
   b=road+'<rect x="142" y="150" width="76" height="80" fill="#555d60"/>'+car(x.effect==="brake"?65:295,124)+car(180,198,-90,"#be915e")+'<path d="M180 169V138Q180 123 198 123H235" stroke="#f8d48d" stroke-width="3" stroke-dasharray="6 4" fill="none"/>'+label(10,32,x.effect==="brake"?"Автомобиль приближается":"Автомобиль уже проехал")+label(224,210,"Двор");
@@ -47,7 +47,7 @@ export function sceneSVG(s){
  case "place":
   b=road+'<rect y="150" width="360" height="26" fill="#ded6c4"/><rect x="143" y="176" width="74" height="54" fill="#555d60"/><rect x="217" y="182" width="133" height="48" fill="#697173"/><path d="M240 182v48m32-48v48m32-48v48" stroke="#eee9dc" stroke-width="2"/>'+label(220,177,"Парковка")+label(10,32,"Улица");alt="Выезд с парковки, которая по условию не предназначена для сквозного движения.";break;
  case "caution":
-  b=road+car(95,124)+car(210,124,0,"#be915e")+label(10,28,"Оцени обстановку")+label(10,195,"Приоритет не отменяет безопасность");alt="Условная сцена, напоминающая о необходимости оценивать опасность.";break;
+  b=road+car(95,124)+car(210,124,0,"#be915e")+label(10,28,"Оцени обстановку")+label(10,195,"Машина впереди перестраивается");alt="Машина впереди начала манёвр. Ты приближаешься к ней сзади.";break;
  default:throw Error("Unsupported rendering type");
  }
  const escaped=alt.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
