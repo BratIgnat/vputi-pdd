@@ -22,7 +22,7 @@ def seq(p,strings):
             l=p.locator('dialog[open]') if p.locator('dialog[open]').count() else p.locator('body')
             if s.startswith('Дальше ·') or s=='Завершить главу':l=p.locator('body')
             if s=='Дальше':l=l.locator('#actions')
-            el=l.get_by_text(s,exact=False).first
+            el=l.locator('button, summary').filter(has_text=s).first
             el.wait_for(timeout=15000)
             el.click(timeout=15000)
             p.wait_for_timeout(120)
@@ -34,6 +34,102 @@ def init(b,width=375,motion='reduce'):
     p.set_default_timeout(12000)
     p.add_init_script("""window.audioStarts=[];const old=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.audioStarts.push({duration:this.buffer.duration,offset:args[1]||0});return old.apply(this,args)};""")
     return p
+def fits(p):
+    return p.evaluate("""()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)""")
+def settled(p):
+    p.wait_for_function('document.querySelector("#nav").children.length>0')
+def single(p):
+    return p.locator('#view .vp-btn--primary:visible').count()==1 and '%' not in p.locator('#view').inner_text()
+def scene(p):
+    return p.locator('dialog[open] #book')
+def additional(b,srv,finished):
+    p=init(b,320)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)[:100]))
+    p.set_viewport_size({'width':320,'height':568})
+    p.goto(url(srv));settled(p)
+    check('one start button, no stacked statistics',single(p) and p.locator('.toc-row:visible').count()==0)
+    check('compact mobile start fits above tabs',fits(p) and p.locator('.next-step button').bounding_box()['y']+52<p.locator('#nav').bounding_box()['y'])
+    seq(p,'Начать главу|Посмотреть во двор|Водитель|Дальше|К пассажирам|Продолжить чтение|Рассмотреть улицу|Только полоса|Продолжить чтение')
+    check('wrong answers unlock the story',state(p)['sceneIds']==['yard','photo'])
+    seq(p,'Дальше · Зимняя|Сесть рядом с отцом|Нет, сзади|Дальше|Поднести экран')
+    check('phone consequence, rule and readable controls',fits(p) and 'Экран перетягивает' in scene(p).inner_text())
+    seq(p,'Продолжить чтение|Посмотреть глазами|Выбрать словами|За багажником|Посмотреть из машины|Медленно подам')
+    check('pedestrian had to stop','Он остановился' in scene(p).inner_text())
+    seq(p,'Посмотреть, как поступил отец|Вернуться к поездке|Посмотреть налево|Выехать перед|Машины остановились рядом|К разбору выезда|Посмотреть, как поступил отец|Вернуться к разговору|Продолжить чтение|Дальше · Свободные')
+    seq(p,'Подойти к переходу')
+    check('reduced motion keeps introduction','До метро осталась' in scene(p).inner_text())
+    seq(p,'К вопросу|Выйти на зебру|За руль синей')
+    check('reduced motion keeps driver briefing','Теперь ты за рулём' in scene(p).inner_text())
+    seq(p,'К вопросу|Сохраню скорость')
+    check('driver mistake has its own outcome','Машина миновала зебру' in scene(p).inner_text())
+    before=state(p)['course']
+    seq(p,'ПДД РФ')
+    check('inline rule, explicit outbound link',scene(p).locator('.rule-card[open] blockquote').is_visible() and scene(p).locator('.rule-card a[href*="consultant.ru"]').count()==1 and len(p.context.pages)==1)
+    seq(p,'ПДД РФ|Сравнить оба варианта|Продолжить путь к метро')
+    check('comparison does not record an answer',state(p)['course']==before and p.locator('.metro-return').is_visible())
+    seq(p,'Дальше · Сорок|Выглянуть на улицу|Велосипедист|Дальше|Да, мы справа|Продолжить чтение|Дальше · Триста')
+    seq(p,'Посмотреть из окна|Выбрать словами|Позади синей|Дальше|Только посигналить|Продолжить чтение|Дальше · Одиннадцать|Проверить перед стартом|Да, если ехать|Продолжить чтение|Проследить за выездом|К велосипедистам|К выезду|Медленно выехать')
+    check('unsafe start blocks pedestrian','Колесо остановилось' in scene(p).inner_text())
+    seq(p,'Посмотреть, как поступил Андрей|Проводить машину|Вернуться к Антону|Завершить главу')
+    bad=state(p)
+    check('18 mistakes without forced retries',len(bad['course']['answers'])==18 and all(x==dict(first=False,last=False,count=1) for x in bad['course']['answers'].values()))
+    check('all episodes and scenes finished despite mistakes',len(bad['story']['readIds'])==6 and len(bad['sceneIds'])==10)
+    p.reload();settled(p)
+    check('mistakes and story progress survive reload',single(p) and state(p)['course']==bad['course'] and state(p)['story']==bad['story'])
+    seq(p,'Прогресс|Решения по сценам')
+    check('first attempts and current status are distinct','0 из 18 ответов' in p.inner_text('#view') and 'Повторить' in p.inner_text('#view') and fits(p))
+    seq(p,'Практика|Дорожные сцены|Рыжая машина|Подождать, пока обе')
+    check('safe car decision first','Отец пропустил обе машины' in scene(p).inner_text() and 'затормозил' not in scene(p).inner_text())
+    seq(p,'А если бы выехали|Из-за нас водитель|Вернуться к разговору|Продолжить чтение|Последний выезд|К пешеходам|Подождать перед')
+    check('safe choice lets pedestrian through','Человек прошёл' in scene(p).inner_text() and 'Колесо остановилось' not in scene(p).inner_text())
+    seq(p,'А если бы Андрей|Вернуться к своему решению|Проводить машину|Вернуться к Антону')
+    check('practice and comparisons leave first attempts intact',state(p)['course']==bad['course'])
+    seq(p,'Практика|Дорожные лаборатории|Открыть')
+    check('lab distinguishes topic from cumulative total','В ЭТОЙ ТЕМЕ' in p.inner_text('#view').upper() and 'Во всех лабораториях' in p.inner_text('#view') and fits(p))
+    seq(p,'Практика|Уроки по темам|Кто находится|ПДД РФ')
+    check('lesson opens a local rule card',p.locator('#view .rule-card[open]').is_visible() and fits(p))
+    check('zero page errors on wrong route',not errors)
+    # A legacy reader may have finished the manuscript before five decisions were added.
+    old=json.loads(json.dumps(finished))
+    for k in ['metro0','metro1','cafe0','cafe1','blind0']:del old['course']['answers'][k]
+    old['metro']={}
+    old['course']['exam']=[1]*6
+    old['course']['passed']=True
+    p.evaluate('s=>localStorage.setItem("vp_app_30",JSON.stringify(s))',old)
+    p.reload();settled(p)
+    check('legacy 13/18 has a single route to metro',single(p) and 'Осталось 5 заданий' in p.inner_text('#view') and 'К метро' in p.inner_text('#view'))
+    seq(p,'Продолжить · К метро|К вопросу|Остаться на тротуаре|За руль синей|К вопросу|Снижу скорость|Продолжить путь к метро')
+    check('catch-up returns to next missing scene',single(p) and 'Окно кафе' in p.inner_text('#view') and state(p)['positions']==old['positions'] and state(p)['course']['exam']==[1]*6)
+    p.close()
+    # Animation completion must not replace the text, even after the old transition deadline.
+    p=init(b,390,'no-preference')
+    p.goto(url(srv)+'#metro')
+    scene(p).locator('#actions .main').wait_for()
+    check('foot intro waits past end of animation','Перед переходом' in scene(p).inner_text())
+    seq(p,'К вопросу|Остаться на тротуаре|За руль синей')
+    scene(p).locator('#actions .main').wait_for()
+    check('driver intro waits past end of animation','Теперь ты за рулём' in scene(p).inner_text())
+    seq(p,'Посмотреть ещё раз|Пропустить движение')
+    check('skip preserves driver briefing','Теперь ты за рулём' in scene(p).inner_text())
+    seq(p,'К вопросу|Снижу скорость|К дорожным сценам')
+    check('animated practice isolated',not state(p)['course']['answers'])
+    p.close()
+    # Confirm the interrupted reader resumes on the same paragraph.
+    p=init(b,430)
+    p.goto(url(srv));settled(p)
+    seq(p,'Начать главу|Посмотреть во двор|Пешеход|Дальше|К пешеходам|Продолжить чтение')
+    p.locator('[data-paragraph="12"]').first.evaluate('e=>e.scrollIntoView()')
+    p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
+    prior=state(p)
+    p.reload();settled(p)
+    check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
+    seq(p,'Продолжить чтение')
+    k=prior['lastEpisode']
+    check('paragraph restored after reload',prior['positions'][k]['paragraph']>0 and state(p)['positions'][k]==prior['positions'][k])
+    check('paragraph visible at the top',abs(p.locator('[data-paragraph="12"]').first.bounding_box()['y'])<30)
+    p.close()
+
 def run():
     srv=server(ROOT)
     with sync_playwright() as pw:
@@ -48,10 +144,10 @@ def run():
         manifest=json.loads((ROOT/'assets/audio/manifest.json').read_text())
         for n,d,z in result:check('browser decode '+n, d>0 and z==manifest[n]['bytes'])
         # Full visual route, wrong answer + retry included.
-        seq(p,'Посмотреть во двор|Водитель|Решить ещё раз|Пешеход|Дальше|К пешеходам|Продолжить чтение|Рассмотреть улицу|Проезжая часть и тротуар|Продолжить чтение|Дальше · Зимняя')
+        seq(p,'Начать главу|Посмотреть во двор|Водитель|Решить ещё раз|Пешеход|Дальше|К пешеходам|Продолжить чтение|Рассмотреть улицу|Проезжая часть и тротуар|Продолжить чтение|Дальше · Зимняя')
         seq(p,'Сесть рядом с отцом|Да, до начала|Дальше|Дождаться, когда отец|Продолжить чтение|Посмотреть глазами|Выбрать словами|На тротуаре перед|Посмотреть из машины|Подожду перед|Вернуться к поездке|Посмотреть налево|Выехать перед|Из-за нас водитель|Посмотреть, как поступил отец|Вернуться к разговору|Продолжить чтение|Дальше · Свободные')
-        seq(p,'Подойти к переходу|Остаться на тротуаре|За руль синей|Снижу скорость|Продолжить путь к метро|Дальше · Сорок|Выглянуть на улицу|Водитель машины|Дальше|Нет, пропускаем|Продолжить чтение|Дальше · Триста')
-        seq(p,'Посмотреть из окна|Выбрать словами|За фургоном, у дальнего|Дальше|Снижать скорость|Продолжить чтение|Дальше · Одиннадцать|Проверить перед стартом|Сначала должна|Продолжить чтение|Проследить за выездом|К пешеходам|Подождать перед|Посмотреть, как поступил Андрей|Проводить машину|Вернуться к Антону|Завершить главу')
+        seq(p,'Подойти к переходу|К вопросу|Остаться на тротуаре|За руль синей|К вопросу|Снижу скорость|Продолжить путь к метро|Дальше · Сорок|Выглянуть на улицу|Водитель машины|Дальше|Нет, пропускаем|Продолжить чтение|Дальше · Триста')
+        seq(p,'Посмотреть из окна|Выбрать словами|За фургоном, у дальнего|Дальше|Снижать скорость|Продолжить чтение|Дальше · Одиннадцать|Проверить перед стартом|Сначала должна|Продолжить чтение|Проследить за выездом|К пешеходам|Подождать перед|Проводить машину|Вернуться к Антону|Завершить главу')
         s=state(p)
         check('six episodes',len(s['story']['readIds'])==6)
         check('ten scenes',len(s['sceneIds'])==10)
@@ -64,7 +160,7 @@ def run():
         check('six exam answers passed',state(p)['course']['passed'])
         p.evaluate("let s=JSON.parse(localStorage.vp_app_30);s.course.start-=8*86400000;localStorage.vp_app_30=JSON.stringify(s)")
         p.reload();p.wait_for_function('!!document.querySelector("#nav").children.length')
-        seq(p,'Повторить · пара|Когда он пристегнётся|Водитель|К прогрессу|Повторить · пара|При посадке|Нет, если манёвр|К прогрессу|Повторить · пара|Сначала нужно убедиться|Всё равно нужно уступить')
+        seq(p,'Повторить главу · 2 вопроса|Когда он пристегнётся|Водитель|К прогрессу|Повторить главу · 2 вопроса|При посадке|Нет, если манёвр|К прогрессу|Повторить главу · 2 вопроса|Сначала нужно убедиться|Всё равно нужно уступить')
         check('all six spaced review answers',state(p)['course']['later']==[1]*6)
         check('no page errors',not errors)
         check('no failed requested resources',not bad)
@@ -97,6 +193,7 @@ def run():
         for key in ['version','story','learning','completed','preferences','lastEpisode','roadSound','roadMotion','sceneIds','course','metro']:
             check('6.0 save '+key,restored[key]==old[key])
         check('6.0 reading position',all(restored['positions'][k]==v for k,v in old['positions'].items()))
+        additional(b,srv,s)
         b.close()
     srv.shutdown()
     print(f'BROWSER_CHECKS={checks}',flush=True)

@@ -1,3 +1,4 @@
+import {ruleCard} from "./rules.mjs?v=63";
 import {loadAudioBytes} from "./audio-files.mjs?v=61";
 export function renderScene(dialog,options){
  const controller=new AbortController();
@@ -6,7 +7,23 @@ export function renderScene(dialog,options){
  dialog.append(host);
  const root=host.attachShadow({mode:'open'});
  root.innerHTML="<style>.paper{color-scheme:light;--bg:#f6f2e9;--ink:#21332d;--muted:#526256;--line:#cfcbbd;--hot:#9b401d;--p:#2d5a48;--on:#fffdf6;--panel:#ece6da;--ser:Lora,Georgia,serif}\n*{box-sizing:border-box}\n.paper{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;transition:background .38s,color .38s;-webkit-text-size-adjust:100%}\n.paper.dark{color-scheme:dark;--bg:#17231f;--ink:#f7efdb;--muted:#c0c6b7;--line:#4b5e52;--hot:#ffc494;--p:#cce2c4;--on:#1b3529;--panel:#22362c}\n#book{max-width:670px;padding:calc(6px + env(safe-area-inset-top)) 21px calc(38px + env(safe-area-inset-bottom));margin:auto}\nheader,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}\nheader{border-bottom:1px solid var(--line);margin:0 0 16px}\n.logo{font:700 22px/1.2 var(--ser);letter-spacing:-.8px;padding:0}\nbutton,summary{cursor:pointer;min-height:44px;background:transparent;border:0;color:inherit;font:inherit;touch-action:manipulation}\nbutton:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:3px}\n#head:focus{outline:none}\nheader button{font-size:14px;padding:6px 3px}\n#sound{display:flex;align-items:center;gap:6px}\n#sound svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}\n#sound[aria-pressed=true]{color:var(--hot)}\n#sound[aria-pressed=true] .no,#sound[aria-pressed=false] .yes{display:none}\n#head,.tag,.small{font-size:12px;line-height:1.4;letter-spacing:.115em;text-transform:uppercase;font-weight:650;color:var(--hot)}\n#head{margin:19px 0 9px}\nh1,h2{font:700 clamp(26px,6.6vw,36px)/1.2 var(--ser);letter-spacing:-.04em;margin:0 0 17px;text-wrap:balance}\nh1{font-size:clamp(34px,9vw,54px);}\n#media{position:relative;overflow:hidden;border-radius:6px;isolation:isolate;line-height:0}\n#media:empty{display:none}\n#media>img,canvas{width:100%;height:auto;object-fit:contain;display:block}\n#media .dissolve{position:absolute;inset:0;pointer-events:none;animation:blend .55s forwards}\n@keyframes blend{to{opacity:0}}\n#media.tap{cursor:crosshair;touch-action:manipulation}\n#copy{font:400 clamp(18px,4.7vw,21px)/1.59 var(--ser);margin:18px 0;text-wrap:pretty}\n#copy p{margin:0 0 .45em}\n#copy p:last-child{margin:0}\n#copy .tag{font-family:system-ui,sans-serif;margin:1.4em 0 9px;}\n#copy .help,.help{font:400 15px/1.54 system-ui,sans-serif;color:var(--muted);margin:11px 0}\n#copy .fact{font:400 17px/1.5 system-ui,sans-serif;margin:13px 0;border-left:2px solid var(--hot);padding-left:13px}\n#actions{display:grid;gap:9px}\n.btn,summary{border:1px solid var(--line);border-radius:8px;font-size:16px;line-height:1.38;padding:13px 15px;font-weight:530;min-height:49px;text-align:left;background:var(--panel)}\n.btn.main{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--on);background:var(--p);border-color:transparent}\n.btn.main:after{content:\"→\";font:22px/1 Georgia,serif}\n.btn.bare{background:transparent;text-align:center;border-color:transparent;color:var(--muted);font-size:15px}\n.btn:active,.entry:active{opacity:.68}\n.entry{display:flex;align-items:center;border-bottom:1px solid var(--line);text-align:left;padding:10px 0;gap:18px}\n.entry b{font:700 20px/1.25 var(--ser);letter-spacing:-.035em}\n.entry i{color:var(--hot);font:400 18px var(--ser)}\n.entry span{font-size:13px;color:var(--muted)}\n.entry:after{content:'›';font:24px/1 Georgia,serif;margin-left:auto}\ndetails button{display:block;width:100%;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line)}\nsummary{background:none;color:var(--muted)}\n#foot{border-top:1px solid var(--line);margin-top:24px;padding-top:9px;display:flex;justify-content:space-between;align-items:center;gap:10px}\n#foot button{color:var(--muted);font-size:14px;padding:0 3px}\n#foot span{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}\na{color:inherit}\n#copy .msg{padding:10px 14px;max-width:89%;width:fit-content;border-radius:14px 14px 14px 2px;background:var(--panel);margin:10px 0 10px 0;font:17px/1.4 system-ui,sans-serif}\n#copy .msg.mine{margin-left:auto;border-radius:14px 14px 2px 14px;background:var(--p);color:var(--on)}\n.msg small{display:block;font:12px/1.35 system-ui,sans-serif;margin-bottom:3px;opacity:.85}\n#copy .end{font:700 40px/1.1 var(--ser);padding:30px 0 18px}\n#actions .mont{width:100%;height:2px;background:var(--line);margin:20px 0;overflow:hidden}\n.mont div{height:2px;width:100%;background:var(--hot);transform-origin:left}\n#notice{font:14px system-ui;color:var(--hot)}\n@media(max-width:450px){#book{padding-inline:17px}#media{margin-inline:-17px;border-radius:0}header{margin-bottom:13px}#head{margin-top:15px}h2{margin-bottom:14px}}\n@media(max-width:359px){.logo{font-size:19px}header button{font-size:13px}#head{font-size:11px}#copy{font-size:17px}}\n@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}\n\n#book{max-width:740px}\n#head{letter-spacing:.085em}\n#media>img{aspect-ratio:16/9;object-fit:contain}\n#media.tap{cursor:crosshair}\n#copy{max-width:59ch}\n#actions,.row{min-width:0}\n.btn{border-color:var(--line)}\n.btn.bare,#foot .btn{border:none;background:none;min-height:44px}\n#foot .btn{padding:0 6px}\n#type[aria-pressed=true],#motion[aria-pressed=true]{color:var(--hot)}\n#type{font-family:var(--ser);font-weight:700;font-size:17px}\n#settings{border-top:1px solid var(--line);margin-top:17px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);gap:10px;font:14px system-ui}\n#settings span{font-size:13px}\n#settings button{padding:2px 0}\n#foot{border:0}\n.controlstrip{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}\n.controlstrip button.btn{flex:1;background:none;color:var(--ink);font:500 15px system-ui;text-align:center;padding:9px 5px}\n.row{gap:11px}\n.larger #copy{font-size:clamp(23px,5vw,26px)}\n.larger .btn,.larger #copy .fact,.larger .msg{font-size:19px}\n#actions .mont{margin:8px 0}\n@media(max-width:365px){.row{gap:6px}header{gap:3px}#settings span{font-size:12px}#type{font-size:15px}.controlstrip button.btn{font-size:14px}}\n@media(min-width:740px) and (max-height:850px){#book{max-width:658px}#head{margin:12px 0 6px}#copy{font-size:18px;margin-block:12px}h2{font-size:28px;margin-bottom:12px}}\n .paper{min-height:100dvh}.logo{font-size:17px}.paper #book{padding-inline:clamp(14px,4vw,25px)}</style><div class=\"paper\"><main id=\"book\"><header><button class=\"logo\" id=\"dismiss\">‹ Назад</button>\n<div class=\"row\"><button id=\"type\" aria-pressed=\"false\" aria-label=\"Увеличить шрифт\">Аа</button>\n<button id=\"sound\" aria-pressed=\"false\" aria-label=\"Звук дорожных сцен\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 9h4l5-4v14l-5-4H3z\"/><path class=\"no\" d=\"M16 9l6 6m0-6-6 6\"/><path class=\"yes\" d=\"M16 9q3 3 0 6m3-9q6 6 0 12\"/></svg><span id=\"snd\">Звук</span></button></div></header>\n<div id=\"notice\" role=\"status\"></div><div id=\"head\" tabindex=\"-1\"></div><div id=\"title\"></div>\n<div id=\"media\"></div><section id=\"copy\" aria-live=\"polite\"></section><div id=\"actions\"></div><div id=\"foot\"></div><div id=\"settings\"><span>В пути · Первая глава</span><button id=\"motion\" aria-pressed=\"false\">С движением</button></div></main>\n\n</div>";
- const paperEl=root.querySelector('.paper');
+ const styles=document.createElement('style');
+styles.textContent=`
+ .rule-card{margin:14px 0 0;font:16px/1.5 system-ui,sans-serif}
+ .rule-card summary{color:var(--ink);font-weight:600}
+ .rule-card section{padding:14px 0;border-bottom:1px solid var(--line)}
+ #copy .rule-card p{margin:6px 0}
+ .rule-card blockquote{margin:10px 0;border-left:2px solid var(--hot);padding-left:12px;color:var(--muted)}
+ .rule-card a{display:inline-flex;align-items:center;min-height:44px;color:var(--hot)}
+ .larger .rule-card,.larger .rule-card summary{font-size:19px}
+ .paper #book{padding-top:calc(6px + var(--vp-safe-top, 0px));padding-bottom:calc(24px + var(--vp-safe-bottom, 0px))}
+ .paper #media{margin-inline:0}
+ @media(max-width:450px){.paper #media{margin-inline:calc(-1 * clamp(14px,4vw,25px))}}
+ #foot{flex-wrap:wrap}
+ #foot .btn{font-size:14px}
+`;
+root.append(styles);
+const paperEl=root.querySelector('.paper');
  dialog.addEventListener('close',()=>{
    controller.abort();cancelAnimationFrame(frame);++paintSerial;++stamp;silence(0);
    if(ctx)ctx.close().catch(()=>{});
@@ -285,13 +302,13 @@ function toggleMotion(){
  skipMotion=!skipMotion;controlLabel();options.onMotion(!skipMotion);
  if(active&&skipMotion){const a=active;silence();a.seekEnd()}
 }
-function play(ms,draw,end,clip){
+function play(ms,draw,end,clip,skipLabel='К исходу'){
  const s=stamp,where=$('actions'),progress=document.createElement('div'),bar=document.createElement('div');progress.className='mont';progress.append(bar);where.append(progress);
  let elapsed=0,prev=null,paused=false,done=false;
  const slider=document.createElement('div');slider.className='controlstrip';where.append(slider);
  const pause=btn('Пауза',()=>setPause(!paused),'',slider);
  btn('Сначала',()=>{if(done)return;cancelAnimationFrame(frame);silence();elapsed=0;prev=null;paused=false;pause.textContent='Пауза';draw(0);if(clip)cue(clip);frame=requestAnimationFrame(animate)},'',slider);
- btn('К исходу',()=>{silence();seekEnd()},'',slider);
+ btn(skipLabel,()=>{silence();seekEnd()},'',slider);
  function finish(){
  if(done||s!==stamp)return;done=true;active=null;progress.remove();slider.remove();end()
  }
@@ -324,7 +341,7 @@ function hit(test,done,items){
 }
 function spot(fn){$('media').onclick=fn;$('media').style.cursor='pointer'}
 const help=s=>'<p class="help">'+s+'</p>', tag=s=>'<p class="tag">'+s+'</p>',fact=s=>'<p class="fact">'+s+'</p>',message=(who,txt,mine=false)=>'<div class="msg'+(mine?' mine':'')+'"><small>'+who+'</small>'+txt+'</div>';
-const law=help('ПДД РФ · <a target="_blank" rel="noopener" href="https://www.consultant.ru/document/cons_doc_LAW_2709/5894b193fda5648afe1c1a5e70c028f25cd29099/">п. 1.2</a> и <a target="_blank" rel="noopener" href="https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/">п. 8.3</a>');
+const law=ruleCard('1.2, 8.3',options.id);
 const refRule='При выезде со двора нужно уступить тем, кто движется по дороге, в том числе пешеходам на тротуаре.';
 function count(key,ok){if(!ok)mistakes[key]=(mistakes[key]||0)+1;return ok||mistakes[key]>=2}
 function carStart(){
@@ -334,7 +351,7 @@ function carStart(){
  play(1250,draw,askCar)
 }
 function askCar(){
- view('Понедельник   /   У выезда','Что посоветуешь отцу?',()=>picture('mYield',.43),'Рыжая машина уже у выезда. За ней едет ещё одна.',true,'Рыжая машина приближается слева.');
+ view('Понедельник   /   У выезда','Что посоветуешь отцу?',()=>picture('mYield',.43),'— Как думаешь, Макс, успеем?|Рыжая машина уже у выезда. За ней едет ещё одна.',true,'Рыжая машина приближается слева.');
  btn('Выехать перед рыжей машиной',()=>carRun(false));
  btn('Подождать, пока обе проедут',()=>carRun(true));
  ghost('Посмотреть ещё раз',carStart)
@@ -343,11 +360,16 @@ function carRun(wait,compare=false){
  if(!compare){options.mark(0,wait);options.onCar(wait)}
  const draw=t=>plan(t,'car',!wait,t>.56);
  view('Макс представляет   /   Вид сверху',wait?'Отец ждёт':'Отец трогается',draw,'Серебристая машина — наша. Следи за рыжей.',true,'Вид на выезд со двора. Машина отца внизу, рыжая слева.',true);
- play(2850,draw,()=>compare?carResult(wait):carWhy(wait),wait?'pass':'stop')
+ play(2850,draw,()=>{
+  if(compare)return carResult(wait);
+  if(!wait)return carWhy(false);
+  view('Понедельник   /   Твой выбор','Отец пропустил обе машины',()=>draw(1),'Обе проехали, не меняя скорости.',true,'Отец остался у выезда. Дорога свободна.');
+  go('А если бы выехали первыми?',()=>carWhy(true))
+ },wait?'pass':'stop')
 }
 function carResult(wait){
  const result=wait?'Обе машины проехали, не меняя скорости.':'Машина отца заняла часть полосы. Водителю рыжей машины пришлось резко затормозить.';
- view('Понедельник   /   Разбор',wait?'Дорога свободна':'Помеха уже возникла',()=>plan(wait?.42:1,'car',!wait,true),result+'|'+fact('Выезжая со двора, нужно уступить. Если из-за твоего манёвра водитель с преимуществом может быть вынужден изменить скорость или направление, начинать движение нельзя.')+law,true,result);
+ view('Понедельник   /   Разбор',wait?'Дорога свободна':'Помеха уже возникла',()=>plan(1,'car',!wait,true),result+'|'+fact('Выезжая со двора, нужно уступить. Если из-за твоего манёвра водитель с преимуществом может быть вынужден изменить скорость или направление, начинать движение нельзя.')+law,true,result);
  if(wait)go('Вернуться к разговору',talk);
  else go('Посмотреть, как поступил отец',()=>carRun(true,true));
  ghost('Решить ещё раз',askCar)
@@ -889,14 +911,14 @@ function askMon(){
 function tryMon(ok,real=false){
  if(!real){options.mark(1,ok);options.onWalk(ok)}
  let draw=t=>picture(ok?'mPass':'mHalt',t);
- view(real?'Понедельник   /   Как было':'Твой вариант   /   Из машины',ok?'Ждём':'Двигаемся вперёд',draw,ok?'Посмотри, как идёт мужчина.':'Что произойдёт с его шагом?',true,alt.mon);
+ view(real&&ok?'Понедельник   /   Как было':'Твой вариант   /   Из машины',ok?'Ждём':'Двигаемся вперёд',draw,ok?'Посмотри, как идёт мужчина.':'Что произойдёт с его шагом?',true,alt.mon);
  play(ok?3650:1650,draw,()=>monEffect(ok,real),ok?'walk':'short')
 }
 function monEffect(ok){
  const line=ok?'Отец подождал перед тротуаром. Мужчина прошёл, не меняя шага.':'Из-за капота мужчина прервал шаг. Ему уже помешали.';
  view('Понедельник   /   Вид сверху',ok?'Он не сбился с шага':'Он остановился',()=>plan(ok?.37:1,'walk',!ok,true),line+'|'+fact(refRule)+law,true,'Пути машины и пешехода пересекаются на тротуаре.',true);
  if(ok)go('Вернуться к поездке',done);
- else go('Решить ещё раз',rewMon);
+ else {go('Посмотреть, как поступил отец',()=>tryMon(true,true));ghost('Решить ещё раз',rewMon)}
  ghost('Повторить движение',()=>tryMon(ok,true))
 }
 function rewMon(){
@@ -916,8 +938,8 @@ function askSat(){
  function role(ok){
   options.mark(0,ok);
   if(ok)return findSat();
-  view('Суббота   /   Последний выезд','Присмотрись к ногам',()=>picture('sIntro',1),'Он идёт по тротуару, держась за руль. Сам велосипед катится рядом.',true,alt.sat);
-  go('Ответить ещё раз',askSat)
+  view('Суббота   /   Последний выезд','Присмотрись к ногам',()=>picture('sIntro',1),'Он идёт по тротуару, держась за руль. По ПДД человек, который ведёт велосипед, считается пешеходом.',true,alt.sat);
+  go('К выезду',findSat);ghost('Ответить ещё раз',askSat)
  }
  btn('К велосипедистам',()=>role(false));btn('К пешеходам',()=>role(true))
 }
@@ -927,22 +949,28 @@ function findSat(){
 }
 function satChoice(ok){
  options.mark(1,ok);
- let draw=t=>picture('sHalt',t);
- view('Суббота   /   Возможный исход','Если подать вперёд',draw,'Следи за передним колесом велосипеда.',true,alt.sat);play(1650,draw,()=>{
- const line=ok?'Вот почему стоило подождать.':'Машина перекрыла путь.';
- view('Суббота   /   Вид сверху','Колесо остановилось',()=>plan(1,'bike',true,true),line+' Человек придержал велосипед перед капотом.|'+fact('Тот, кто ведёт велосипед рядом с собой, считается пешеходом. Андрей выезжает со двора и должен ему уступить.')+law,true,'Пути машины и человека с велосипедом пересеклись на тротуаре.',true);
- if(ok)go('Посмотреть, как поступил Андрей',()=>rewBike(true));
- else go('Решить ещё раз',()=>rewBike(false))
+ if(ok)satSafe();
+ else satHalt(false)
+}
+function satHalt(compare){
+ const draw=t=>picture('sHalt',t);
+ view(compare?'Суббота   /   Другой вариант':'Суббота   /   Твой выбор','Машина тронулась',draw,'Следи за передним колесом велосипеда.',true,alt.sat);
+ play(1650,draw,()=>{
+  view('Суббота   /   Вид сверху','Колесо остановилось',()=>plan(1,'bike',true,true),'Машина перекрыла путь. Человек придержал велосипед перед капотом.|'+fact('Тот, кто ведёт велосипед, считается пешеходом. Андрей должен был ему уступить.')+law,true,'Человек с велосипедом остановился перед машиной.');
+  if(compare)go('Вернуться к своему решению',()=>satResult(false));
+  else {go('Посмотреть, как поступил Андрей',()=>satSafe(true));ghost('Решить ещё раз',findSat)}
  },'short')
 }
-function rewBike(toReal){
- const draw=t=>picture('sHalt',1-t);view('Суббота   /   Повтор','Перед тротуаром',draw,'',true,alt.sat);
- play(700,draw,()=>toReal?satSafe():findSat(true))
+function satSafe(example=false){
+ const draw=t=>picture('sPass',t);
+ view(example?'Суббота   /   Как было':'Суббота   /   Твой выбор','Андрей подождал',draw,'Машина стоит перед тротуаром.',true,alt.sat);
+ play(4470,draw,()=>satResult(example),'wheels')
 }
-function satSafe(){
- let draw=t=>picture('sPass',t);
- view('Суббота   /   Как было','Андрей подождал',draw,'Машина стоит перед тротуаром.',true,alt.sat);
- play(4470,draw,()=>{view('Суббота   /   У подъезда','Человек прошёл',skipMotion?'passedBike':()=>picture('sPass',1),'Андрей проводил его взглядом.',true,alt.passedBike);go('Проводить машину',depart);ghost('Посмотреть ещё раз',satSafe)},'wheels')
+function satResult(example){
+ view('Суббота   /   У подъезда','Человек прошёл',skipMotion?'passedBike':()=>picture('sPass',1),'Андрей дождался, пока человек с велосипедом пройдёт.|'+fact('Человек ведёт велосипед пешком. На выезде Андрей уступил ему, и тому не пришлось останавливаться.')+law,true,alt.passedBike);
+ go('Проводить машину',depart);
+ if(!example)ghost('А если бы Андрей выехал первым?',()=>satHalt(true));
+ ghost('Посмотреть ещё раз',()=>satSafe(example))
 }
 function depart(){
  const draw=t=>picture('sExit',t);
@@ -1072,30 +1100,36 @@ function metroPlan(t,safe,walk=false){
  roadPerson(px,104);
  if(z>.8&&carY>0){line('#ffcf7e',4,px,104,389,carY);ring(389,104,32)}
 }
+function metroIntro(ms,draw,next,replay){
+ play(ms,draw,()=>{
+  const forward=go('К вопросу',next);
+  if(!skipMotion)ghost('Посмотреть ещё раз',replay);
+  if(!root.activeElement)forward.focus({preventScroll:true})
+ },'approach','Пропустить движение')
+}
 function metroStart(){
  const draw=t=>pavement(t);
  view('Вторник   /   К метро','Перед переходом',draw,'До метро осталась одна улица. Слева у зебры остановился фургон.',false,'Две попутные полосы. Белый фургон в ближней полосе.',true);
- play(1650,draw,askFoot,'approach')
+ metroIntro(1650,draw,askFoot,metroStart)
 }
 function askFoot(){
  view('К метро   /   1 из 2','Можно идти?',()=>pavement(1),'Переход нерегулируемый. За фургоном Максу не видно второй полосы.',false,'Вид с тротуара на остановившийся фургон и переход.');
  btn('Выйти на зебру и посмотреть за фургон',()=>footChoice(false));
  btn('Остаться на тротуаре и проверить обе полосы',()=>footChoice(true))
 }
-const metroLaw=(part,slug)=>help('ПДД РФ · <a target="_blank" rel="noopener" href="https://www.consultant.ru/document/cons_doc_LAW_2709/'+slug+'/">'+part+'</a>');
 function footChoice(ok){
  options.mark(0,ok);options.onMetro('foot',ok);
  const draw=t=>metroPlan(t,ok,true);
  view('К метро   /   Вид сверху',ok?'Макс ждёт':'Если сделать несколько шагов',draw,'Янтарным отмечено то, что скрывает фургон.',false,'Во второй полосе к переходу приближается машина.',true);
  play(2150,draw,()=>{
-  view('К метро   /   Вид сверху',ok?'Из-за фургона появилась машина':'Макс уже на дороге',()=>draw(1),(ok?'Макс заметил её с тротуара.':'В этом варианте Макс уже на проезжей части, когда замечает вторую машину.')+'|'+fact('До выхода оцени расстояние до машин и их скорость. Если обзор закрыт, дождись момента, когда сможешь убедиться в безопасности перехода.')+metroLaw('п. 4.5','1736bcf22f8e05f9d3db535f6d084651bad887a4'),false,'Синяя машина во второй полосе у самой зебры.');
+  view('К метро   /   Вид сверху',ok?'Из-за фургона появилась машина':'Макс уже на дороге',()=>draw(1),(ok?'Макс заметил её с тротуара. Янтарным показана зона, которую закрывал фургон.':'В этом варианте Макс уже на проезжей части, когда замечает вторую машину. Янтарным показана зона, которую закрывал фургон.')+'|'+fact('До выхода оцени расстояние до машин и их скорость. Если обзор закрыт, дождись момента, когда сможешь убедиться в безопасности перехода.')+ruleCard('4.5'),false,'Синяя машина во второй полосе у самой зебры.');
   go('За руль синей машины',driverStart);ghost('Решить ещё раз',askFoot)
  },'single')
 }
 function driverStart(){
  const draw=t=>windshield(25-10*t);
  view('Несколькими секундами раньше','Теперь ты за рулём',draw,'Ты едешь в левой полосе. Справа перед зеброй остановился фургон.',false,'Вид через лобовое стекло на нерегулируемый переход и задние фонари фургона.',true);
- play(1900,draw,askDriver,'approach')
+ metroIntro(1900,draw,askDriver,driverStart)
 }
 function askDriver(){
  view('К метро   /   2 из 2','Как проедешь переход?',()=>windshield(15),'Обе полосы ведут в одну сторону. Людей за фургоном не видно.',false,'Остановившийся фургон справа перед переходом.');
@@ -1107,9 +1141,9 @@ function driverChoice(ok,replay=false){
  const draw=t=>metroPlan(t,ok);
  view('К метро   /   Вид сверху',ok?'Плавное торможение':'Без замедления',draw,'Следи за расстоянием до зебры.',false,'Синяя машина приближается к переходу по соседней полосе.',true);
  play(2550,draw,()=>{
-  view('К метро   /   Разбор',ok?'Перед зеброй остался запас':'Машина миновала зебру',()=>draw(1),(ok?'В этом варианте ты остановился. Макс ещё на тротуаре.':'Макс остался на тротуаре. Ты проехал переход с прежней скоростью и нарушил правило.')+'|'+fact('Если перед нерегулируемым переходом машина остановилась или замедлилась, водители в том же направлении тоже обязаны остановиться или снизить скорость. Продолжая движение, уступи тем, кто переходит дорогу или вступает на неё для перехода.')+metroLaw('пп. 14.1–14.2','7c45508e360f5b7b8ae1443d73feb01f52a6199d'),false,'Положение синей машины относительно перехода после решения.');
-  if(ok)go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
-  else go('Попробовать ещё раз',askDriver);
+  view('К метро   /   Разбор',ok?'Перед зеброй остался запас':'Машина миновала зебру',()=>draw(1),(ok?'В этом варианте ты остановился. Макс ещё на тротуаре.':'Макс остался на тротуаре. Ты проехал переход с прежней скоростью и нарушил правило.')+'|'+fact('Если перед нерегулируемым переходом машина остановилась или замедлилась, водители в том же направлении тоже обязаны остановиться или снизить скорость. Продолжая движение, уступи тем, кто переходит дорогу или вступает на неё для перехода.')+ruleCard('14.1–14.2'),false,'Положение синей машины относительно перехода после решения.');
+  go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
+  if(!ok)ghost('Попробовать ещё раз',askDriver);
   if(ok&&options.test)btn('Другой переход · проверить себя',metroTransfer);
   ghost('Сравнить оба варианта',()=>compareMetro(ok))
  },ok?'stop':'single')
@@ -1117,13 +1151,14 @@ function driverChoice(ok,replay=false){
 function metroTransfer(){
  view('К метро   /   Проверка','Полосы поменялись',null,options.transfer.prompt);
  for(const [label,correct] of options.transfer.choices)btn(label,()=>{
-  view('К метро   /   Проверка',correct?'Верно':'Сохранять скорость нельзя',null,options.transfer.explanation);
+  view('К метро   /   Проверка',correct?'Верно':'Сохранять скорость нельзя',null,options.transfer.explanation+ruleCard('14.1–14.2'));
   go('К дорожным сценам',done)
  })
 }
 function compareMetro(ok){
  view('К метро   /   Сравнение','Одинаковый момент',()=>{metroPlan(1,true);c.save();c.globalAlpha=.6;at(389,-4,.86,()=>roadCar(0,0,0,2));c.restore()},'Перед переходом — машина после торможения. Полупрозрачный силуэт показывает, куда она успела бы доехать с прежней скоростью.',false,'Два положения машины за одно и то же время.');
- go(ok?'Повторить торможение':'Решить ещё раз',ok?()=>driverChoice(true,true):askDriver)
+ go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
+ ghost(ok?'Повторить торможение':'Решить ещё раз',ok?()=>driverChoice(true,true):askDriver)
 }
 
 // Short scenes reuse the same draw, playback and answer pipeline.
@@ -1133,7 +1168,7 @@ function courseFrame(id,i,t,answer){
  if(id==='belt'&&i===1){
   still('inside-the-focus',()=>{
    // Phone sinks out of the driver's field of view.
-   at(516+130*u,363+323*u,1,()=>{
+   at(516+(answer===false?-192:130)*u,363+(answer===false?-125:323)*u,1,()=>{
     c.rotate(.16);
     box(-93,-166,186,346,'#20211f',24);box(-88,-161,176,336,'#080e13',20);
     box(-80,-150,160,312,'#f1e8d7',14);box(-32,-144,64,10,'#171c1b',5);
@@ -1164,7 +1199,7 @@ function courseFrame(id,i,t,answer){
    box(-81,-12,162,58,'#141819',16);
    box(-67,-1,134,48,'#070d0e',11);box(-66,45,132,83,linear(40,130,'#fb643b','#b6261e','#871815'),14);
    for(let i=0;i<4;i++)line('#690e1080',3,-45,72+i*9,45,72+i*9);
-   at(0,-146+153*u,1,()=>{
+   at(0,-146+(answer===false?0:153*u),1,()=>{
     box(-43,-45,86,111,linear(-45,64,'#555f62','#d5d7cf','#8d9394'),9);
     box(-23,10,46,33,'#20282a',5);
     box(-120,-127,240,121,'#141819',29);
@@ -1176,7 +1211,7 @@ function courseFrame(id,i,t,answer){
    });
    box(-78,39,156,9,'#171b1e',4)
   })
-  if(u>.84)light(522,291,80,'#fbd9916c');
+  if(answer&&u>.84)light(522,291,80,'#fbd9916c');
   return
  }
  if(id==='blind'){
@@ -1188,8 +1223,8 @@ function courseFrame(id,i,t,answer){
    c.setLineDash([12,10]);line('#f9db96',4,eye,352,607,206,edge,0);line('#f9db96',4,eye,352,402,107,eye+(402-eye)*352/245,0);c.setLineDash([])
   }
   at(501,156,1.21,()=>{roadCar(0,0,Math.PI/2,0);box(-93,-43,143,86,'#dfddc9',9);for(let n=0;n<5;n++)line('#c0bba9',3,-80,n*14-28,42,n*14-28)});
-  const x=156+(i?154:0)+(i?182*(1-(1-u)**2):0);
-  at(x,352,1,()=>roadCar(0,0,Math.PI/2,2,reveal));
+  const x=156+(i?154:0)+(i?(answer===false?254*u:182*(1-(1-u)**2)):0);
+  at(x,352,1,()=>roadCar(0,0,Math.PI/2,2,reveal&&answer!==false));
   ov(687,252,18,18,'#c24c2e');ov(682,246,7,7,'#ffb683');
   if(i||reveal)at(682,i?255+80*u:87+155*u,1,()=>{c.rotate(Math.PI/2);roadPerson(0,0)});
   if(reveal)ring(682,245+85*u*i,49);
@@ -1214,7 +1249,7 @@ function courseFrame(id,i,t,answer){
    at(x,267,1,()=>{line('#151e20',7,-49,0,47,0);line('#ddccb1',3,-28,0,32,0);line('#242a2c',5,24,-17,24,17);box(-16,-15,37,30,'#358176',10);ov(12,0,11,11,'#dd923b')});
    roadCar(427,167,Math.PI/2,2,true,true);
    if(reveal){c.setLineDash([12,10]);line('#ffe397',5,487,166,548,184,556,239,556,444);c.setLineDash([]);ring(556,264,39)}
-  }else plan(reveal?.15+.72*u:.15,'car',false,reveal)
+  }else plan(reveal?.15+.72*u:.15,'car',answer===false,reveal)
  }else if(id==='walk'){roadCar(483,415,0,0,true);roadPerson(289+351*u,267);if(reveal)ring(483,267,44)}
 }
 const mini={
@@ -1242,17 +1277,24 @@ function miniStep(id,i=0){
  function choose(n){
   const right=n===correct;
   options.mark(i,right);
-  const show=t=>draw(t,right);
+  const outcome=!right&&({
+   belt0:'Макс остался без ремня. При резком торможении его ничто не удержит.',
+   belt1:'Экран перетягивает внимание отца на себя в момент движения.',
+   owner0:'Пассажирка ещё не пристегнулась. Начинать движение нельзя.',
+   blind1:'Машина продолжает ехать. Запас места перед человеком сокращается.',
+   cafe1:'Из-за выезда машины водителю на улице приходится тормозить.'
+  })[id+i];
+  const show=t=>draw(t,outcome?false:true);
   const result=()=>{
-   view(label,right?'Верно':'Что важно заметить',()=>show(1),fact(why)+help('ПДД РФ · '+rule),true,why);
-   if(!right)go('Решить ещё раз',()=>miniStep(id,i));
-   else if(mini[id][i+1])go('Дальше',()=>miniStep(id,i+1));
+   view(label,right?'Верно':'Что важно заметить',()=>show(1),(outcome?outcome+'|':'')+fact(why)+ruleCard(rule,id),true,outcome||why);
+   if(mini[id][i+1])go('Дальше',()=>miniStep(id,i+1));
    else if(id==='walk')go('Посмотреть из машины',askMon);
-   else go(options.test?'К сценам':'Продолжить чтение',done)
+   else go(options.test?'К сценам':'Продолжить чтение',done);
+   if(!right)ghost('Решить ещё раз',()=>miniStep(id,i))
   };
   if(skipMotion||id==='photo')return result();
-  view(label,right?'Как это выглядит':'Как поступить безопасно',show,'',true,copy);
-  play(1350,show,result,(id==='belt'||id==='owner')&&!i?'belt':id==='cafe'&&i?'single':undefined)
+  view(label,right?'Как это выглядит':outcome?'Твой выбор':'Разбор',show,outcome||'',true,outcome||copy);
+  play(1350,show,result,right&&(id==='belt'||id==='owner')&&!i?'belt':id==='cafe'&&i?(right?'single':'stop'):undefined)
  }
  if(id==='walk'||(id==='blind'&&!i)){
   hit(id==='walk'?((x,y)=>x>355&&x<612&&y>205&&y<325):((x,y)=>x>431&&x<960&&y<135),
@@ -1260,12 +1302,12 @@ function miniStep(id,i=0){
  }else choices.forEach((s,n)=>btn(s,()=>choose(n)))
 }
 function carWhy(wait){
- view('Понедельник   /   Результат','Без столкновения',()=>plan(1,'car',true,true),'Представь, что отец выехал первым и рыжей машине пришлось тормозить. Что говорит о помехе?',true,'Рыжая машина остановилась перед капотом.');
+ view(wait?'Понедельник   /   Другой вариант':'Понедельник   /   Твой выбор','Без столкновения',()=>plan(1,'car',true,true),'Отец выехал первым. Водитель рыжей машины резко затормозил. Что говорит о помехе?',true,'Рыжая машина остановилась перед капотом.');
  function select(ok){
   options.mark(1,ok);
   if(ok)return carResult(wait);
   view('Понедельник   /   Разбор','Контакта может и не быть',()=>plan(1,'car',true,true),fact('Учитывай, пришлось ли другому водителю из-за нас менять скорость или направление.')+law,true,'Машины остановились на пересекающихся траекториях.');
-  go('Ответить ещё раз',()=>carWhy(wait))
+  go('К разбору выезда',()=>carResult(wait)); ghost('Ответить ещё раз',()=>carWhy(wait))
  }
  btn('Машины остановились рядом',()=>select(false));btn('Из-за нас водитель вынужден тормозить',()=>select(true))
 }
@@ -1280,7 +1322,7 @@ function start(){
   case "bike":satStart();break;
  }
 }
-function ghostRestart(){btn('↶ Сначала',start,'bare',$('foot'));btn(options.test?'К сценам':'Прервать и вернуться к тексту',()=>dialog.close(),'bare',$('foot'))}
+function ghostRestart(){btn('С начала сцены',start,'bare',$('foot'));btn(options.test?'К списку сцен':'Выйти к тексту',()=>dialog.close(),'bare',$('foot'))}
 function done(){if(dialog.open)dialog.close('done')}
 markControls();
 $('dismiss').onclick=()=>dialog.close();
