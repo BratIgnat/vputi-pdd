@@ -209,15 +209,20 @@ def comprehensive(b,srv):
         click('Дорожные сцены')
         for name,x,y in [('Последняя фотография',.91,.455),('Пешеход у выезда',.5,.59),('За фургоном',.68,.37)]:
             p.locator('.scene-list button').filter(has_text=name).click()
-            canvas=scene(p).locator('canvas').first
+            # The introductory canvas is replaced at the first animation frame
+            # in reduced-motion mode. Measure the actual interactive canvas.
+            canvas=scene(p).locator('#media.tap > canvas:not(.dissolve)')
+            canvas.wait_for(state='visible')
             rect=canvas.bounding_box()
+            assert rect and rect['width']>0 and rect['height']>0, name
             pos={'x':x*rect['width'],'y':y*rect['height']}
             if width<500:canvas.tap(position=pos)
             else:canvas.click(position=pos)
             scene(p).get_by_text('Верно',exact=True).wait_for()
             scene(p).locator('.rule-card summary').click()
             check(name+' touch and rules '+str(width),fits(p) and scene(p).locator('blockquote').first.is_visible())
-            p.locator('dialog #dismiss').click()
+            p.locator('dialog[open] #dismiss').click()
+            p.locator('dialog.yard').wait_for(state='detached')
         check('practice isolation '+str(width),not state(p)['course']['answers'] and not state(p)['sceneIds'])
         ctx.close()
 
