@@ -2,6 +2,18 @@
 export function createAppState(content,simulations,storyEngine,learningEngine){
  const validCase=new Set(simulations.cases.map(x=>x.id)),episodes=new Map(content.episodes.map(e=>[e.id,e]));
  const defaults={theme:"system",readingSize:"normal"};
+ // Revision 6.4 revises dialogue and inserts seven paragraphs into the final conversation.
+ // Only migrate a known original manuscript. An unknown text must not bypass a scene.
+ const revision63=[1070139052,187879426,304507562,1148747704,1399881840,843685183];
+ function paragraphFor(ep,p){
+  if(typeof p?.body!=="string"||!Number.isInteger(p.paragraph)||p.paragraph<0||p.paragraph>=p.body.split("\n\n").length)return null;
+  if(p.body===ep.body)return p.paragraph;
+  const i=content.episodes.indexOf(ep);
+  let hash=2166136261;
+  for(const char of p.body)hash=Math.imul(hash^char.codePointAt(0),16777619)>>>0;
+  if(revision63[i]!==hash)return null;
+  return p.paragraph+(i===5&&p.paragraph>35?7:0)
+ }
  function clean(raw){
   const r=raw&&typeof raw==="object"?raw:{};
   const story=storyEngine.clean(r.story), learning=learningEngine.clean(r.learning);
@@ -9,7 +21,9 @@ export function createAppState(content,simulations,storyEngine,learningEngine){
   const preferences={theme:["light","dark","system"].includes(r.preferences?.theme)?r.preferences.theme:defaults.theme,readingSize:["small","normal","large","xlarge"].includes(r.preferences?.readingSize)?r.preferences.readingSize:defaults.readingSize};
   const positions={};
   if(r.positions&&typeof r.positions==="object")for(const [id,p] of Object.entries(r.positions)){
-   const ep=episodes.get(id);if(ep&&p?.body===ep.body&&Number.isInteger(p.paragraph)&&p.paragraph>=0&&p.paragraph<ep.body.split("\n\n").length)positions[id]={body:ep.body,paragraph:p.paragraph};
+   const ep=episodes.get(id);if(!ep)continue;
+   const paragraph=paragraphFor(ep,p);
+   if(paragraph!==null&&paragraph<ep.body.split("\n\n").length)positions[id]={body:ep.body,paragraph};
   }
   const lastEpisode=episodes.has(r.lastEpisode)&&storyEngine.canRead(story,r.lastEpisode)?r.lastEpisode:null;
   const metro={};
