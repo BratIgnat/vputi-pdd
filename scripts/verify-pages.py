@@ -2,7 +2,7 @@
 import hashlib, pathlib, sys, time, urllib.request, urllib.error
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 url=(sys.argv[1] if len(sys.argv)>1 else 'https://bratignat.github.io/vputi-pdd/').rstrip('/')+'/'
-files=[ROOT/'index.html',ROOT/'content/chapter-01.json',ROOT/'design/app.css',*sorted((ROOT/'src').glob('*.mjs')),*sorted((ROOT/'assets/audio').glob('*'))]
+files=[ROOT/'index.html',ROOT/'content/chapter-01.json',ROOT/'design/app.css',*sorted((ROOT/'src').glob('*.mjs')),*sorted((ROOT/'assets/audio').glob('*')),*sorted((ROOT/'assets/scenes').glob('*.webp')), ROOT/'content/simulations-01.json']
 expected={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).digest() for p in files}
 deadline=time.monotonic()+300
 while True:

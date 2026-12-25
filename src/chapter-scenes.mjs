@@ -1,3 +1,4 @@
+import {streetArt,blindSpot} from './street-art.mjs?v=70';
 import {ruleCard} from "./rules.mjs?v=63";
 import {loadAudioBytes} from "./audio-files.mjs?v=61";
 export function renderScene(dialog,options){
@@ -29,7 +30,7 @@ const paperEl=root.querySelector('.paper');
    if(ctx)ctx.close().catch(()=>{});
  },{once:true});
 
-const photos={"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "halt": "./assets/autumn/halt.webp", "passed": "./assets/autumn/passed.webp", "emptySat": "./assets/autumn/emptySat.webp", "emptyMon": "./assets/autumn/emptyMon.webp", "sat": "./assets/autumn/sat.webp", "mon": "./assets/autumn/mon.webp"};
+const photos={courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "halt": "./assets/autumn/halt.webp", "passed": "./assets/autumn/passed.webp", "emptySat": "./assets/autumn/emptySat.webp", "emptyMon": "./assets/autumn/emptyMon.webp", "sat": "./assets/autumn/sat.webp", "mon": "./assets/autumn/mon.webp"};
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -337,6 +338,9 @@ function markControls(){
 }
 function hit(test,done,items){
  let m=$('media');m.className='tap';m.onclick=e=>{let b=m.getBoundingClientRect();const x=(e.clientX-b.left)/b.width*960,y=(e.clientY-b.top)/b.height*540;done(test(x,y),[x,y])};
+ verbalChoices(items,done)
+}
+function verbalChoices(items,done){
  let d=document.createElement('details');let s=document.createElement('summary');s.textContent='Выбрать словами';d.append(s);items.forEach(([a,b])=>btn(a,()=>done(b), '', d));$('actions').append(d)
 }
 function spot(fn){$('media').onclick=fn;$('media').style.cursor='pointer'}
@@ -346,20 +350,20 @@ const refRule='При выезде со двора нужно уступить �
 function count(key,ok){if(!ok)mistakes[key]=(mistakes[key]||0)+1;return ok||mistakes[key]>=2}
 function carStart(){
  warm('emptyMon','return');
- const draw=t=>picture('mYield',.34+.09*t);
+ const draw=t=>picture('mYield',.12+.17*t);
  view('Понедельник   /   Из машины','Слева приближается машина',draw,'— Как думаешь, Макс, успеем?',true,'Рыжая машина движется слева направо по ближайшей полосе.');
  play(1250,draw,askCar)
 }
 function askCar(){
- view('Понедельник   /   У выезда','Что посоветуешь отцу?',()=>picture('mYield',.43),'— Как думаешь, Макс, успеем?|Рыжая машина уже у выезда. За ней едет ещё одна.',true,'Рыжая машина приближается слева.');
+ view('Понедельник   /   У выезда','Что посоветуешь отцу?',()=>picture('mYield',.29),'— Как думаешь, Макс, успеем?|Рыжая машина уже у выезда. За ней едет ещё одна.',true,'Рыжая машина приближается слева.');
  btn('Выехать перед рыжей машиной',()=>carRun(false));
  btn('Подождать, пока обе проедут',()=>carRun(true));
  ghost('Посмотреть ещё раз',carStart)
 }
 function carRun(wait,compare=false){
  if(!compare){options.mark(0,wait);options.onCar(wait)}
- const draw=t=>plan(t,'car',!wait,t>.56);
- view('Макс представляет   /   Вид сверху',wait?'Отец ждёт':'Отец трогается',draw,'Серебристая машина — наша. Следи за рыжей.',true,'Вид на выезд со двора. Машина отца внизу, рыжая слева.',true);
+ const draw=t=>picture(wait?'mTraffic':'mStop',t);
+ view(compare?'Как было   /   Из машины':'Твой вариант   /   Из машины',wait?'Отец ждёт':'Отец трогается',draw,'Следи за рыжей машиной слева.',true,'Вид через лобовое стекло на выезд со двора.',true);
  play(2850,draw,()=>{
   if(compare)return carResult(wait);
   if(!wait)return carWhy(false);
@@ -854,20 +858,25 @@ function picture(take,t,marked=false,point=null){
  breeze(sec,sat);
  if(!sat){
  if(take==='mStop'||take==='mYield'){
- const brake=take==='mStop',time=unit(t/.77),d=brake?(1-(1-time)**2)*7.68:t*20.8;
+ const brake=take==='mStop',time=unit(t/.77),d=brake?(.29*20.8+(1-(1-time)**2)*3.9):t*20.8;
  motor(-13.04+d,12.85,pi/2,d,1,brake&&t>.08,false,0,1)
  }else if(take==='mTraffic'){
  for(let j=0;j<2;j++){
- let q=(t*3.01-1.09-j*1.04)*10.9;
- if(q>-11&&q<8.5)motor(q,12.85,pi/2,q,j+1,false,false,0,1)
+ let q=-13.04+.29*20.8+(t*2.85-j*1.04)*10.9;
+ if(q>-14&&q<12)motor(q,12.85,pi/2,q,j+1,false,false,0,1)
  }}
  let d=intro?261*t:261+(halt?89*slow:pass?470*t:470+388*t);
- if(d<1020&&take!=="mStop"&&take!=="mYield")walker(17+d,316,1,false,d,halt?ease((t-.39)*1.95):0)
+ if(take==='mIntro'||take==='mPass'||take==='mHalt')walker(17+d,316,1,false,d,halt?ease((t-.39)*1.95):0)
  }else{
  let d=intro?-64+303*t:239+(halt?98*slow:pass?563*t:563+418*t);
  if(d<1070)walker(952-d,310,.785,true,d/.785,halt?ease((t-.40)*1.95):0)
  }
  c.restore();
+ if(!sat&&marked){
+  c.save();c.setLineDash([12,10]);
+  for(const [color,w] of [['#172b2bc4',7],['#ffefc0',3]]){line(color,w,290,316,672,316);line(color,w,480,399,480,260)}
+  c.restore();ring(480,316,42)
+ }
  if(sat){
  let exit=take==='sExit',d=intro?-1.42*(1-t)**2:halt?1.65*ease(unit(t/.79)):exit?18*t*t*(1.55-.55*t):0;
  let angle=.083,r=4.5,a=angle+Math.min(pi/2-angle,Math.max(0,d-3)/r);
@@ -1162,9 +1171,71 @@ function compareMetro(ok){
 }
 
 // Short scenes reuse the same draw, playback and answer pipeline.
+// Cues are drawn in the same coordinate system as the full, uncropped illustrations.
+function photoFrame(t,reveal){
+ still('listing',()=>{
+  const edge=247,curb=318;
+  c.save();
+  if(reveal){
+   const z=ease(t);
+   c.beginPath();c.rect(0,0,960*z,540);c.clip();
+   // Only shade the visible stretches of pavement, never the body of the Focus.
+   for(const [x,w] of [[0,168],[802,158]]){
+    box(x,edge,w,curb-edge,'#ffc66680');
+    line('#ffdc8a',5,x,edge,x+w,edge);
+    line('#fff0ce',2,x,curb,x+w,curb)
+   }
+   box(0,382,960,158,'#4994a663');
+   c.restore();
+   if(z>.6){
+    c.save();c.globalAlpha=(z-.6)*2.5;
+    box(383,439,338,62,'#142d31ed',11);text2('Проезжая часть',416,480,34,'#f3fcf4','Arial',700);
+    box(632,105,234,61,'#2e2416ef',11);text2('Тротуар',669,146,34,'#ffe2a1','Arial',700);
+    line('#ffe2a1',4,833,165,868,219,868,281);ov(868,281,7,7,'#ffe2a1');
+    c.restore()
+   }
+  }else{
+   // Touch targets stay 44 CSS px apart on a 320 px viewport.
+   for(const [n,x,y] of [[1,873,246],[2,91,319],[3,476,368]]){
+    ov(x,y,44,44,'#1d2f2bef');c.strokeStyle='#ffebba';c.lineWidth=4;c.beginPath();c.arc(x,y,44,0,tau);c.stroke();
+    c.textAlign='center';text2(String(n),x,y+15,42,'#fff6d8','Arial',700)
+   }
+   c.restore()
+  }
+ })
+}
+function courtyardFrame(i,t,reveal){
+ still('courtyard',()=>{
+  const x=i?741:249,y=i?295:318,rx=i?151:96,ry=i?148:174;
+  c.save();
+  const g=c.createRadialGradient(x,y,rx*.74,x,y,465);
+  g.addColorStop(0,'#05141100');g.addColorStop(1,'#0415107a');
+  box(0,0,960,540,g);
+  if(reveal){
+   const z=ease(t);
+   c.beginPath();c.ellipse(x,y,rx,ry,0,-pi/2,-pi/2+z*tau);
+   c.lineWidth=8;c.strokeStyle='#1b302c99';c.stroke();c.lineWidth=4;c.strokeStyle='#ffe2a3';c.stroke();
+   if(z>.62) {
+    c.globalAlpha=(z-.62)/.38;
+    const px=i?501:364,py=i?369:418;
+    box(px-105,py,210,56,'#122923ee',10);
+    c.textAlign='center';text2('Пешеход',px,py+38,32,'#fff8df','Arial',700)
+   }
+  }
+  c.restore()
+ })
+}
 function courseFrame(id,i,t,answer){
  const reveal=answer!==null;
  const u=reveal?ease(t):0;
+ if(id==='yard')return courtyardFrame(i,t,reveal);
+ if(id==='photo')return photoFrame(t,reveal);
+ if(id==='cafe'||id==='blind')return streetArt(c,id,i,t,answer);
+ if(id==='walk'){
+  if(!reveal)return picture('mIntro',1);
+  // A highlighted path on the driver's view connects the decision to the overhead explanation.
+  return picture('mIntro',1,true)
+ }
  if(id==='belt'&&i===1){
   still('inside-the-focus',()=>{
    // Phone sinks out of the driver's field of view.
@@ -1173,7 +1244,9 @@ function courseFrame(id,i,t,answer){
     box(-93,-166,186,346,'#20211f',24);box(-88,-161,176,336,'#080e13',20);
     box(-80,-150,160,312,'#f1e8d7',14);box(-32,-144,64,10,'#171c1b',5);
     text2('Focus II',0,-93,25,'#253231','Georgia',700);
-    box(-80,-68,160,97,'#758477');at(0,0,.62,()=>{roadCar(0,-29,Math.PI/2,0)});
+    const pic=paintings.listing;
+    if(pic?.naturalWidth)c.drawImage(pic,-80,-68,160,90);
+    else {box(-80,-68,160,90,'#758477');at(0,-24,.66,()=>roadCar(0,0,Math.PI/2,0))}
     text2('660 000 ₽',0,77,27,'#273b37','Arial',700);
     box(-55,104,110,24,'#376b58',11)
    })
@@ -1214,49 +1287,12 @@ function courseFrame(id,i,t,answer){
   if(answer&&u>.84)light(522,291,80,'#fbd9916c');
   return
  }
- if(id==='blind'){
-  cached('block',()=>{box(0,0,960,540,'#545a57');box(0,0,960,108,'#9b8b73');box(0,447,960,100,'#b8aa91');
-   for(let j=0;j<16;j++)line('#665b4c',2,j*65,0,j*65,108);grit(6000)});
-  if(reveal||i){
-   const eye=156+(i?154:0),edge=eye+(600-eye)*352/146;
-   poly('#ffb24177',402,107,607,206,edge,0,eye+(402-eye)*352/245,0);
-   c.setLineDash([12,10]);line('#f9db96',4,eye,352,607,206,edge,0);line('#f9db96',4,eye,352,402,107,eye+(402-eye)*352/245,0);c.setLineDash([])
-  }
-  at(501,156,1.21,()=>{roadCar(0,0,Math.PI/2,0);box(-93,-43,143,86,'#dfddc9',9);for(let n=0;n<5;n++)line('#c0bba9',3,-80,n*14-28,42,n*14-28)});
-  const x=156+(i?154:0)+(i?(answer===false?254*u:182*(1-(1-u)**2)):0);
-  at(x,352,1,()=>roadCar(0,0,Math.PI/2,2,reveal&&answer!==false));
-  ov(687,252,18,18,'#c24c2e');ov(682,246,7,7,'#ffb683');
-  if(i||reveal)at(682,i?255+80*u:87+155*u,1,()=>{c.rotate(Math.PI/2);roadPerson(0,0)});
-  if(reveal)ring(682,245+85*u*i,49);
-  return
- }
- cached('road6',()=>drawStreet(false));
- if(id==='yard'){
-  roadCar(265,169,Math.PI/2,2,true);
-  roadPerson(382+147*u,268);
-  at(790-154*u,94,1,()=>{if(reveal&&i)roadPerson(0,0,true);else{
-   line('#151e20',7,-49,0,47,0);line('#ddccb1',3,-28,0,32,0);line('#242a2c',5,-24,-17,-24,17);
-   box(-16,-15,37,30,'#358176',10);ov(-12,0,11,11,'#dd923b')
-  }});
-  if(reveal)ring(i?790-154*u:382+147*u,i?94:268,53);
- }else if(id==='photo'){
-  roadCar(326,170,Math.PI/2,0,true);roadPerson(660,267);
-  if(reveal){box(0,54,960,172,'#65bdce55');box(0,227,960,81,'#f9c35377');line('#ffe6a4',5,0,308,960,308);line('#ffe6a4',5,0,54,960,54);text2('Проезжая часть',660,161,39,paper,'Arial',700);text2('Тротуар',324,280,36,'#29271f','Arial',700)}
- }else if(id==='cafe'){
-  if(!i){
-   box(0,229,960,77,'#683c35');line('#efd5ab',3,0,233,960,233);line('#efd5ab',3,0,302,960,302);
-   const x=265+473*u;
-   at(x,267,1,()=>{line('#151e20',7,-49,0,47,0);line('#ddccb1',3,-28,0,32,0);line('#242a2c',5,24,-17,24,17);box(-16,-15,37,30,'#358176',10);ov(12,0,11,11,'#dd923b')});
-   roadCar(427,167,Math.PI/2,2,true,true);
-   if(reveal){c.setLineDash([12,10]);line('#ffe397',5,487,166,548,184,556,239,556,444);c.setLineDash([]);ring(556,264,39)}
-  }else plan(reveal?.15+.72*u:.15,'car',answer===false,reveal)
- }else if(id==='walk'){roadCar(483,415,0,0,true);roadPerson(289+351*u,267);if(reveal)ring(483,267,44)}
 }
 const mini={
  yard:[
  ['Антон захлопнул дверь','Ещё секунду назад Антон парковался. Теперь он идёт к подъезду с ключами в руке. Кто он сейчас по ПДД?',['Водитель','Пешеход'],1,'Ключи по-прежнему у Антона, но сейчас он идёт пешком. На тротуаре он пешеход.','1.2'],
  ['Курьер у дома','Курьер слез с велосипеда и катит его за руль. К кому его теперь приравнивают?',['К пешеходам','К велосипедистам','К пассажирам'],0,'Пока человек едет, он велосипедист. Когда ведёт велосипед рядом с собой, его приравнивают к пешеходу.','1.2']],
- photo:[['Где заканчивается дорога?','Макс обводит на снимке границы дороги. Где провести линию со стороны домов?',['У бордюра, по краю проезжей части','У колёс припаркованной машины','По дальнему краю тротуара'],2,'Бордюр отделяет проезжую часть от тротуара. Оба входят в состав дороги. Проверь тротуар ещё до того, как выедешь к полосе движения.','1.2']],
+ photo:[['Где заканчивается дорога?','Коснись номера на снимке. Где проходит граница дороги со стороны домов?',['2 · У бордюра, по краю проезжей части','3 · У колёс припаркованной машины','1 · По дальнему краю тротуара'],2,'У метки 1 заканчивается тротуар. Бордюр отделяет проезжую часть от тротуара. Оба входят в состав дороги. Проверь тротуар ещё до того, как выедешь к полосе движения.','1.2']],
  belt:[
  ['Даже сзади?','До гаража пятнадцать минут. Макс сел сзади, ремень исправен. Нужно ли пристегнуться до выезда со стоянки?',['Да, до начала движения','Нет, сзади можно без ремня'],0,'Пристегнуться должен и задний пассажир. Водитель не должен везти непристёгнутого пассажира.','2.1.2, 5.1'],
  ['Объявление на экране','У объявления появилась новая цена. Отец просит показать. Когда Максу повернуть экран к отцу?',['Поднести экран к рулю','Показать, как только загорится зелёный','Дождаться, когда отец припаркуется'],2,'Пассажиру запрещено отвлекать водителя от управления во время движения. Макс убрал телефон.','5.2']],
@@ -1265,15 +1301,22 @@ const mini={
  ['А если наоборот?','Теперь ты выезжаешь со двора. На улице слева машина. Антон говорит, что ты для неё помеха справа. Ты поедешь первым?',['Нет, пропускаем машину на улице','Да, мы справа'],0,'Выезд со двора не образует перекрёстка. При выезде с прилегающей территории нужно уступить тем, кто движется по дороге.','1.2, 8.3']],
  blind:[
  ['Что скрывает фургон?','Синяя машина едет вправо. На дорогу выкатился мяч. Коснись участка тротуара, который водитель пока не видит.',['Перед капотом синей машины','За фургоном, у дальнего края справа','Позади синей машины'],1,'За фургоном может быть человек. Выбирай скорость с учётом обзора, чтобы сохранять контроль над машиной.','10.1'],
- ['Кто бежал за мячом?','За мячом выбежал ребёнок. Он ещё не добежал до полосы синей машины. Как действовать водителю?',['Снижать скорость вплоть до остановки','Только посигналить','Ускориться, пока он далеко'],0,'При обнаружении опасности водитель должен принять возможные меры к снижению скорости вплоть до остановки.','10.1']],
+ ['Секунда на решение','За мячом выбежал ребёнок. Он ещё не добежал до полосы синей машины. Как действовать водителю?',['Снижать скорость вплоть до остановки','Только посигналить','Ускориться, пока он далеко'],0,'При обнаружении опасности водитель должен принять возможные меры к снижению скорости вплоть до остановки.','10.1']],
  owner:[['Перед стартом','Андрей пристегнулся. «Трогайся, я пока сумку уберу», — говорит жена. У неё ремень ещё не застёгнут. Можно ехать?',['Да, если ехать медленно по двору','Сначала должна пристегнуться пассажирка'],1,'Обязанности есть у обоих. Пассажирка пристёгивается, Андрей проверяет это до начала движения.','2.1.2, 5.1']],
- walk:[['Где пересекутся пути?','У выезда идёт мужчина с пакетом. Отметь место, где его путь пересекает путь машины.',['На тротуаре перед машиной','На дальней полосе','За багажником'],0,'Тротуар продолжается поперёк выезда. Проверять нужно и его, и проезжую часть.','1.2, 8.3']]
+ walk:[['Где пересекутся пути?','Коснись места, где путь мужчины с пакетом пересечётся с путём машины.',['На тротуаре перед машиной','На дальней полосе','За багажником'],0,'Тротуар продолжается поперёк выезда. Проверять нужно и его, и проезжую часть.','1.2, 8.3']]
 };
 function miniStep(id,i=0){
  const q=mini[id][i], [title,copy,choices,correct,why,rule]=q;
  const draw=(t,answer=null)=>courseFrame(id,i,t,answer);
+ const description={
+  yard:'Вечерний двор. Антон идёт от машины, курьер рядом с велосипедом держит его за руль.',
+  photo:'Улица на фото. Метка 1 за тротуаром, 2 у бордюра, 3 у колёс автомобиля.',
+  walk:'Слева перед капотом по тротуару идёт мужчина с пакетом.',
+  cafe:i?'Вид из машины на выезде из двора. Рыжая машина едет слева.':'Вид из кафе. Машина пересекает путь велосипедиста при повороте направо.',
+  blind:i?'Ребёнок бежит за мячом.':'Синяя машина едет слева, у тротуара стоит белый фургон. Впереди мяч.'
+ }[id]||copy;
  const label=options.day+'   /   '+options.title;
- view(label,title,()=>draw(0),copy,true,copy,true);
+ view(label,title,()=>draw(0),copy,true,description,true);
  function choose(n){
   const right=n===correct;
   options.mark(i,right);
@@ -1282,22 +1325,36 @@ function miniStep(id,i=0){
    belt1:'Экран перетягивает внимание отца на себя в момент движения.',
    owner0:'Пассажирка ещё не пристегнулась. Начинать движение нельзя.',
    blind1:'Машина продолжает ехать. Запас места перед человеком сокращается.',
+   cafe0:'Велосипедисту пришлось затормозить перед капотом.',
    cafe1:'Из-за выезда машины водителю на улице приходится тормозить.'
   })[id+i];
-  const show=t=>draw(t,outcome?false:true);
+  const show=t=>draw(t,right);
   const result=()=>{
    view(label,right?'Верно':'Что важно заметить',()=>show(1),(outcome?outcome+'|':'')+fact(why)+ruleCard(rule,id),true,outcome||why);
    if(mini[id][i+1])go('Дальше',()=>miniStep(id,i+1));
-   else if(id==='walk')go('Посмотреть из машины',askMon);
+   else if(id==='walk')go('Решить за водителя',askMon);
    else go(options.test?'К сценам':'Продолжить чтение',done);
    if(!right)ghost('Решить ещё раз',()=>miniStep(id,i))
   };
-  if(skipMotion||id==='photo')return result();
+  if(skipMotion)return result();
   view(label,right?'Как это выглядит':outcome?'Твой выбор':'Разбор',show,outcome||'',true,outcome||copy);
-  play(1350,show,result,right&&(id==='belt'||id==='owner')&&!i?'belt':id==='cafe'&&i?(right?'single':'stop'):undefined)
+  play(id==='cafe'?2500:id==='blind'?1850:1350,show,result,right&&(id==='belt'||id==='owner')&&!i?'belt':id==='cafe'?(right?(i?'single':'bike'):'short'):id==='blind'&&i&&right?'stop':undefined)
  }
- if(id==='walk'||(id==='blind'&&!i)){
-  hit(id==='walk'?((x,y)=>x>355&&x<612&&y>205&&y<325):((x,y)=>x>431&&x<960&&y<135),
+ if(id==='photo'){
+  verbalChoices(choices.map((s,n)=>[s,n]),choose);
+  $('media').className='tap';
+  $('media').onclick=e=>{
+   const r=$('media').getBoundingClientRect();
+   const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height;
+   const point=[[873,246,2],[91,319,0],[476,368,1]].find(([px,py])=>(x-px)**2+(y-py)**2<=72**2);
+   if(point)choose(point[2]);
+   else if(!$('copy').querySelector('.tap-tip')){
+    const tip=document.createElement('p');tip.className='help tap-tip';tip.setAttribute('role','status');
+    tip.textContent='Коснись одной из трёх меток или выбери ответ словами.';$('copy').append(tip)
+   }
+  }
+ }else if(id==='walk'||(id==='blind'&&!i)){
+  hit(id==='walk'?((x,y)=>x>298&&x<660&&y>239&&y<370):blindSpot,
    ok=>choose(ok?correct:(correct+1)%choices.length),choices.map((s,n)=>[s,n===correct]))
  }else choices.forEach((s,n)=>btn(s,()=>choose(n)))
 }
@@ -1314,6 +1371,8 @@ function carWhy(wait){
 
 function start(){
  mistakes={};scene=1;
+ if(options.id==='yard')warm('courtyard');
+ if(options.id==='photo'||options.id==='belt')warm('listing');
  if(mini[options.id]&&options.id!=="walk")return miniStep(options.id);
  switch(options.id){
   case "walk":warm("emptyMon","return");approach();break;
