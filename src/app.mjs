@@ -1,7 +1,8 @@
+import {streetArt} from './street-art.mjs?v=71';
 import {preloadAudio} from "./audio-files.mjs?v=61";
 import {ruleCard} from "./rules.mjs?v=63";
 import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=65";
-import {renderScene} from "./chapter-scenes.mjs?v=70";
+import {renderScene} from "./chapter-scenes.mjs?v=71";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs?v=65";
@@ -129,6 +130,27 @@ try{
  }
 
  function openLesson(id){lessonOrigin=page;lessonId=id;questionIndex=0;go("lesson")}
+ function labView(q){
+  if(q.type!=='role'){
+   const fig=node('div',undefined,view,'vp-diagram');fig.innerHTML=sceneSVG(q);
+   node('p','Условная схема. Учитывай текстовое условие.',view,'vp-meta');
+   return
+  }
+  const action=q.config.action;
+  if(action==='rideBike'){
+   const canvas=node('canvas',undefined,view,'vp-media');
+   canvas.width=1440;canvas.height=810;canvas.setAttribute('role','img');
+   canvas.setAttribute('aria-label','Курьер едет на велосипеде по велодорожке.');
+   const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);streetArt(ctx,'rider',0,0,null)
+  }else{
+   const board=action==='board';
+   const image=node('img',undefined,view,'vp-media');
+   image.width=1280;image.height=720;
+   image.src=board?'./assets/chapter-01/inside-the-focus.webp':'./assets/scenes/yard.webp';
+   image.alt=board?'Макс в салоне рядом с отцом.':'Справа курьер идёт, держа велосипед за руль.';
+   if(board)node('p','За минуту до этого кадра',view,'vp-kicker')
+  }
+ }
  function openLab(id){labId=id;caseIndex=0;go("lab")}
  const head=(title,kicker)=>{if(kicker)node("p",kicker,view,"vp-kicker");node("h2",title)};
  const backLink=(text,fn=back)=>button("‹ "+text,fn,view,quiet+" app-back");
@@ -267,7 +289,7 @@ try{
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
- backLink("Практика");head("Дорожные сцены","До субботы · 7.0");
+ backLink("Практика");head("Дорожные сцены","До субботы · 7.1");
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
@@ -358,7 +380,8 @@ try{
  }else if(page==="labs"){
  backLink("Практика");head("Дорожные лаборатории");node("p","Во всех лабораториях · "+state.completed.length+" из "+d.cases.length);for(const l of sim.labs){const s=section();node("h3",l.title,s);const done=sim.lab(l.id).cases.filter(q=>state.completed.includes(q.id)).length;node("span","В этой теме · "+done+" из "+l.count,s,"vp-meta");button("Открыть",()=>openLab(l.id),s)}
  }else if(page==="lab"){
- backLink("Лаборатории");const l=sim.lab(labId),q=l.cases[caseIndex];head(l.title,"В этой теме · "+(caseIndex+1)+" из "+l.cases.length);const fig=node("div",undefined,view,"vp-diagram");fig.innerHTML=sceneSVG(q);node("p","Условная схема. Учитывай текстовое условие.",view,"vp-meta");node("h3",q.prompt);
+ backLink("Лаборатории");const l=sim.lab(labId),q=l.cases[caseIndex];head(l.title,"В этой теме · вопрос "+(caseIndex+1)+" из "+l.cases.length);labView(q);node("h3",q.prompt);
+ if(!feedback&&q.multi)node('p','Можно выбрать несколько ответов.',view,'vp-meta');
  if(!feedback)choiceUI(q.options,q.multi,p=>{feedback=sim.evaluate(q.id,p);state=store.complete(state,q.id,feedback);save();render();document.querySelector("#feedback")?.focus()});
  else{showFeedback(feedback,q.options.filter(o=>feedback.correctIds.includes(o.id)).map(o=>o.label).join("; "));button("Повторить",()=>{feedback=null;renderAtTop()});button(caseIndex+1<l.cases.length?"Следующая ситуация":"К лабораториям",()=>{if(++caseIndex>=l.cases.length)go("labs");else{feedback=null;renderAtTop()}},view,primary)}
  node('p','Во всех лабораториях · '+state.completed.length+' из '+d.cases.length,view,'vp-meta');
@@ -368,7 +391,7 @@ try{
  }
  }else if(page==="review"){
  backLink("Практика");head("Повторение по темам");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Интервал не повышен.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
- else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=r.state;reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p","На сегодня всё. Можно потренироваться в дорожных сценах.");const dates=report().units.filter(u=>u.dueAt>now()).map(u=>u.dueAt);if(dates.length)node("p","Ближайшее повторение: "+dateText(Math.min(...dates)));button("Тренироваться сейчас",()=>go("scenes"),view,primary)}}
+ else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=r.state;reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p","Сейчас нет заданий для повторения. Можно потренироваться в дорожных сценах.");const dates=report().units.filter(u=>u.dueAt>now()).map(u=>u.dueAt);if(dates.length)node("p","Ближайшее повторение: "+dateText(Math.min(...dates)));button("Тренироваться сейчас",()=>go("scenes"),view,primary)}}
  }else if(page==="progress"){
  head("Прогресс");chapterSummary();
  const log=node('details',undefined,view,'app-section');node('summary','Решения по сценам',log)
@@ -397,7 +420,7 @@ try{
  button("К повторению по темам",()=>go("review"),topics);
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 7.0",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 7.1",view,"vp-meta");
  }
  }
  if(location.hash==="#chapter"){page="story";render()}

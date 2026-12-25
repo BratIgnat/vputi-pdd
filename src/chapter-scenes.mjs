@@ -1,4 +1,4 @@
-import {streetArt,blindSpot} from './street-art.mjs?v=70';
+import {streetArt,blindSpot} from './street-art.mjs?v=71';
 import {ruleCard} from "./rules.mjs?v=63";
 import {loadAudioBytes} from "./audio-files.mjs?v=61";
 export function renderScene(dialog,options){

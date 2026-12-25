@@ -9,7 +9,7 @@ export function blindSpot(x,y) {
   return x>=444 && x<=792 && y>=118 && y<=268
 }
 export function streetArt(ctx,id,i,t,answer) {
-  const cafe = id==='cafe', cockpit = cafe && i===1
+  const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
   const scene = cockpit ? 'exit' : cafe ? 'window' : 'ball'
   const answered = answer!==null, unsafe = answer===false
   let c=ctx, seed=1117
@@ -342,7 +342,11 @@ export function streetArt(ctx,id,i,t,answer) {
   c.save()
   if(cockpit&&unsafe){c.translate(480,240);c.scale(1+.16*brake(u),1+.45*brake(u));c.translate(-480,-240)}
   c.drawImage(streets.get(scene),0,0,960,540)
-  if(!cafe) {
+  if(rider){
+    oval(517,424,65,7,'#c7d6d770')
+    oval(527,423,34,2,'#ffffff82')
+    cyclist(428,380,1.8,false)
+  } else if(!cafe) {
     const progress=i?1:brake(u)
     if(!i&&answered) {
       box(452,164,304,98,'#ffc34152',12)

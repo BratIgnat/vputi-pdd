@@ -130,6 +130,97 @@ def additional(b,srv,finished):
     check('paragraph visible at the top',abs(p.locator('[data-paragraph="12"]').first.bounding_box()['y'])<30)
     p.close()
 
+def comprehensive(b,srv):
+    # Run every lesson and laboratory through the UI, including repeated cases
+    # in the integrated trip. Evaluate only public feedback; keep the answer key in the fixture.
+    p=init(b,375)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)[:100]))
+    p.on('response',lambda r: errors.append(str(r.status)) if r.status>=400 else None)
+    p.goto(url(srv));settled(p)
+    p.set_default_timeout(6000)
+    def click(label):
+        p.get_by_role('button',name=label,exact=True).first.click()
+    def practice():
+        p.locator('#nav button').nth(1).click()
+    def submit(values):
+        for index in values:
+            p.locator('.app-options input').nth(index).check()
+        click('Проверить')
+        p.locator('#feedback').wait_for()
+        return p.locator('#feedback strong').inner_text()=='Верно.' and fits(p)
+    book=json.loads((ROOT/'content/chapter-01.json').read_text())
+    for i,lesson in enumerate(book['lessons']):
+        practice()
+        p.get_by_text('Уроки по темам',exact=True).click()
+        p.locator('.topic-link').nth(i).click()
+        p.locator('.rule-card summary').click()
+        assert p.locator('.rule-card[open] blockquote').count() and fits(p)
+        click('К заданиям')
+        for n,q in enumerate([q for q in book['questions'] if q['lessonId']==lesson['id']]):
+            assert p.locator('#view h3').inner_text()==q['question']
+            pick=next(k for k,o in enumerate(q['options']) if o['id']==q['correctOptionId'])
+            check('lesson '+q['id'],submit([pick]))
+            click('Следующий вопрос' if n<2 else 'К уроку')
+    check('8 lessons and 24 answers',len(state(p)['story']['lessonIds'])==8 and len(state(p)['story']['answers'])==24)
+    cases=json.loads((ROOT/'content/simulations-01.json').read_text())
+    # Choose the UI controls by option ID. The case engine itself has separate tests.
+    keys=p.evaluate("""async ([cases,book])=>{
+        const {createSimulationEngine}=await import('./src/simulation-engine.mjs?v=65')
+        const sim=createSimulationEngine(cases,book)
+        return Object.fromEntries(cases.cases.map(item=>{
+            const q=sim.get(item.id)
+            const right=sim.evaluate(item.id,[q.options[0].id]).correctIds
+            return [item.id,q.options.flatMap((o,i)=>right.includes(o.id)?[i]:[])]
+        }))
+    }""",[cases,book])
+    for i,lab in enumerate(cases['labs']):
+        practice()
+        click('Дорожные лаборатории')
+        p.get_by_role('button',name='Открыть',exact=True).nth(i).click()
+        for n,case in enumerate(lab['caseIds']):
+            if n==0 and i==0:
+                assert not submit([1])
+                check('wrong lab attempt is not complete',not state(p)['completed'])
+                click('Повторить')
+            check('lab '+str(i+1)+' task '+str(n+1),submit(keys[case]))
+            click('Следующая ситуация' if n+1<len(lab['caseIds']) else 'К лабораториям')
+    s=state(p)
+    check('six labs, 16 unique credited cases',len(s['completed'])==len(set(s['completed']))==16)
+    p.reload();settled(p)
+    check('lesson and lab saves reload intact',all(state(p)[k]==s[k] for k in ['learning','story','completed','course']))
+    check('no lesson/lab resource or JS errors',not errors)
+    p.close()
+    # Mobile, desktop, Telegram safe area and touch interaction with the actual drawings.
+    for width,height,theme in [(320,568,'light'),(390,844,'dark'),(430,932,'light'),(1366,768,'dark')]:
+        ctx=b.new_context(viewport=dict(width=width,height=height),has_touch=width<500,is_mobile=width<500,color_scheme=theme,reduced_motion='reduce')
+        p=ctx.new_page()
+        p.set_default_timeout(6000)
+        p.route('https://telegram.org/**',lambda r:r.fulfill(body=""))
+        p.add_init_script('window.Telegram={WebApp:{contentSafeAreaInset:{top:8,bottom:12}}}')
+        p.goto(url(srv));settled(p)
+        cta=p.locator('.next-step button').bounding_box()
+        check('main action visible '+str(width),single(p) and fits(p) and cta['y']+cta['height']<=p.locator('#nav').bounding_box()['y'])
+        click('Настройки')
+        p.locator('select').nth(1).select_option('xlarge')
+        p.reload();settled(p)
+        check('large type retained '+str(width),state(p)['preferences']['readingSize']=='xlarge')
+        practice()
+        click('Дорожные сцены')
+        for name,x,y in [('Последняя фотография',.91,.455),('Пешеход у выезда',.5,.59),('За фургоном',.68,.37)]:
+            p.locator('.scene-list button').filter(has_text=name).click()
+            canvas=scene(p).locator('canvas').first
+            rect=canvas.bounding_box()
+            pos={'x':x*rect['width'],'y':y*rect['height']}
+            if width<500:canvas.tap(position=pos)
+            else:canvas.click(position=pos)
+            scene(p).get_by_text('Верно',exact=True).wait_for()
+            scene(p).locator('.rule-card summary').click()
+            check(name+' touch and rules '+str(width),fits(p) and scene(p).locator('blockquote').first.is_visible())
+            p.locator('dialog #dismiss').click()
+        check('practice isolation '+str(width),not state(p)['course']['answers'] and not state(p)['sceneIds'])
+        ctx.close()
+
 def run():
     srv=server(ROOT)
     with sync_playwright() as pw:
@@ -194,6 +285,7 @@ def run():
             check('6.0 save '+key,restored[key]==old[key])
         check('6.0 reading position',all(restored['positions'][k]==v for k,v in old['positions'].items()))
         additional(b,srv,s)
+        comprehensive(b,srv)
         b.close()
     srv.shutdown()
     print(f'BROWSER_CHECKS={checks}',flush=True)
