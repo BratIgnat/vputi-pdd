@@ -6,5 +6,6 @@
 - After every tested update, publish at the existing GitHub Pages URL and verify exact files before reporting success. Report version, checks, any limitations and the link.
 
 ## Рабочий процесс
+- Перед задачей выбери маршрут в [указателе знаний](docs/knowledge-index.md). Открой только нужные строки и фрагменты источников. Не загружай весь указатель, архивы или историю в контекст. В отчёте кратко назови применённые наработки и конкретное решение или проверку, на которые повлияла каждая.
 - При существенной UX/UI-задаче открой [Open UI](design/interaction-references.md). Изучи DESIGN.md и кадры 1–2 реальных взаимодействий. Проверь мобильный экран, фокус, reduced motion и возврат в сюжет. Дай ссылки и объясни решения.
 - Группируй независимые операции, читай нужные фрагменты, сохраняй краткий итог этапа. Для объёмного вывода, полного прогона или передачи работы открой [методы SoL-Pi](docs/efficient-work.md). `python scripts/check-compact.py` запускает штатный `bash scripts/check.sh` с полным локальным журналом.
