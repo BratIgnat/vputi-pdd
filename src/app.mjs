@@ -2,7 +2,7 @@ import {streetArt} from './street-art.mjs?v=71';
 import {preloadAudio} from "./audio-files.mjs?v=61";
 import {ruleCard} from "./rules.mjs?v=63";
 import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=65";
-import {renderScene} from "./chapter-scenes.mjs?v=71";
+import {renderScene} from "./chapter-scenes.mjs?v=72";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs?v=65";
@@ -289,7 +289,7 @@ try{
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
- backLink("Практика");head("Дорожные сцены","До субботы · 7.1");
+ backLink("Практика");head("Дорожные сцены","До субботы · 7.2");
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
@@ -320,7 +320,12 @@ try{
    if(pivot.id==='cafe')node('p','Макс кивнул на ключи.',a);
    if(pivot.id==='blind')node('p','Синяя машина остановилась. Мальчишка подхватил мяч и скрылся за фургоном.',a);
 
-   if(pivot.id==='metro')node('p','Макс дождался, пока обе машины остановятся. Убедившись, что путь свободен, он перешёл улицу и спустился в метро.',a,'metro-return');
+   if(pivot.id==='metro'){
+    const crossing=state.metro.driver?.last===false
+     ? 'Синяя машина с шорохом пронеслась мимо. Макс постоял у бордюра, глядя ей вслед. Ещё раз посмотрел налево и, убедившись, что путь свободен, перешёл улицу.'
+     : 'Из-за белого фургона показался синий капот и замер у самой зебры. Макс дождался, пока обе машины остановятся, убедился, что путь свободен, и перешёл улицу.';
+    node('p',crossing+' На ступеньках метро он достал телефон.',a,'metro-return')
+   }
    if(pivot.id==="car")node("p","Отец пропустил обе машины.",a);
    if(pivot.id==="walk"){
     const rest=node("p","Мужчина с бумажным пакетом прошёл мимо. Макс посмотрел налево.",a,"yard-continuation");rest.dataset.paragraph=i;rest.tabIndex=-1;
@@ -420,7 +425,7 @@ try{
  button("К повторению по темам",()=>go("review"),topics);
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 7.1",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 7.2",view,"vp-meta");
  }
  }
  if(location.hash==="#chapter"){page="story";render()}

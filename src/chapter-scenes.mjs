@@ -1,3 +1,4 @@
+import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=72';
 import {streetArt,blindSpot} from './street-art.mjs?v=71';
 import {ruleCard} from "./rules.mjs?v=63";
 import {loadAudioBytes} from "./audio-files.mjs?v=61";
@@ -20,6 +21,17 @@ styles.textContent=`
  .paper #book{padding-top:calc(6px + var(--vp-safe-top, 0px));padding-bottom:calc(24px + var(--vp-safe-bottom, 0px))}
  .paper #media{margin-inline:0}
  @media(max-width:450px){.paper #media{margin-inline:calc(-1 * clamp(14px,4vw,25px))}}
+.metro-time{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:14px;column-gap:12px;color:var(--ink);font:500 16px/1.35 system-ui}
+ .metro-time span{font-variant-numeric:tabular-nums;color:var(--hot)}
+ #metro-seek{grid-column:1/-1;width:100%;margin:0;min-height:44px;accent-color:var(--p);cursor:ew-resize}
+ .larger .metro-time{font-size:19px}
+ .metro button:focus-visible,.metro input:focus-visible,.metro summary:focus-visible,.metro a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+ .metro #head:focus-visible{text-decoration:underline;text-underline-offset:4px}
+ .metro #head{line-height:1.55}
+ .metro #dismiss,.metro #sound,.metro #type,.metro #motion{min-height:44px}
+ .metro #type{min-width:44px}
+ .metro .controlstrip button.btn{min-height:44px}
+ .metro #media .dissolve{animation-duration:.32s}
  #foot{flex-wrap:wrap}
  #foot .btn{font-size:14px}
 `;
@@ -30,7 +42,8 @@ const paperEl=root.querySelector('.paper');
    if(ctx)ctx.close().catch(()=>{});
  },{once:true});
 
-const photos={courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "halt": "./assets/autumn/halt.webp", "passed": "./assets/autumn/passed.webp", "emptySat": "./assets/autumn/emptySat.webp", "emptyMon": "./assets/autumn/emptyMon.webp", "sat": "./assets/autumn/sat.webp", "mon": "./assets/autumn/mon.webp"};
+if(options.id==='metro')paperEl.classList.add('metro');
+const photos={metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "halt": "./assets/autumn/halt.webp", "passed": "./assets/autumn/passed.webp", "emptySat": "./assets/autumn/emptySat.webp", "emptyMon": "./assets/autumn/emptyMon.webp", "sat": "./assets/autumn/sat.webp", "mon": "./assets/autumn/mon.webp"};
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -267,13 +280,30 @@ let ctx=null,sound=false,source,gain,cacheS={},currentCue=null,frame,scene=0,sta
 function silence(fade=.09){
  if(source){const s=source,g=gain,t=ctx.currentTime;try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,Math.max(fade/4,.004));s.stop(t+fade)}catch{}source=null}currentCue=null
 }
+// The dry signal remains available on older WebViews without StereoPanner.
+// Rebuild the remaining envelope from the original playback offset on resume.
+function connectSceneSound(output,clip,offset){
+ if(options.id!=='metro'||!ctx.createStereoPanner){output.connect(ctx.destination);return}
+ const [left,right,seconds]={
+  approach:[-.78,-.44,1.85],wheels:[.12,.28,1.9],
+  stop:[-.84,.04,metroDuration/1000],pass:[-.84,.90,metroDuration/1000]
+ }[clip]||[0,0,1];
+ const p=ctx.createStereoPanner(),now=ctx.currentTime;
+ p.pan.setValueAtTime(left+(right-left)*unit(offset/seconds),now);
+ if(seconds>offset)p.pan.linearRampToValueAtTime(right,now+seconds-offset);
+ if(clip==='wheels'){
+  const cabin=ctx.createBiquadFilter();cabin.type='lowpass';cabin.frequency.value=1700;
+  output.connect(cabin);cabin.connect(p)
+ }else output.connect(p);
+ p.connect(ctx.destination)
+}
 function cue(name,offset=0){
  const ref={name,start:performance.now()-offset*1000};currentCue=ref;
  if(!sound||!ctx)return;
  let promise=cacheS[name] ||= loadAudioBytes(name).then(bytes=>ctx.decodeAudioData(bytes.slice(0))).catch(err=>{delete cacheS[name];throw err});
  promise.then(buf=>{if(!sound||currentCue!==ref||document.hidden)return;
  let sec=(performance.now()-ref.start)/1000;if(sec>=buf.duration)return;
- source=ctx.createBufferSource();source.buffer=buf;gain=ctx.createGain();gain.gain.value=.57;source.connect(gain);gain.connect(ctx.destination);source.start(0,Math.max(0,sec))
+ source=ctx.createBufferSource();source.buffer=buf;gain=ctx.createGain();gain.gain.value=.57;source.connect(gain);connectSceneSound(gain,name,sec);source.start(0,Math.max(0,sec))
  }).catch(()=>{if(sound&&currentCue===ref&&!controller.signal.aborted)noAudio()})
 }
 function stateSound(){ $('sound').setAttribute('aria-pressed',String(sound));$('snd').textContent=sound?'Вкл.':'Звук'}
@@ -288,6 +318,7 @@ const go=(t,f)=>btn(t,f,'main'),ghost=(t,f)=>btn(t,f,'bare');
 function view(label,title,media,body='',dark=false,desc='',smooth=false,hold=false){
  cancelAnimationFrame(frame);active=null;stamp++;paintSerial++;if(!hold)silence();paperEl.classList.toggle('dark',options.dark);$('head').textContent=label;
  $('title').innerHTML=title?(scene===0?'<h1>':'<h2>')+title+(scene===0?'</h1>':'</h2>'):'';
+ if(options.id==='metro')root.querySelector('.metro-time')?.remove();
  const m=$('media');let prev=m.firstElementChild;m.onclick=m.ontouchstart=m.ontouchend=null;m.style.cursor='';m.className='';m.replaceChildren();if(media){
  let el;if(typeof media==='string'){el=new Image();el.alt=alt[media];el.src=photos[media];el.decoding='sync'}else{el=document.createElement('canvas');el.width=1440;el.height=810;el.setAttribute('role','img');el.setAttribute('aria-label',desc);c=el.getContext('2d');c.scale(1.5,1.5);media(0)}
  m.append(el);if(prev&&smooth&&!skipMotion){prev.className='dissolve';m.append(prev);prev.onanimationend=()=>prev.remove()}
@@ -304,6 +335,7 @@ function toggleMotion(){
  if(active&&skipMotion){const a=active;silence();a.seekEnd()}
 }
 function play(ms,draw,end,clip,skipLabel='К исходу'){
+ if(options.id==='metro'&&skipMotion){draw(1);end();return}
  const s=stamp,where=$('actions'),progress=document.createElement('div'),bar=document.createElement('div');progress.className='mont';progress.append(bar);where.append(progress);
  let elapsed=0,prev=null,paused=false,done=false;
  const slider=document.createElement('div');slider.className='controlstrip';where.append(slider);
@@ -1087,75 +1119,89 @@ function windshield(distance){
  box(628,-20,273,81,'#1b2323',22);box(640,-16,248,66,linear(0,54,'#b3afa2','#536368'),13);
  line('#141b1c',7,507,404,807,399);line('#141b1c',5,634,407,892,423)
 }
-function metroPlan(t,safe,walk=false){
- const z=unit(t),v=safe?1-(1-z)**2:z;
- const carY=walk?390-166*z:454-(safe?229:458)*v;
- cached('metroMap',()=>{
-  box(0,0,960,540,'#a69b83');
-  for(let x=0;x<960;x+=66)for(let y=0;y<540;y+=45)box(x+1,y+1,64,43,'#c5b69d');
-  for(let x of [55,882])for(let y of [62,310,495]){ov(x,y,80,74,'#6b623d');for(let i=0;i<330;i++){let a=random()*6.28,r=random()*78;ov(x+r*Math.cos(a),y+r*Math.sin(a),6,4,['#cc8c38','#dfb24c','#a55b2a'][i%3])}}
-  box(284,0,392,540,'#ede4cf');box(292,0,376,540,linear(0,540,'#484f4f','#343d42'));
-  for(let x=301;x<661;x+=37)box(x,49,20,106,'#e1ddc9');
-  for(let y=181;y<540;y+=61)box(477,y,5,32,'#eee8cd');
-  grit(4400)
- });
- const px=walk&&!safe?726-168*ease(z):726;
- const edge=104+(px-292)*129/(px-535);
- c.save();c.beginPath();c.rect(292,0,460,540);c.clip();
- poly('#ffb34459',px,104,535,233,292,edge,292,2700,610,394);
- line('#ffe5a7a6',2,px,104,535,233,292,edge);c.restore();
- at(572,314,.95,()=>{roadCar(0,0,0,0,true);box(-38,-51,76,127,'#e1dfcf',7);for(let i=-2;i<3;i++)line('#b9bcaf',3,i*13,-44,i*13,64)});
- at(389,carY,.86,()=>roadCar(0,0,0,2,safe));
- roadPerson(px,104);
- if(z>.8&&carY>0){line('#ffcf7e',4,px,104,389,carY);ring(389,104,32)}
+const metroPlan=crossingStage({context:()=>c,box,ov,poly,line,at,light,linear,cached,random,grit,roadCar,roadPerson});
+const curbDescription='С тротуара виден белый фургон слева от зебры. За ним не видно второй полосы. Напротив вход в метро.';
+const driverDescription='За рулём синей машины. Впереди зебра. Справа горят стоп-сигналы белого фургона. Он закрывает правый тротуар.';
+function metroView(driver){
+ const name=driver?'metroWheel':'metroCurb',im=paintings[name];
+ // Decode once. An old load event must never paint over a later question.
+ let ready=false,last=0;
+ function paint(t){
+  last=t;
+  if(im.complete&&im.naturalWidth){
+   still(name,()=>streetWeather(c,t,driver));return
+  }
+  cached('fallback-'+name,()=>driver?windshield(15):pavement(1));
+  streetWeather(c,t,driver);
+  if(!ready&&!im.complete){
+   ready=true;
+   const frameStamp=stamp;
+   im.addEventListener('load',()=>{
+    if(stamp===frameStamp&&dialog.open)paint(last)
+   },{once:true,signal:controller.signal})
+  }
+ }
+ return paint
 }
-function metroIntro(ms,draw,next,replay){
+function metroIntro(ms,draw,next,replay,clip){
  play(ms,draw,()=>{
   const forward=go('К вопросу',next);
   if(!skipMotion)ghost('Посмотреть ещё раз',replay);
   if(!root.activeElement)forward.focus({preventScroll:true})
- },'approach','Пропустить движение')
+ },clip,'Пропустить движение')
 }
 function metroStart(){
- const draw=t=>pavement(t);
- view('Вторник   /   К метро','Перед переходом',draw,'До метро осталась одна улица. Слева у зебры остановился фургон.',false,'Две попутные полосы. Белый фургон в ближней полосе.',true);
- metroIntro(1650,draw,askFoot,metroStart)
+ warm('metroCurb','metroWheel');
+ const draw=metroView(false);
+ view('Вторник   /   К метро','Перед переходом',draw,'До метро осталась одна улица. Слева у самой зебры остановился белый фургон.',false,curbDescription,true);
+ metroIntro(1850,draw,askFoot,metroStart,'approach')
 }
 function askFoot(){
- view('К метро   /   1 из 2','Можно идти?',()=>pavement(1),'Переход нерегулируемый. За фургоном Максу не видно второй полосы.',false,'Вид с тротуара на остановившийся фургон и переход.');
+ const draw=metroView(false);
+ view('К метро   /   1 из 2   ·   Макс','Можно идти?',()=>draw(1),'Здесь нет светофора. Из-за фургона Максу не видно второй полосы. Как поступишь на его месте?',false,curbDescription);
  btn('Выйти на зебру и проверить дальнюю полосу',()=>footChoice(false));
  btn('Остаться на тротуаре, пока не видны обе полосы',()=>footChoice(true))
 }
 function footChoice(ok){
  options.mark(0,ok);options.onMetro('foot',ok);
- const draw=t=>metroPlan(t,ok,true);
- view('К метро   /   Вид сверху',ok?'Макс ждёт':'Если сделать несколько шагов',draw,'Янтарным отмечено то, что скрывает фургон.',false,'Во второй полосе к переходу приближается машина.',true);
- play(2150,draw,()=>{
-  view('К метро   /   Вид сверху',ok?'Из-за фургона появилась машина':'Макс уже на дороге',()=>draw(1),(ok?'Макс заметил её с тротуара. Янтарным показана зона, которую закрывал фургон.':'В этом варианте Макс уже на проезжей части, когда замечает вторую машину. Янтарным показана зона, которую закрывал фургон.')+'|'+fact('До выхода оцени расстояние до машин и их скорость. Если обзор закрыт, дождись момента, когда сможешь убедиться в безопасности перехода.')+ruleCard('4.5'),false,'Синяя машина во второй полосе у самой зебры.');
+ const draw=t=>metroPlan(t,'foot',ok);
+ const title=ok?'Макс ждёт':'Макс вышел на зебру';
+ const result=ok?'Синяя машина показалась из-за фургона. Макс всё ещё на тротуаре. Теперь он видит, как она останавливается.':'Макс заметил синюю машину, когда уже вышел на дорогу. В этот раз водитель успел остановиться.';
+ const desc=ok?'Макс остался на тротуаре. Синяя машина остановилась во второй полосе.':'Макс вышел в первую полосу вслепую. Во второй остановилась синяя машина.';
+ view('К метро   /   Вид сверху',ok?title:'Шаг с тротуара',draw,'Макс в светлом круге. Янтарным отмечено то, что скрывает фургон.',false,'За белым фургоном к зебре приближается синяя машина.',true);
+ play(metroDuration,draw,()=>{
+  view('К метро   /   Вид сверху',title,()=>draw(1),result+'|'+fact('Прежде чем выйти, оцени расстояние до машин и их скорость. Если обзор закрыт, подожди, пока сможешь убедиться, что идти безопасно.')+ruleCard('4.5'),false,desc);
   go('За руль синей машины',driverStart);ghost('Решить ещё раз',askFoot)
- },'single')
+ },'stop')
 }
 function driverStart(){
- const draw=t=>windshield(25-10*t);
- view('Несколькими секундами раньше','Теперь ты за рулём',draw,'Ты едешь в левой полосе. Справа перед зеброй остановился фургон.',false,'Вид через лобовое стекло на нерегулируемый переход и задние фонари фургона.',true);
- metroIntro(1900,draw,askDriver,driverStart)
+ const draw=metroView(true);
+ view('Несколькими секундами раньше','Теперь ты за рулём',draw,'Вернёмся к началу. Макс ещё на тротуаре. Ты едешь в левой полосе. Справа у фургона загорелись стоп-сигналы.',false,driverDescription,true);
+ metroIntro(1900,draw,askDriver,driverStart,'wheels')
 }
 function askDriver(){
- view('К метро   /   2 из 2','Как проедешь переход?',()=>windshield(15),'Обе полосы ведут в одну сторону. Людей за фургоном не видно.',false,'Остановившийся фургон справа перед переходом.');
+ const draw=metroView(true);
+ view('К метро   /   2 из 2   ·   Водитель','Как проедешь переход?',()=>draw(1),'Обе полосы ведут в одну сторону. Справа перед зеброй остановился фургон. За ним никого не видно.',false,driverDescription);
  btn('Снижу скорость или остановлюсь перед зеброй',()=>driverChoice(true));
  btn('Сохраню скорость, пока не вижу пешехода',()=>driverChoice(false))
 }
 function driverChoice(ok,replay=false){
  if(!replay){options.mark(1,ok);options.onMetro('driver',ok)}
- const draw=t=>metroPlan(t,ok);
- view('К метро   /   Вид сверху',ok?'Плавное торможение':'Без замедления',draw,'Следи за расстоянием до зебры.',false,'Синяя машина приближается к переходу по соседней полосе.',true);
- play(2550,draw,()=>{
-  view('К метро   /   Разбор',ok?'Перед зеброй остался запас':'Машина миновала зебру',()=>draw(1),(ok?'В этом варианте ты остановился. Макс ещё на тротуаре.':'Макс остался на тротуаре. Ты проехал переход с прежней скоростью и нарушил правило.')+'|'+fact('Если перед нерегулируемым переходом машина остановилась или замедлилась, водители в том же направлении тоже обязаны остановиться или снизить скорость. Продолжая движение, уступи тем, кто переходит дорогу или вступает на неё для перехода.')+ruleCard('14.1–14.2'),false,'Положение синей машины относительно перехода после решения.');
-  go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
+ const draw=t=>metroPlan(t,'driver',ok);
+ const title=ok?'Остановились до зебры':'Машина миновала зебру';
+ const result=ok?'Ты остановился до перехода. Макс всё это время стоял за фургоном.':'Ты проехал переход без замедления. Макс остался на тротуаре. Даже если его не видно, сохранить скорость здесь нельзя.';
+ const desc=ok?'Синяя машина остановилась перед зеброй. Макс на тротуаре.':'Синяя машина за переходом. Макс по-прежнему на тротуаре.';
+ view('К метро   /   Вид сверху',ok?'Плавное торможение':'Без замедления',draw,'Следи за синей машиной. В светлом круге — Макс.',false,'Синяя машина приближается к переходу по соседней полосе.',true);
+ play(metroDuration,draw,()=>{
+  view('К метро   /   Разбор',title,()=>draw(1),result+'|'+fact('Перед нерегулируемым переходом остановилась или замедлилась попутная машина? Тоже снизь скорость или остановись. Уступи людям, которые переходят дорогу или уже ступили на неё, чтобы перейти.')+ruleCard('14.1–14.2'),false,desc);
+  metroExit();
   if(!ok)ghost('Попробовать ещё раз',askDriver);
   if(ok&&options.test)btn('Другой переход · проверить себя',metroTransfer);
   ghost('Сравнить оба варианта',()=>compareMetro(ok))
- },ok?'stop':'single')
+ },ok?'stop':'pass')
+}
+function metroExit(){
+ go(options.test?'К дорожным сценам':'Продолжить путь к метро',done)
 }
 function metroTransfer(){
  view('К метро   /   Проверка','Полосы поменялись',null,options.transfer.prompt);
@@ -1165,11 +1211,25 @@ function metroTransfer(){
  })
 }
 function compareMetro(ok){
- view('К метро   /   Сравнение','Одинаковый момент',()=>{metroPlan(1,true);c.save();c.globalAlpha=.6;at(389,-4,.86,()=>roadCar(0,0,0,2));c.restore()},'Перед переходом — машина после торможения. Полупрозрачный силуэт показывает, куда она успела бы доехать с прежней скоростью.',false,'Два положения машины за одно и то же время.');
- go(options.test?'К дорожным сценам':'Продолжить путь к метро',done);
+ const draw=t=>metroPlan(t,'compare',true);
+ view('К метро   /   Сравнение','Один и тот же момент',()=>draw(1),'Синяя машина тормозит. Пунктир показывает, где она была бы с прежней скоростью.',false,'Два положения одной машины. С торможением она осталась перед зеброй, без торможения проехала переход.');
+ const controls=document.createElement('div');
+ controls.className='metro-time';
+ controls.innerHTML='<label for="metro-seek">Сравни движение</label><span aria-hidden="true"></span><input id="metro-seek" type="range" min="0" max="100" step="1" value="100">';
+ $('copy').before(controls);
+ const input=controls.querySelector('input'),elapsed=controls.querySelector('span');
+ function seek(){
+  const t=Number(input.value)/100, time=(t*metroDuration/1000).toFixed(2).replace('.',',')+' с';
+  elapsed.textContent=time;
+  const {coast}=positions(t);
+  const mark=coast+road.halfCar<road.zebra?'до перехода':coast-road.halfCar>road.far?'за переходом':'на переходе';
+  input.setAttribute('aria-valuetext',time+(t?', с торможением до перехода, без торможения '+mark:', машины в одной точке'));
+  draw(t)
+ }
+ input.oninput=seek;seek();
+ metroExit();
  ghost(ok?'Повторить торможение':'Решить ещё раз',ok?()=>driverChoice(true,true):askDriver)
 }
-
 // Short scenes reuse the same draw, playback and answer pipeline.
 // Cues are drawn in the same coordinate system as the full, uncropped illustrations.
 function photoFrame(t,reveal){
