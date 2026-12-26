@@ -50,7 +50,17 @@ def additional(b,srv,finished):
     p.goto(url(srv));settled(p)
     check('one start button, no stacked statistics',single(p) and p.locator('.toc-row:visible').count()==0)
     check('compact mobile start fits above tabs',fits(p) and p.locator('.next-step button').bounding_box()['y']+52<p.locator('#nav').bounding_box()['y'])
-    seq(p,'Начать главу|Посмотреть во двор|Водитель|Дальше|К пассажирам|Продолжить чтение|Рассмотреть улицу|Выбрать словами|У колёс припаркованной|Продолжить чтение')
+    seq(p,'Начать главу|Посмотреть во двор|Водитель|Дальше|К пассажирам|Продолжить чтение|Рассмотреть улицу|Выбрать словами|У колёс припаркованной')
+    photo=scene(p).locator('#media')
+    key=scene(p).locator('.photo-key')
+    rect=photo.bounding_box()
+    check('photo keeps all three numbers including selected and correct on 320px',
+          photo.locator('.photo-number').count()==3 and photo.locator('.selected').inner_text()=='3'
+          and photo.locator('.correct').inner_text()=='1' and fits(p))
+    check('photo labels and answer roles stay outside the image',
+          all(label in key.inner_text() for label in ('Граница дороги','Тротуар','Проезжая часть','Твой ответ','Верный ответ'))
+          and key.bounding_box()['y']>=rect['y']+rect['height']-1)
+    seq(p,'Продолжить чтение')
     check('wrong answers unlock the story',state(p)['sceneIds']==['yard','photo'])
     seq(p,'Дальше · Зимняя|Сесть рядом с отцом|Нет, сзади|Дальше|Поднести экран')
     check('phone consequence, rule and readable controls',fits(p) and 'Экран перетягивает' in scene(p).inner_text())
@@ -228,6 +238,10 @@ def comprehensive(b,srv):
             if width<500:canvas.tap(position=pos)
             else:canvas.click(position=pos)
             scene(p).get_by_text('Верно',exact=True).wait_for()
+            if name=='Последняя фотография':
+                check('correct photo choice retains both roles '+str(width),
+                      scene(p).locator('#media .photo-number.correct.selected').inner_text()=='1'
+                      and scene(p).locator('#media .photo-number').count()==3)
             scene(p).locator('.rule-card summary').click()
             check(name+' touch and rules '+str(width),fits(p) and scene(p).locator('blockquote').first.is_visible())
             p.locator('dialog[open] #dismiss').click()
@@ -341,6 +355,8 @@ def review_checks(b,srv):
             scrub('exit',2)
         seq(p,'А если изменить условия?')
         view.locator('#actions button').nth(1-correct).click()
+        check('variant error status '+key,view.locator('.answer-status[data-result=wrong] svg').count()==1
+              and 'Неверно' in view.inner_text() and fits(p))
         seq(p,'Решить ещё раз')
         view.locator('#actions button').nth(correct).click()
         check('new conditions '+key,'Верно' in view.inner_text() and fits(p) and view.locator('.rule-card summary').is_visible())
@@ -406,15 +422,23 @@ def telegram_story_checks(b,srv):
     scene(p).get_by_role('button',name='Водитель',exact=True).tap()
     scene(p).locator('.rule-card summary').first.tap()
     first={'first':False,'last':False,'count':1}
+    check('wrong answer has text and an icon',scene(p).locator('.answer-status[data-result=wrong] svg').count()==1
+          and 'Неверно' in scene(p).inner_text())
     check('Telegram wrong choice explains walking and opens 1.2',fits(p) and 'Антон идёт по тротуару' in scene(p).inner_text()
           and scene(p).locator('.rule-card[open] blockquote').is_visible() and state(p)['course']['answers']['yard0']==first)
     seq(p,'Дальше|К пешеходам|Продолжить чтение')
     p.locator('[data-paragraph]:focus').wait_for()
+    check('return cue is static under reduced motion',p.locator('.reading-return:focus').evaluate(
+          "e=>getComputedStyle(e).animationName==='none'"))
     s=state(p)
     ep=s['lastEpisode']
     at=s['positions'][ep]['paragraph']
     check('Telegram returns to the exact line',s['sceneIds']==['yard'] and 'Есть разговор' in p.inner_text('[data-paragraph]:focus')
           and p.locator('[data-paragraph]:focus').get_attribute('data-paragraph')==str(at))
+    p.wait_for_function("!document.querySelector('.reading-return')")
+    check('temporary highlight leaves focus and saved position intact',
+          p.locator('[data-paragraph]:focus').get_attribute('data-paragraph')==str(at)
+          and state(p)['positions'][ep]['paragraph']==at)
     p.close()
     p=reopen()
     restored=state(p)
@@ -460,6 +484,25 @@ def quiz_checks(b,srv,finished):
     s=state(p)['course']
     check('retake retains initial result on mobile',s['firstExam']==first and s['exam']==[1]*6 and s['passed']
           and 'с первой попытки — 4 из 6' in p.inner_text('#view') and fits(p))
+    dates=p.locator('.review-list [data-state=scheduled] .vp-meta').all_inner_texts()
+    check('three distinct chapter dates in progress',len(set(dates))==3 and all(':' in t for t in dates)
+          and 'новых примерах' in p.inner_text('#view'))
+    p.locator('#nav button').nth(1).click()
+    seq(p,'Уроки по темам')
+    check('practice explains the new crossing and excludes archive and reminders',
+          all(t in p.inner_text('#view') for t in ('За рулём у зебры','К метро','слева'))
+          and not p.locator('a[href*="legacy.html"],.review-plan').count()
+          and 'Повторение' not in p.inner_text('#view') and fits(p))
+    seq(p,'Решить задачу о переходе|Подам сигнал')
+    check('specific transfer feedback',p.locator('#feedback .answer-status[data-result=wrong] svg').count()==1
+          and 'Сигнал не заменяет' in p.inner_text('#feedback') and fits(p))
+    seq(p,'К прогрессу')
+    p.locator('#nav button').nth(1).click()
+    seq(p,'Решить задачу ещё раз|Тоже замедлюсь|К прогрессу')
+    p.reload();settled(p)
+    saved=state(p)
+    check('practice correction keeps original answer and chapter results',saved['metro']['transfer']['first'] is False
+          and saved['metro']['transfer']['last'] is True and saved['course']==s)
     p.context.close()
 
 def run():
@@ -502,8 +545,13 @@ def run():
         seq(p,'Закончить повторение главы')
         check('spaced order stable and independent',before['examOrder']!=before['laterOrder'] and len(shown)==3
               and shown==p.locator('#view button.vp-btn--full').all_inner_texts() and before['firstLater']==[1])
-        seq(p,'Водитель|К прогрессу|Повторить главу · 2 вопроса|При посадке|Нет, если манёвр|К прогрессу|Повторить главу · 2 вопроса|Сначала нужно убедиться|Всё равно нужно уступить')
+        seq(p,'Водитель|К прогрессу')
+        check('progress separates finished, ready and queued reviews',
+              p.locator('.review-list li').evaluate_all("els=>els.map(el=>el.dataset.state)")==['done','ready','queued'])
+        seq(p,'Повторить главу · 2 вопроса|При посадке|Нет, если манёвр|К прогрессу|Повторить главу · 2 вопроса|Сначала нужно убедиться|Всё равно нужно уступить')
         check('all six spaced review answers',state(p)['course']['later']==[1]*6)
+        seq(p,'К прогрессу')
+        check('all three pairs complete',p.locator('.review-list [data-state=done]').count()==3 and fits(p))
         check('no page errors',not errors)
         check('no failed requested resources',not bad)
         # Reopen actual animated scene with audio enabled; test mute during playback.
