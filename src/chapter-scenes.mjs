@@ -2,7 +2,9 @@ import {variants,takes,takeAt} from './scene-notes.mjs?v=80';
 import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=72';
 import {streetArt,blindSpot} from './street-art.mjs?v=80';
 import {ruleCard} from "./rules.mjs?v=80rc2";
-import {loadAudioBytes} from "./audio-files.mjs?v=61";
+import {loadAudioBytes} from "./audio-files.mjs?v=walk1";
+import {createWalkStage,walkArt} from './walk-stage.mjs';
+import {seconds as walkSeconds} from './walk-motion.mjs';
 // Shared by the scene shadow root and the chapter's regular feedback panels.
 export function answerStatus(correct,label=correct?'Верно':'Неверно'){
  const status=document.createElement('strong')
@@ -77,7 +79,7 @@ const paperEl=root.querySelector('.paper');
  },{once:true});
 
 paperEl.classList.add('scene');
-const photos={street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "halt": "./assets/autumn/halt.webp", "passed": "./assets/autumn/passed.webp", "emptySat": "./assets/autumn/emptySat.webp", "emptyMon": "./assets/autumn/emptyMon.webp", "sat": "./assets/autumn/sat.webp", "mon": "./assets/autumn/mon.webp"};
+const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -412,6 +414,19 @@ function play(ms,draw,end,clip,skipLabel='К исходу'){
  let elapsed=0,prev=null,paused=false,done=false;
  const slider=document.createElement('div');slider.className='controlstrip';where.append(slider);
  const pause=btn('Пауза',()=>setPause(!paused),'',slider);
+ if(walkStage&&Object.hasOwn(walkSeconds,clip)){
+  let overhead=false;
+  const driverLabel=c.canvas.getAttribute('aria-label'),driverHeading=$('head').textContent;
+  const driver=draw;
+  draw=t=>overhead?walkStage.render(c,clip,t,true,clip==='mIntro'?0:1):driver(t);
+  const angle=btn('Вид сверху',()=>{
+   overhead=!overhead;
+   angle.textContent=overhead?'Из салона':'Вид сверху';
+   $('head').textContent=overhead?driverHeading.split('/')[0].trim()+'   /   Вид сверху':driverHeading;
+   c.canvas.setAttribute('aria-label',overhead?'Вид сверху. '+driverLabel:driverLabel);
+   draw(unit(elapsed/ms))
+  },'',slider)
+ }
  btn('Сначала',()=>{if(done)return;cancelAnimationFrame(frame);silence();elapsed=0;prev=null;paused=false;pause.textContent='Пауза';draw(0);if(clip)cue(clip);frame=requestAnimationFrame(animate)},'',slider);
  btn(skipLabel,()=>{silence();seekEnd()},'',slider);
  function finish(){
@@ -948,6 +963,7 @@ function pedestrian(xx,yy,s,bike,d,rest=0){
 }
 
 function picture(take,t,marked=false,point=null){
+ if(walkStage&&Object.hasOwn(walkSeconds,take))return walkStage.render(c,take,t,false,marked?1:0);
  const sat=take[0]==='s',name=sat?'emptySat':'emptyMon';
  function action(){
  const halt=take.endsWith('Halt'),intro=take.endsWith('Intro'),pass=take.endsWith('Pass'),e=unit(t/.82),slow=1-(1-e)**2;
@@ -1016,9 +1032,24 @@ Object.assign(alt,{
  passedBike:'Универсал ждёт. Человек с велосипедом проходит мимо фонаря слева.',
  emptySat:'Пустой выезд из двора. Справа остался припаркованный фургон.'
 });
+let walkStage=null;
+function startWalk(){
+ if(walkStage)return approach();
+ const names=Object.keys(walkArt);
+ warm(...names);
+ view('Понедельник   /   В машине','У выезда','emptyMon','Отец сбавляет скорость.');
+ const ticket=stamp;
+ // Start the clock only after both views are ready. Keep RC3 as the
+ // fallback if a texture is unavailable, including offline on a partial cache.
+ Promise.all(names.map(name=>paintings[name].decode())).then(()=>{
+  if(ticket!==stamp||controller.signal.aborted)return;
+  walkStage=createWalkStage(paintings,(width,height)=>Object.assign(document.createElement('canvas'),{width,height}))
+ }).catch(()=>{ /* The existing picture and plan renderers remain available. */ })
+ .then(()=>{if(ticket===stamp&&dialog.open&&!controller.signal.aborted)approach()})
+}
 function approach(){
  view('Понедельник   /   В машине','У выезда',t=>picture('mIntro',t),'Отец сбавляет скорость.',true,alt.mon,true);
- play(1970,t=>picture('mIntro',t),()=>miniStep('walk'),'approach')
+ play(walkSeconds.mIntro*1000,t=>picture('mIntro',t),()=>miniStep('walk'),walkStage?'mIntro':'approach')
 }
 function askMon(){
  view('Понедельник   /   На месте водителя','Что сделаешь сейчас?',()=>picture('mIntro',1),'Мужчина с пакетом идёт по тротуару поперёк выезда.',true,alt.mon,false,true);
@@ -1026,13 +1057,14 @@ function askMon(){
 }
 function tryMon(ok,real=false){
  if(!real){options.mark(1,ok);options.onWalk(ok)}
- let draw=t=>picture(ok?'mPass':'mHalt',t);
+ const take=ok?'mPass':'mHalt',draw=t=>picture(take,t);
  view(real&&ok?'Понедельник   /   Как было':'Твой вариант   /   Из машины',ok?'Ждём':'Двигаемся вперёд',draw,ok?'Посмотри, как идёт мужчина.':'Что произойдёт с его шагом?',true,alt.mon);
- play(ok?3650:1650,draw,()=>monEffect(ok,real),ok?'walk':'short')
+ play(walkSeconds[take]*1000,draw,()=>monEffect(ok,real),walkStage?take:ok?'walk':'short')
 }
 function monEffect(ok,example=false){
  const line=ok?'Отец подождал перед тротуаром. Мужчина прошёл, не меняя шага.':'Из-за капота мужчина прервал шаг. Ему уже помешали.';
- view('Понедельник   /   Вид сверху',ok?'Он не сбился с шага':'Он остановился',()=>plan(ok?.37:1,'walk',!ok,true),line+'|'+fact(refRule)+law,true,'Пути машины и пешехода пересекаются на тротуаре.',true);
+ const overhead=()=>walkStage?walkStage.render(c,ok?'mPass':'mHalt',ok?.37:1,true,1):plan(ok?.37:1,'walk',!ok,true);
+ view('Понедельник   /   Вид сверху',ok?'Он не сбился с шага':'Он остановился',overhead,line+'|'+fact(refRule)+law,true,'Пути машины и пешехода пересекаются на тротуаре.',true);
  if(!example)verdict(ok)
  if(ok)go('Вернуться к поездке',done);
  else {go('Посмотреть, как поступил отец',()=>tryMon(true,true));ghost('Решить ещё раз',rewMon)}
@@ -1411,7 +1443,7 @@ function reviewLink(key,selected,back){
  if(!take)return;
  const {title,choices}=take;
  ghost('Разобрать по кадрам',()=>{
-  let index=selected;
+  let index=selected,overhead=false;
   view('Сравнение   /   Без оценки',title,()=>{},'',false,title);
   const target=$('media').firstElementChild;
   const panel=$('copy'),rail=document.createElement('div'),choicesBar=document.createElement('div');
@@ -1425,14 +1457,20 @@ function reviewLink(key,selected,back){
   const caption=document.createElement('p');caption.className='take-caption';panel.append(caption);
   const announcement=document.createElement('span');announcement.className='take-status';announcement.setAttribute('role','status');panel.append(announcement);
   const buttons=choices.map(([name],i)=>btn(name,()=>{index=i;render();announcement.textContent=caption.textContent},'',choicesBar));
+  if(key==='walk'&&walkStage){
+   const angle=btn('Вид сверху',()=>{
+    overhead=!overhead;angle.textContent=overhead?'Из салона':'Вид сверху';render()
+   },'',choicesBar)
+  }
   function render(){
    const {t,action,elapsed,caption:note}=takeAt(choices,index,range.valueAsNumber/100);
    const elapsedText=(elapsed/1000).toFixed(2).replace('.',',')+' с';
    time.textContent=elapsedText;
    caption.textContent=note;range.setAttribute('aria-valuetext',elapsedText+' · '+note);
-   target.setAttribute('aria-label',note);
+   target.setAttribute('aria-label',overhead?'Вид сверху. '+note:note);
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
-   if(key==='blind1')courseFrame('blind',1,t,index===0,action);
+   if(overhead)walkStage.render(c,action,t,true,1);
+   else if(key==='blind1')courseFrame('blind',1,t,index===0,action);
    else if(key.startsWith('cafe'))courseFrame('cafe',Number(key.at(-1)),t,action);
    else picture(action,t)
   }
@@ -1631,7 +1669,7 @@ function start(){
  if(options.id==='photo'||options.id==='belt')warm('listing');
  if(mini[options.id]&&options.id!=="walk")return miniStep(options.id);
  switch(options.id){
-  case "walk":warm("emptyMon","return");approach();break;
+  case "walk":startWalk();break;
   case "car":carStart();break;
   case "metro":metroStart();break;
   case "bike":satStart();break;

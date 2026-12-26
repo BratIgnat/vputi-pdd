@@ -1,8 +1,8 @@
 import {streetArt} from './street-art.mjs?v=80';
-import {preloadAudio} from "./audio-files.mjs?v=61";
+import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {keys,scenes,quiz,restoreCourse,record,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=80rc3";
-import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3";
+import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs?v=80rc3";
