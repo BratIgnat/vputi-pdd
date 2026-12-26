@@ -379,6 +379,89 @@ def animated_checks(b,srv):
     check('deep link restores focus to its entry',p.locator('[data-scene="blind"]:focus').count()==1 and not errors)
     p.close()
 
+def telegram_story_checks(b,srv):
+    # Telegram WebApp bridge stub on mobile Chromium. No #scene routes or injected progress.
+    ctx=b.new_context(viewport={'width':393,'height':852},has_touch=True,is_mobile=True,
+                      device_scale_factor=2,reduced_motion='reduce')
+    ctx.route('https://telegram.org/**',lambda r:r.fulfill(body=""))
+    ctx.add_init_script("""window.Telegram={WebApp:{
+      ready(){this.started=true},expand(){this.expanded=true},contentSafeAreaInset:{top:16,bottom:12},
+      BackButton:{onClick(cb){this.press=cb},show(){this.visible=true},hide(){this.visible=false}}
+    }}""")
+    def reopen():
+        p=ctx.new_page()
+        p.set_default_timeout(10000)
+        p.goto(url(srv));settled(p)
+        assert p.url==url(srv) and p.evaluate('Telegram.WebApp.started && Telegram.WebApp.expanded')
+        return p
+    p=reopen()
+    check('Telegram bridge and safe area',p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tg-content-safe-area-inset-top')")=='16px' and fits(p))
+    # A previous installation left invalid JSON, while this installation has a valid save.
+    p.evaluate("localStorage.setItem('vp_living_20','{broken')")
+    p.close()
+    p=reopen()
+    check('corrupt legacy key does not block current save',not p.inner_text('#storage').strip())
+    p.locator('.next-step button').tap()
+    p.get_by_role('button',name='Посмотреть во двор').tap()
+    scene(p).get_by_role('button',name='Водитель',exact=True).tap()
+    scene(p).locator('.rule-card summary').first.tap()
+    first={'first':False,'last':False,'count':1}
+    check('Telegram wrong choice explains walking and opens 1.2',fits(p) and 'Антон идёт по тротуару' in scene(p).inner_text()
+          and scene(p).locator('.rule-card[open] blockquote').is_visible() and state(p)['course']['answers']['yard0']==first)
+    seq(p,'Дальше|К пешеходам|Продолжить чтение')
+    p.locator('[data-paragraph]:focus').wait_for()
+    s=state(p)
+    ep=s['lastEpisode']
+    at=s['positions'][ep]['paragraph']
+    check('Telegram returns to the exact line',s['sceneIds']==['yard'] and 'Есть разговор' in p.inner_text('[data-paragraph]:focus')
+          and p.locator('[data-paragraph]:focus').get_attribute('data-paragraph')==str(at))
+    p.close()
+    p=reopen()
+    restored=state(p)
+    check('Telegram reopen retains failure and story position',restored['sceneIds']==['yard'] and restored['course']['answers']['yard0']==first
+          and restored['positions'][ep]['paragraph']==at and restored['lastEpisode']==ep and p.evaluate("localStorage.vp_living_20")=='{broken')
+    p.get_by_role('button',name='Продолжить чтение').tap()
+    p.wait_for_function("i=>Math.abs(document.querySelector('[data-paragraph=\"'+i+'\"]').getBoundingClientRect().top)<140",arg=at)
+    check('Telegram resumes after the gate',fits(p) and p.get_by_role('button',name='Рассмотреть улицу').is_visible()
+          and p.evaluate('Telegram.WebApp.BackButton.visible'))
+    p.evaluate('Telegram.WebApp.BackButton.press()')
+    check('Telegram BackButton returns to one next step',single(p) and not p.evaluate('Telegram.WebApp.BackButton.visible'))
+    # An unreadable current save must not be overwritten on startup or navigation.
+    p.evaluate("localStorage.setItem('vp_app_30','{damaged-current')")
+    p.close()
+    p=reopen()
+    p.locator('.next-step button').tap()
+    check('unreadable current data preserved',p.evaluate('localStorage.vp_app_30')=='{damaged-current'
+          and p.evaluate('localStorage.vp_living_20')=='{broken' and 'не перезаписывая данные' in p.inner_text('#storage'))
+    ctx.close()
+
+def quiz_checks(b,srv,finished):
+    p=init(b,320)
+    p.goto(url(srv));settled(p)
+    p.evaluate('s=>localStorage.setItem("vp_app_30",JSON.stringify(s))',finished)
+    p.reload();settled(p)
+    def choices():
+        return p.locator('#view button.vp-btn--full').all_inner_texts()
+    seq(p,'Проверить себя')
+    answers=choices()
+    order=state(p)['course']['examOrder']
+    seq(p,'Вернуться позже')
+    p.reload();settled(p)
+    seq(p,'Проверить себя')
+    check('unanswered question retains order on reopen',len(answers)==3 and choices()==answers and fits(p))
+    seq(p,'С любой стороны|Две|Нет, это выезд|Нет, его вынудили|Водитель машины|Снизить скорость или')
+    first=state(p)['course']['exam']
+    check('shuffled incorrect choices use stable IDs',first==[2,2,1,1,1,1] and 'Твой ответ · Две' in p.inner_text('#view'))
+    seq(p,'Пройти заново')
+    check('retry changes answer key positions',[r.index(1) for r in state(p)['course']['examOrder']]!=[r.index(1) for r in order])
+    seq(p,'Со стороны тротуара|Одна|Нет, это выезд|Нет, его вынудили|Водитель машины|Снизить скорость или|К прогрессу')
+    p.reload();settled(p)
+    seq(p,'Прогресс')
+    s=state(p)['course']
+    check('retake retains initial result on mobile',s['firstExam']==first and s['exam']==[1]*6 and s['passed']
+          and 'с первой попытки — 4 из 6' in p.inner_text('#view') and fits(p))
+    p.context.close()
+
 def run():
     srv=server(ROOT)
     with sync_playwright() as pw:
@@ -411,7 +494,15 @@ def run():
         check('six exam answers passed',state(p)['course']['passed'])
         p.evaluate("let s=JSON.parse(localStorage.vp_app_30);s.course.start-=8*86400000;localStorage.vp_app_30=JSON.stringify(s)")
         p.reload();p.wait_for_function('!!document.querySelector("#nav").children.length')
-        seq(p,'Повторить главу · 2 вопроса|Когда он пристегнётся|Водитель|К прогрессу|Повторить главу · 2 вопроса|При посадке|Нет, если манёвр|К прогрессу|Повторить главу · 2 вопроса|Сначала нужно убедиться|Всё равно нужно уступить')
+        seq(p,'Повторить главу · 2 вопроса|Когда он пристегнётся')
+        before=state(p)['course']
+        shown=p.locator('#view button.vp-btn--full').all_inner_texts()
+        seq(p,'Вернуться позже')
+        p.reload();settled(p)
+        seq(p,'Закончить повторение главы')
+        check('spaced order stable and independent',before['examOrder']!=before['laterOrder'] and len(shown)==3
+              and shown==p.locator('#view button.vp-btn--full').all_inner_texts() and before['firstLater']==[1])
+        seq(p,'Водитель|К прогрессу|Повторить главу · 2 вопроса|При посадке|Нет, если манёвр|К прогрессу|Повторить главу · 2 вопроса|Сначала нужно убедиться|Всё равно нужно уступить')
         check('all six spaced review answers',state(p)['course']['later']==[1]*6)
         check('no page errors',not errors)
         check('no failed requested resources',not bad)
@@ -444,6 +535,8 @@ def run():
         for key in ['version','story','learning','completed','preferences','lastEpisode','roadSound','roadMotion','sceneIds','course','metro']:
             check('6.0 save '+key,restored[key]==old[key])
         check('6.0 reading position',all(restored['positions'][k]==v for k,v in old['positions'].items()))
+        telegram_story_checks(b,srv)
+        quiz_checks(b,srv,s)
         additional(b,srv,s)
         comprehensive(b,srv)
         metro_checks(b,srv)

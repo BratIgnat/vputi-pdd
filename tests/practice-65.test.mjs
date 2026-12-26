@@ -5,6 +5,28 @@ import {createLearningEngine} from '../src/learning-engine.mjs'
 import {createSimulationEngine} from '../src/simulation-engine.mjs'
 const read=name=>JSON.parse(readFileSync(new URL('../content/'+name+'-01.json',import.meta.url),'utf8'))
 const c=read('chapter'),s=read('simulations')
+test('RC2 wording preserves earlier right and wrong answers only for matching revisions',()=>{
+  const old=structuredClone(c)
+  old.questions[9].question='Отец выехал перед рыжей машиной. Водитель затормозил, и машины разъехались. Уступил ли отец дорогу?'
+  old.questions[14].options[1].text='Да, если он сойдёт с самоката'
+  old.questions[14].options[2].text='Да, пока он едет на самокате'
+  old.questions[14].feedback='Электросамокат в этой ситуации — средство индивидуальной мобильности (СИМ). При выезде с заправки нужно уступить и тому, кто едет на СИМ по дороге.'
+  const engine=createLearningEngine(old),current=createLearningEngine(c)
+  let state=engine.empty()
+  for(const i of [9,14]){
+    const q=old.questions[i]
+    for(const choice of [q.options[0].id,q.correctOptionId]){
+      state=engine.answer(state,q.id,choice,1700000000000+state.events.length,'practice').state
+    }
+  }
+  const migrated=current.clean(state)
+  assert.deepEqual(migrated.events.map(e=>e.optionId),state.events.map(e=>e.optionId))
+  assert.deepEqual(current.derive(migrated,1700000000100).outcomes.map(x=>x.correct),[false,true,false,true])
+  assert.deepEqual(current.clean(migrated),migrated)
+  const changed=structuredClone(c)
+  changed.questions[14].correctOptionId=changed.questions[14].options[0].id
+  assert.deepEqual(createLearningEngine(changed).clean(state).events.map(e=>e.questionId),[old.questions[9].id,old.questions[9].id])
+})
 test('6.5 keeps genuine 6.4 answers on equivalent items only',()=>{
   const e=createLearningEngine(c)
   const before=e.empty()

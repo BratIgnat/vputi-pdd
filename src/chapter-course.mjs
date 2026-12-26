@@ -14,7 +14,7 @@ export const scenes=[
 // Prompt, correct answer, distractors, rationale, reference, related scene.
 export const quiz=[
  ['Такси остановилось у свободного тротуара. Откуда выходить?','Со стороны тротуара','С любой стороны после остановки','Со стороны проезжей части, если свободно','Со стороны проезжей части можно выходить, лишь если обычная высадка невозможна, выход безопасен и никому не мешает.','5.1','belt'],
- ['На проспекте встречные потоки разделены газоном. С каждой стороны своя проезжая часть. Сколько здесь дорог?','Одна','Две','Три','Разделительная полоса отделяет проезжие части друг от друга. Они могут входить в одну дорогу.','1.2','photo'],
+ ['На плане проспекта газон между двумя проезжими частями обозначен как разделительная полоса. Сколько здесь дорог?','Одна','Две','Три','Разделительная полоса здесь отделяет две проезжие части одной дороги. Сам по себе газон ещё не доказывает, что это разделительная полоса.','1.2','photo'],
  ['Выезд с заправки примыкает к улице. Это перекрёсток?','Нет, это выезд с прилегающей территории','Да, если на выезде две полосы','Да, если нет знаков','Учитывай назначение территории. Выезды с АЗС перекрёстков не образуют.','1.2','cafe'],
  ['Из-за выезжающей машины водитель с преимуществом вынужден отвернуть. Скорость не изменилась. Ему уступили?','Нет, его вынудили изменить направление','Да, ведь он не тормозил','Да, если не было контакта','Помеха может изменить и направление, и скорость. Достаточно возможности вынудить другого участника изменить хотя бы одно из них.','1.2','car'],
  ['На выезде с парковки путь машины пересекает человек на электросамокате (СИМ), движущийся по дороге. Кто уступает?','Водитель машины','Человек на самокате','Тот, кто позже подъехал','При выезде с прилегающей территории нужно уступить и тем, кто движется по дороге на СИМ.','8.3','cafe'],
@@ -27,6 +27,32 @@ export const quiz=[
  ['Возле выезда велосипедист спешился и продолжил путь по дороге, ведя велосипед. Что изменилось для водителя, выезжающего со двора?','Всё равно нужно уступить','Теперь можно ехать первым','Теперь всё решает помеха справа','Ведущий велосипед приравнивается к пешеходу. Водитель уступает в обоих случаях.','1.2, 8.3','bike']
 ]
 export const keys=scenes.flatMap(([id,,,,,,n])=>Array.from({length:n},(_,i)=>id+i))
+
+// The stored choice is always its ID in quiz, never the displayed button index.
+// Each block has two keys in each position, in a different order per attempt.
+function makeOrder(avoid,random){
+ const slots=[0,0,1,1,2,2]
+ for(let i=slots.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1))
+  ;[slots[i],slots[j]]=[slots[j],slots[i]]
+ }
+ if(avoid?.every((row,i)=>row[slots[i]]===1))slots.push(slots.shift())
+ return slots.map(slot=>{
+  const row=random()<.5?[2,3]:[3,2]
+  row.splice(slot,0,1)
+  return row
+ })
+}
+export function choiceOrder(s,later,random=Math.random){
+ const field=later?'laterOrder':'examOrder'
+ return s[field]??=makeOrder(later?s.examOrder:s.laterOrder,random)
+}
+export function retryExam(s,random=Math.random){
+ if(s.exam.length!==6)return false
+ s.examOrder=makeOrder(s.examOrder,random)
+ s.exam=[]
+ return true
+}
 export function restoreCourse(raw){
  const s=raw||{},answers={}
  for(const key of keys){
@@ -34,8 +60,22 @@ export function restoreCourse(raw){
   if(typeof a?.first==='boolean'&&typeof a.last==='boolean')answers[key]={first:a.first,last:a.last,count:Math.max(1,Number(a.count)||1)}
  }
  const valid=a=>Array.isArray(a)&&a.length<=6&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=3)?a.slice():[]
- const previous=valid(s.previous)
- return {answers,start:Number.isFinite(s.start)&&s.start>0?s.start:null,exam:valid(s.exam),later:valid(s.later),previous:previous.length===6?previous:[],passed:s.passed===true}
+ const previous=valid(s.previous),exam=valid(s.exam),later=valid(s.later)
+ const course={answers,start:Number.isFinite(s.start)&&s.start>0?s.start:null,exam,later,previous:previous.length===6?previous:[],passed:s.passed===true}
+ for(const field of ['examOrder','laterOrder']){
+  const rows=s[field]
+  if(Array.isArray(rows)&&rows.length===6&&rows.every(row=>valid(row).length===3&&new Set(row).size===3)){
+   course[field]=rows.map(row=>row.slice())
+  }
+ }
+ // RC1 kept only the last completed exam. Its original first attempt is unknown.
+ const first=valid(s.firstExam)
+ if(first.length===6)course.firstExam=first
+ else if(s.firstExam===null||course.previous.length||course.passed||exam.length===6)course.firstExam=null
+ else if(exam.length)course.firstExam=exam.slice()
+ const firstLater=valid(s.firstLater)
+ if(later.length)course.firstLater=firstLater.length===later.length?firstLater:later.slice()
+ return course
 }
 export function record(s,id,index,ok){
  const key=id+index
@@ -52,6 +92,9 @@ export function due(s){
 export function submit(s,choice,later,now){
  const list=later?s.later:s.exam
  if(![1,2,3].includes(choice)||list.length>=6||later&&(!due(s)||now<due(s)))return false
+ const field=later?'firstLater':'firstExam'
+ if(s[field]===undefined)s[field]=list.slice()
+ if(s[field]?.length===list.length)s[field].push(choice)
  list.push(choice)
  if(!later&&list.length===6){s.passed ||= pass(list);s.previous=list.slice()}
  return true

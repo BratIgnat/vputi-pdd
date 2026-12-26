@@ -1,7 +1,8 @@
 // Learning Engine 1.0 — provisional evidence model for chapter 01.
 // Only these editorial changes retain the same question, option IDs and correct choice.
 // A future change to either the lesson or the question invalidates the pair.
-const edits65={
+// In each chain the last tag must match the shipped item before older tags qualify.
+const equivalentEditions={
   q01:["413-f779ef33","534-2024d4c5"],
   q02:["489-a01c5750","575-a180aa5a"],
   q03:["522-f204b76d","560-de401099"],
@@ -11,12 +12,12 @@ const edits65={
   q07:["536-6d766125","698-731c78b7"],
   q08:["626-4ed0717f","714-b2f4d8c2"],
   q09:["576-1f6e8d21","741-2e68b1f8"],
-  q10:["667-61e8b801","769-856d907e"],
+  q10:["667-61e8b801","769-856d907e","798-56770c14"],
   q11:["634-24f84eda","786-d5a1fe9d"],
   q12:["639-25256645","792-e09773d7"],
   q13:["563-e1c3b498","716-944d8c3f"],
   q14:["652-966778fa","702-d2903cf8"],
-  q15:["572-ff59ac6c","796-ea00b423"],
+  q15:["572-ff59ac6c","796-ea00b423","853-17d0940b"],
   q16:["475-90350ed0","673-668c4a46"],
   q17:["567-d4eedd70","678-3f0e76d6"],
   q18:["507-9867d95f","725-147f8bd6"],
@@ -33,9 +34,7 @@ function revisionTag(text){
   return text.length+"-"+(h>>>0).toString(16);
 }
 function matchesEdition(meta,revision){
-  return meta.revision===revision||(
-    meta.before65&&typeof revision==="string"&&revisionTag(revision)===meta.before65
-  );
+  return meta.revision===revision||(meta.older.length>0&&typeof revision==="string"&&meta.older.includes(revisionTag(revision)));
 }
 export function createLearningEngine(c){
   const DAY=86400000,MIN=60000,intervals=[1,3,7,14,30];
@@ -51,8 +50,8 @@ export function createLearningEngine(c){
     const tail=q.id.split(".").at(-1),unitId=special[tail]?p+special[tail]:q.lessonId;
     assert(unitMap.has(unitId),"Unmapped question "+q.id);
     const revision=JSON.stringify([q.question,q.options,q.correctOptionId,q.feedback,unitId,c.lessons.find(l=>l.id===unitId)?.explanation]);
-    const pair=edits65[tail],before65=pair&&revisionTag(revision)===pair[1]?pair[0]:null;
-    return [q.id,{unitId,kind:transfer.has(tail)?"transfer-candidate":"practice",revision,before65}];
+    const chain=equivalentEditions[tail],older=chain?.at(-1)===revisionTag(revision)?chain.slice(0,-1):[];
+    return [q.id,{unitId,kind:transfer.has(tail)?"transfer-candidate":"practice",revision,older}];
   }));
   const time=t=>Number.isSafeInteger(t)&&t>0;
   const empty=()=>({version:1,events:[],legacyRead:[],legacyAnswers:{}});

@@ -1,7 +1,7 @@
 import {variants,takes,takeAt} from './scene-notes.mjs?v=80';
 import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=72';
 import {streetArt,blindSpot} from './street-art.mjs?v=80';
-import {ruleCard} from "./rules.mjs?v=63";
+import {ruleCard} from "./rules.mjs?v=80rc2";
 import {loadAudioBytes} from "./audio-files.mjs?v=61";
 export function renderScene(dialog,options){
  const controller=new AbortController();

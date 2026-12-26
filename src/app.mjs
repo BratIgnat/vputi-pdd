@@ -1,11 +1,11 @@
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=61";
-import {ruleCard} from "./rules.mjs?v=63";
-import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=65";
-import {renderScene} from "./chapter-scenes.mjs?v=80";
+import {ruleCard} from "./rules.mjs?v=80rc2";
+import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=80rc2";
+import {renderScene} from "./chapter-scenes.mjs?v=80rc2";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
-import {createLearningEngine} from "./learning-engine.mjs?v=65";
+import {createLearningEngine} from "./learning-engine.mjs?v=80rc2";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
 import {createAppState} from "./app-state.mjs?v=80";
@@ -21,10 +21,20 @@ function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bot
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status+" · "+path);return r.json()};
 try{
- const [c,d]=await Promise.all([load("./content/chapter-01.json?v=80"),load("./content/simulations-01.json?v=65")]);
+ const [c,d]=await Promise.all([load("./content/chapter-01.json?v=80rc2"),load("./content/simulations-01.json?v=65")]);
  const story=createContentEngine(c),learning=createLearningEngine(c),sim=createSimulationEngine(d,c),store=createAppState(c,d,story,learning);
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
- try{const a=localStorage.getItem(key),b=localStorage.getItem("vp_living_20");if(a!==null)raw=JSON.parse(a);if(b!==null)legacy=JSON.parse(b)}catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
+ try{
+  const saved=localStorage.getItem(key)
+  if(saved!==null){
+   const parsed=JSON.parse(saved)
+   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw Error("Invalid save")
+   raw=parsed
+  }else{
+   const old=localStorage.getItem("vp_living_20")
+   if(old!==null)legacy=JSON.parse(old)
+  }
+ }catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
  state=store.restore(raw,legacy,Date.now());
  state.course=restoreCourse(raw?.course);
  if(state.story.readIds.includes(c.episodes.at(-1).id))state.course.start??=Date.now();
@@ -242,7 +252,8 @@ try{
   if(missing&&p.read===p.episodes)button('К заданию · '+missing[2],()=>launchScene(missing[0]),block);
   if(!s.start){node("span","Проверка откроется после финала главы.",block,"vp-meta");return}
   if(s.exam.length===6){
-   node('strong',(pass(s.exam)?'Проверка пройдена':'Последняя попытка')+' · '+score(s.exam)+' из 6',block);
+   const first=s.firstExam?.length===6&&score(s.firstExam)!==score(s.exam)
+   node('strong',(pass(s.exam)?'Проверка пройдена':'Последняя попытка')+' · '+score(s.exam)+' из 6'+(first?' (с первой попытки — '+score(s.firstExam)+' из 6)':''),block);
    if(!pass(s.exam)&&s.passed)node('span','Предыдущий зачёт сохранён.',block,'vp-meta')
   }
   button(s.exam.length===6?'Разобрать ответы':s.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),block);
@@ -256,7 +267,9 @@ try{
    const index=a.length,question=quiz[base+index]
    head(question[0],(later?'Повторение':'Проверка главы')+' · '+(index+1)+' из 6')
    if(!later&&index===0)node("p","Разбор откроется после всех ответов. Для зачёта нужно не менее пяти правильных ответов, включая последние три задачи.",view,"vp-meta")
-   const order=[[2,1,3],[3,2,1],[1,3,2],[3,1,2],[1,2,3],[2,3,1]][index]
+   const savedOrder=later?s.laterOrder:s.examOrder
+   const order=choiceOrder(s,later)[index]
+   if(!savedOrder)save()
    const row=section()
    let sent=false
    for(const n of order)button(question[n],()=>{
@@ -280,7 +293,7 @@ try{
    node('p',reason,b);b.insertAdjacentHTML('beforeend',ruleCard(rule,base+i===8?'belt':scene))
    if(n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,true),b)
   }
-  if(!later)button('Пройти заново',()=>{s.exam=[];save();renderAtTop()},view,quiet)
+  if(!later)button('Пройти заново',()=>{if(retryExam(s)){save();renderAtTop()}},view,quiet)
   button('К прогрессу',()=>go('progress'),view,primary)
  }
 
@@ -296,7 +309,7 @@ try{
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
- backLink("Практика");head("Дорожные сцены","До субботы · 8.0 RC1");
+ backLink("Практика");head("Дорожные сцены","До субботы · 8.0 RC2");
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
@@ -443,7 +456,7 @@ try{
  button("К повторению по темам",()=>go("review"),topics);
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 8.0 RC1",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 8.0 RC2",view,"vp-meta");
  }
  }
  if(location.hash==="#chapter"){page="story";render()}
