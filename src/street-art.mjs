@@ -8,9 +8,15 @@ const ink = '#172328'
 export function blindSpot(x,y) {
   return x>=444 && x<=792 && y>=118 && y<=268
 }
-export function streetArt(ctx,id,i,t,answer) {
+// Same approach speed in every take. End the demonstration before contact.
+export function hazardPosition(t,action){
+  const u=clip(t)
+  return 248+230*u+({brake:-115,horn:0,accelerate:34}[action])*u*u
+}
+export function streetArt(ctx,id,i,t,answer,action,facade) {
   const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
-  const scene = cockpit ? 'exit' : cafe ? 'window' : 'ball'
+  const painted=facade?.complete&&facade.naturalWidth>0
+  const scene = (cockpit ? 'exit' : cafe ? 'window' : 'ball')+(painted?'-wet':'')
   const answered = answer!==null, unsafe = answer===false
   let c=ctx, seed=1117
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -133,6 +139,12 @@ export function streetArt(ctx,id,i,t,answer) {
     })
   }
   function street(){
+    if(painted){
+      // Stationary street plate. The curb sits at 54% of its height.
+      c.drawImage(facade,0,-59,960,540)
+      box(0,480,960,60,'#3a3b3c')
+      box(0,238,960,302,grad(238,540,'#2c40502e','#162e4355'))
+    }else{
     box(0,0,960,540,grad(0,224,'#798f96','#f7dec1','#efb874'))
     glow(710,37,310,'#ffebc1c0')
     for(let n=0;n<13;n++){
@@ -155,9 +167,10 @@ export function streetArt(ctx,id,i,t,answer) {
     line('#343735a0',1.5,-30,65,123,46,412,95,850,55,984,79)
     line('#34373580',1,-30,42,123,38,446,69,850,48,984,72)
     box(0,0,960,238,grad(0,238,'#edb2650d','#f7dbac4f'))
+    }
     for(let x=-70;x<960;x+=216)box(x,261,123,3,'#e9dcc1b8')
     if(!cafe) {
-      box(0,225,960,89,grad(225,314,'#b0a393','#928e85'))
+      box(0,225,960,89,grad(225,314,'#867d70','#6f6a64'))
       for(let j=0;j<16;j++)line('#4c483e57',1,j*72,225,j*72-32,310)
       for(let y=235;y<314;y+=19)line('#3d403f49',1,0,y,960,y)
       box(0,305,960,8,'#5d594f')
@@ -165,7 +178,7 @@ export function streetArt(ctx,id,i,t,answer) {
       for(let x=-70;x<960;x+=276)box(x,426,161,5,'#e9dcc1bb')
     } else {
       const cy=cockpit?373:359
-      box(0,cy-30,960,62,grad(cy-30,cy+32,'#834e41','#9a5945','#814639'))
+      box(0,cy-30,960,62,grad(cy-30,cy+32,'#714439de','#9a5945cd','#814639da'))
       for(const y of [cy-27,cy+28])for(let x=0;x<960;x+=34)box(x,y,21,3,'#ece2c9')
       for(const k of (cockpit?[110,782]:[192,793]))at(k,cy,1,()=>{
         for(const x of [-21,21]){oval(x,2,10,8,'#eadfc5');oval(x,2,7,5,'#945640')}
@@ -190,8 +203,8 @@ export function streetArt(ctx,id,i,t,answer) {
       const x=rand()*960,y=(cafe?410:300)+(rand()-.5)*(rand()<.55?39:177)
       oval(x,y,1+rand()*5,.8+rand()*2,['#edbb55','#ad6229','#e48e31','#a87c32'][k%4]+'ba')
     }
-    for(const x of [139,882])tree(x,cafe?425:286,cafe?1.66:1.35)
-    glow(699,20,340,'#ffda9d46')
+    if(!painted)for(const x of [139,882])tree(x,cafe?425:286,cafe?1.66:1.35)
+    glow(699,20,340,painted?'#ffda9d14':'#ffda9d46')
   }
   function cyclist(x,y,phase,stopped) {
     at(x,y,1,()=>{
@@ -340,7 +353,6 @@ export function streetArt(ctx,id,i,t,answer) {
   c.lineCap=c.lineJoin='round'
   const u=answered?clip(t):0
   c.save()
-  if(cockpit&&unsafe){c.translate(480,240);c.scale(1+.16*brake(u),1+.45*brake(u));c.translate(-480,-240)}
   c.drawImage(streets.get(scene),0,0,960,540)
   if(rider){
     oval(517,424,65,7,'#c7d6d770')
@@ -359,13 +371,30 @@ export function streetArt(ctx,id,i,t,answer) {
       line('#ffd384a6',2,215,325,455,209,700,209)
     }
     ball(717-12*progress-(i?15*u:0),331+22*progress+(i?44*u:0))
-    const dx=i?(unsafe?219*u:159*brake(u)):63*u
-    sedan((i?248:185)+dx,395,1.2,false,!!i&&answered&&!unsafe)
-    if(i&&answered&&t>.6)hint(unsafe?652:607,361,unsafe?18:37,26)
+    const mode=action||(unsafe?'horn':'brake')
+    const x=i?hazardPosition(u,mode):185+63*u
+    sedan(x,395,1.2,false,!!i&&answered&&!unsafe)
+    if(i&&answered&&mode==='horn'&&u>.15&&u<.72){
+      for(let j=0;j<3;j++){
+        c.beginPath();c.arc(x+137,334,14+j*11,-.72,.60)
+        c.strokeStyle=amber;c.lineWidth=4;c.stroke()
+      }
+    }
+    if(i&&answered&&t>.6){
+      const front=x+148, end=696
+      line(amber,4,front,410,end,410)
+      for(const q of [front,end])line(amber,4,q,401,q,419)
+    }
   } else if(cockpit) {
     c.save()
-    sedan(164+(unsafe?141*brake(u):962*u),321,1.24,true,unsafe)
-    if(unsafe&&u>.55)hint(442,299,36,32)
+    // Both branches start at the same speed. Braking ends after 0.30 of the clip.
+    const distance=unsafe?144.3*brake(u/.3):962*u
+    sedan(164+distance,321,1.24,true,unsafe)
+    if(unsafe&&u>.34){
+      line('#f4ba76',4,480,420,480,357,480,338)
+      line('#f4ba76',4,466,355,480,338,494,355)
+      hint(448,299,36,32)
+    }
     c.restore()
   } else {
     const v=unsafe?brake(u):ease((u-.58)/.42)

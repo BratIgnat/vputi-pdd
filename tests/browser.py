@@ -69,8 +69,16 @@ def additional(b,srv,finished):
     seq(p,'ПДД РФ|Сравнить оба варианта|Продолжить путь к метро')
     check('comparison does not record an answer',state(p)['course']==before and p.locator('.metro-return').is_visible())
     check('wrong driver answer returns to matching story and focus',p.locator('.metro-return:focus').count()==1 and 'пронеслась мимо' in p.inner_text('.metro-return') and state(p)['metro']['driver']['last'] is False)
-    seq(p,'Дальше · Сорок|Выглянуть на улицу|Велосипедист|Дальше|Да, мы справа|Продолжить чтение|Дальше · Триста')
-    seq(p,'Посмотреть из окна|Выбрать словами|Позади синей|Дальше|Только посигналить|Продолжить чтение|Дальше · Одиннадцать|Проверить перед стартом|Да, если ехать|Продолжить чтение|Проследить за выездом|К велосипедистам|К выезду|Медленно выехать')
+    seq(p,'Дальше · Сорок|Выглянуть на улицу|Велосипедист|Дальше|Да, мы справа|Продолжить чтение')
+    check('cafe incorrect outcome and focus',p.locator('.scene-return:focus').count()==1 and 'упёрся ногой' in p.inner_text('.scene-return'))
+    seq(p,'Дальше · Триста')
+    seq(p,'Посмотреть из окна|Выбрать словами|Позади синей|Дальше|Только посигналить')
+    check('warning does not count as braking','подал сигнал' in scene(p).inner_text())
+    seq(p,'Продолжить чтение')
+    check('the child waits after an unsafe choice','пропуская синюю' in p.inner_text('.scene-return'))
+    seq(p,'Дальше · Одиннадцать|Проверить перед стартом|Да, если ехать|Продолжить чтение')
+    check('no repeated paragraph after sale',p.inner_text('#view').count('Когда всё закончилось')==1)
+    seq(p,'Проследить за выездом|К велосипедистам|К выезду|Медленно выехать')
     check('unsafe start blocks pedestrian','Колесо остановилось' in scene(p).inner_text())
     seq(p,'Посмотреть, как поступил Андрей|Проводить машину|Вернуться к Антону|Завершить главу')
     bad=state(p)
@@ -282,6 +290,95 @@ def metro_checks(b,srv):
     check('interrupt movement keeps correct driver outcome','Машина миновала зебру' in view.inner_text() and not view.locator('.controlstrip').count() and not errors)
     p.close()
 
+def review_checks(b,srv):
+    # All variations and all six scrubbers, including a third driving choice.
+    p=init(b,375)
+    p.set_viewport_size(dict(width=375,height=740))
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)[:90]))
+    p.on('response',lambda r:errors.append(str(r.status)) if r.status>=400 else None)
+    tests=[
+      ('yard','Водитель|Дальше|К пешеходам',1),
+      ('photo','Выбрать словами|У бордюра',0),
+      ('belt','Нет, сзади|Дальше|Показать, как только',1),
+      ('walk','Выбрать словами|На тротуаре|Решить за водителя|Подожду перед',0),
+      ('car','Выехать перед|Из-за нас водитель',1),
+      ('cafe','Велосипедист',0),
+      ('blind','Выбрать словами|Позади синей|Дальше|Ускориться',1),
+      ('owner','Да, если ехать',1),
+      ('bike','К пешеходам|Подождать перед',0)]
+    def scrub(key,count):
+        seq(p,'Разобрать по кадрам')
+        range_=view.locator('#scene-time')
+        buttons=view.locator('.take-buttons button')
+        assert buttons.count()==count and range_.get_attribute('aria-valuetext')
+        range_.focus()
+        p.keyboard.press('Home')
+        assert range_.input_value()=='0'
+        p.keyboard.press('PageUp')
+        for i in range(count):
+            buttons.nth(i).click()
+            assert buttons.nth(i).get_attribute('aria-pressed')=='true' and range_.input_value()=='10'
+        range_.focus()
+        p.keyboard.press('End')
+        check('scrub without reset '+key,range_.input_value()=='100' and fits(p) and view.locator('.take-caption').is_visible())
+        seq(p,'К разбору')
+        assert not range_.count()
+    for key,steps,correct in tests:
+        p.goto(url(srv)+'?practice='+key+'#'+key)
+        settled(p)
+        view=scene(p);view.wait_for()
+        seq(p,steps)
+        if key=='belt':
+            check('phone at green has its own effect','Загорелся зелёный' in view.inner_text() and 'Макс убрал телефон' not in view.inner_text())
+        if key=='blind':
+            check('acceleration is different from honking','нажал на газ' in view.inner_text() and 'подал сигнал' not in view.inner_text())
+        if key in ['walk','car','cafe','blind','bike']:
+            scrub(key,3 if key=='blind' else 2)
+        if key=='car':seq(p,'Посмотреть, как поступил отец|Вернуться к разговору')
+        if key=='cafe':
+            seq(p,'Дальше|Да, мы справа')
+            scrub('exit',2)
+        seq(p,'А если изменить условия?')
+        view.locator('#actions button').nth(1-correct).click()
+        seq(p,'Решить ещё раз')
+        view.locator('#actions button').nth(correct).click()
+        check('new conditions '+key,'Верно' in view.inner_text() and fits(p) and view.locator('.rule-card summary').is_visible())
+        seq(p,'К основной сцене')
+        assert view.locator('#head').evaluate('e=>e.matches(":focus")')
+        p.keyboard.press('Escape')
+        p.locator('dialog.yard').wait_for(state='detached')
+    check('practice and comparisons keep the save intact',not state(p)['course']['answers'] and not state(p)['sceneIds'] and not errors)
+    p.close()
+
+def animated_checks(b,srv):
+    p=init(b,390,'no-preference')
+    p.emulate_media(color_scheme='light')
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)[:95]))
+    p.add_init_script("""window.hornHz=[];window.pans=[];
+    const pan=AudioContext.prototype.createStereoPanner;
+    AudioContext.prototype.createStereoPanner=function(){const o=pan.call(this);window.pans.push(o);return o};
+    const start=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(...args){window.hornHz.push(this.frequency.value);return start.apply(this,args)};""")
+    p.goto(url(srv)+'#blind');settled(p)
+    seq(p,'Выбрать словами|За фургоном, у|Дальше|Только посигналить')
+    view=scene(p)
+    if view.locator('#sound').get_attribute('aria-pressed')!='true':view.locator('#sound').click()
+    p.wait_for_function('window.hornHz.length===2')
+    seq(p,'Пауза')
+    check('sound follows the horn choice',p.evaluate('window.hornHz')==[410,505] and p.evaluate('pans.length')>0)
+    seq(p,'Продолжить|К исходу|Разобрать по кадрам')
+    before=p.evaluate('[audioStarts.length,hornHz.length]')
+    seq(p,'Ускориться|Тормозить')
+    check('scrubbing is silent and keeps the selected answer',p.evaluate('[audioStarts.length,hornHz.length]')==before and not state(p)['course']['answers'])
+    seq(p,'К разбору')
+    check('review returns to the actual choice','подал сигнал' in view.inner_text() and fits(p))
+    p.keyboard.press('Escape')
+    p.locator('dialog[open]').wait_for(state='detached')
+    check('deep link restores focus to its entry',p.locator('[data-scene="blind"]:focus').count()==1 and not errors)
+    p.close()
+
 def run():
     srv=server(ROOT)
     with sync_playwright() as pw:
@@ -350,6 +447,8 @@ def run():
         additional(b,srv,s)
         comprehensive(b,srv)
         metro_checks(b,srv)
+        review_checks(b,srv)
+        animated_checks(b,srv)
         b.close()
     srv.shutdown()
     print(f'BROWSER_CHECKS={checks}',flush=True)

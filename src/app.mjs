@@ -1,14 +1,14 @@
-import {streetArt} from './street-art.mjs?v=71';
+import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=61";
 import {ruleCard} from "./rules.mjs?v=63";
 import {keys,scenes,quiz,restoreCourse,record,submit,due,score,pass} from "./chapter-course.mjs?v=65";
-import {renderScene} from "./chapter-scenes.mjs?v=72";
+import {renderScene} from "./chapter-scenes.mjs?v=80";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs?v=65";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
-import {createAppState} from "./app-state.mjs?v=64";
+import {createAppState} from "./app-state.mjs?v=80";
 const view=document.querySelector("#view"),nav=document.querySelector("#nav"),header=document.querySelector("#header"),storage=document.querySelector("#storage");
 const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
 const button=(text,fn,parent=view,kind="",disabled=false)=>{const b=node("button",text,parent,"vp-btn "+kind);b.type="button";b.disabled=disabled;b.onclick=fn;return b};
@@ -21,7 +21,7 @@ function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bot
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status+" · "+path);return r.json()};
 try{
- const [c,d]=await Promise.all([load("./content/chapter-01.json?v=65"),load("./content/simulations-01.json?v=65")]);
+ const [c,d]=await Promise.all([load("./content/chapter-01.json?v=80"),load("./content/simulations-01.json?v=65")]);
  const story=createContentEngine(c),learning=createLearningEngine(c),sim=createSimulationEngine(d,c),store=createAppState(c,d,story,learning);
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
  try{const a=localStorage.getItem(key),b=localStorage.getItem("vp_living_20");if(a!==null)raw=JSON.parse(a);if(b!==null)legacy=JSON.parse(b)}catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
@@ -73,7 +73,7 @@ try{
  }
  function launchScene(id,test=false,index=0){
   if(document.querySelector('dialog.yard[open]'))return;
-  const from=page,episode=epId;
+  const from=page,episode=epId,opener=document.activeElement;
   if(!test)recordPosition();
   clearTimeout(scrollTimer);
   const title=byScene.get(id)?.[2]||"До субботы";
@@ -84,7 +84,12 @@ try{
    dialog.querySelector('video')?.pause();
    dialog.remove();
    if(!parents[page])try{tg?.BackButton?.hide()}catch{}
-   if(test||!done||from!==page||episode!==epId)return;
+   if(from!==page||episode!==epId)return;
+   if(test||!done){
+    const focusBack=opener?.isConnected&&opener!==document.body?opener:view.querySelector('[data-scene="'+id+'"]');
+    focusBack?.focus({preventScroll:true});
+    return
+   }
    reread?.done.add(id);
    state={...state,sceneIds:[...new Set([...state.sceneIds,id])],yardSeen:state.yardSeen||id==="walk"};
 
@@ -92,7 +97,9 @@ try{
    const block=points.find(p=>p.id===id);
    const target=index+(block.before?0:1);
    state=store.position(state,epId,target);save();render();
-   const anchor=id==='metro'?view.querySelector('.metro-return'):view.querySelector('[data-paragraph="'+target+'"]');
+   const paragraph=view.querySelector('[data-paragraph="'+target+'"]');
+   const prior=paragraph?.previousElementSibling;
+   const anchor=prior?.matches('.metro-return,.scene-return')?prior:paragraph;
    if(anchor){anchor.tabIndex=-1;anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'})}
   },{once:true});
   if(id==="film"){
@@ -289,11 +296,12 @@ try{
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
- backLink("Практика");head("Дорожные сцены","До субботы · 7.2");
+ backLink("Практика");head("Дорожные сцены","До субботы · 8.0 RC1");
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
   const b=button("",()=>launchScene(id,true),list,"scene-jump");
+  b.dataset.scene=id;
   node("span",day,b,"vp-meta");node("strong",label,b);node("span","›",b).setAttribute("aria-hidden","true")
  }
  const video=node('details',undefined,view,'toc');
@@ -313,12 +321,22 @@ try{
    if(pivot.id==='metro'){
     node('p','На другой стороне улицы светилась красная буква «М». Макс убрал телефон в карман. Перед переходом мягко качнулся и замер белый фургон.',a)
    }
-   const link={yard:'Минутой раньше Макс видел из окна, как Антон выбрался из машины. Мимо по улице ехал курьер.',photo:'Макс свёл пальцы. В кадр вернулась вся улица.',cafe:'За стеклом машина притормозила у поворота во двор. По велодорожке ехал человек в зелёной куртке.',blind:'Из-за белого фургона выкатился мяч. Отец прижался лбом к стеклу.',owner:p}[pivot.id];
+   const link={yard:'Минутой раньше Макс видел из окна, как Антон захлопнул дверцу. У подъезда курьер слез с велосипеда.',photo:'Макс свёл пальцы. В кадр вернулась вся улица.',cafe:'За стеклом машина притормозила у поворота во двор. По велодорожке ехал человек в зелёной куртке.',blind:'По мокрому асфальту покатился оранжевый мяч. Отец подался к стеклу. Лиза встала рядом.'}[pivot.id];
    if(link)node('p',link,a)
    if(pivot.id==='owner')node('p',p,a);
    if(storyGate(a,pivot.id,i,ep))return;
-   if(pivot.id==='cafe')node('p','Макс кивнул на ключи.',a);
-   if(pivot.id==='blind')node('p','Синяя машина остановилась. Мальчишка подхватил мяч и скрылся за фургоном.',a);
+   if(pivot.id==='cafe'){
+    const turn=state.course.answers.cafe0?.last===false
+     ? 'Курьер упёрся ногой в асфальт и проводил машину взглядом.'
+     : 'Зелёная куртка мелькнула за последним окном. Синяя машина свернула во двор.';
+    node('p',turn+' Антон постучал ключами по столу. Макс кивнул на них.',a,'scene-return')
+   }
+   if(pivot.id==='blind'){
+    const stop=state.course.answers.blind1?.last===false
+     ? 'Лиза вцепилась в подоконник. Мальчишка замер, пропуская синюю машину. Мяч укатился под припаркованный фургон.'
+     : 'Синяя машина остановилась. Мальчишка подхватил мяч и скрылся за фургоном.';
+    node('p',stop+' Отец выдохнул. На стекле осталось круглое пятно.',a,'scene-return')
+   }
 
    if(pivot.id==='metro'){
     const crossing=state.metro.driver?.last===false
@@ -326,7 +344,7 @@ try{
      : 'Из-за белого фургона показался синий капот и замер у самой зебры. Макс дождался, пока обе машины остановятся, убедился, что путь свободен, и перешёл улицу.';
     node('p',crossing+' На ступеньках метро он достал телефон.',a,'metro-return')
    }
-   if(pivot.id==="car")node("p","Отец пропустил обе машины.",a);
+   if(pivot.id==="car")node("p","Макс проводил взглядом вторую машину.",a,"scene-return");
    if(pivot.id==="walk"){
     const rest=node("p","Мужчина с бумажным пакетом прошёл мимо. Макс посмотрел налево.",a,"yard-continuation");rest.dataset.paragraph=i;rest.tabIndex=-1;
     const frame=node('figure',undefined,a);const image=node('img',undefined,frame,'vp-media');
@@ -425,11 +443,11 @@ try{
  button("К повторению по темам",()=>go("review"),topics);
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 7.2",view,"vp-meta");
+ backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Тестовая сборка 8.0 RC1",view,"vp-meta");
  }
  }
  if(location.hash==="#chapter"){page="story";render()}
- else if(location.hash==="#metro"){page="scenes";render();launchScene("metro",true)}
+ else if(byScene.has(location.hash.slice(1))){page="scenes";render();launchScene(location.hash.slice(1),true)}
  else if(location.hash==="#scenes"||location.hash==="#film"){page="scenes";render();if(location.hash==="#film")launchScene("film",true)}
  else render();
  save();

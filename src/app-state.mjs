@@ -5,12 +5,15 @@ export function createAppState(content,simulations,storyEngine,learningEngine){
  // Revision 6.4 revises dialogue and inserts seven paragraphs into the final conversation.
  // Only migrate a known original manuscript. An unknown text must not bypass a scene.
  const revision63=[1070139052,187879426,304507562,1148747704,1399881840,843685183];
+ // Same paragraphs as 7.2, with line edits only.
+ const revision72=[39362872, 3034255876, 4124286003, 3597258762, 276391261, 1282979974];
  function paragraphFor(ep,p){
   if(typeof p?.body!=="string"||!Number.isInteger(p.paragraph)||p.paragraph<0||p.paragraph>=p.body.split("\n\n").length)return null;
   if(p.body===ep.body)return p.paragraph;
   const i=content.episodes.indexOf(ep);
   let hash=2166136261;
   for(const char of p.body)hash=Math.imul(hash^char.codePointAt(0),16777619)>>>0;
+  if(revision72[i]===hash)return p.paragraph;
   if(revision63[i]!==hash)return null;
   return p.paragraph+(i===5&&p.paragraph>35?7:0)
  }
