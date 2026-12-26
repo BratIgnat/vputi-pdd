@@ -87,3 +87,27 @@ body:has(dialog.yard[open]) { overflow:hidden }
  .story-cover img{max-height:30dvh}
  .next-step{gap:10px}
 }
+
+/* The return cue changes paint only, never the reader's saved paragraph or line breaks. */
+.app-reader .reading-return {
+  background:var(--vp-success-bg);
+  box-shadow:-4px 0 var(--vp-primary);
+  border-radius:3px;
+  animation:reading-return 2.4s ease-out both;
+}
+@keyframes reading-return {
+  0%,55% {background:var(--vp-success-bg);box-shadow:-4px 0 var(--vp-primary)}
+  100% {background:transparent;box-shadow:-4px 0 transparent}
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-reader .reading-return {animation:none}
+}
+.review-list {list-style:none;padding:0;margin:0;font:500 16px/1.45 var(--vp-ui)}
+.review-list li {display:flex;align-items:baseline;justify-content:space-between;gap:3px 14px;flex-wrap:wrap;padding:9px 0}
+.review-list li+li {border-top:1px solid var(--vp-line)}
+.review-list [data-state=ready] span {color:var(--vp-primary);font-weight:700}
+.review-list [data-state=done] span:last-child {color:var(--vp-success)}
+.answer-status {display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:5px 10px;border-radius:6px;color:var(--vp-success);background:var(--vp-success-bg);font:700 16px/1.35 var(--vp-ui)}
+.answer-status[data-result=wrong] {color:var(--vp-error);background:var(--vp-error-bg)}
+.answer-status svg {display:block;flex:none;width:1.2em;height:1.2em}
+.vp-feedback .answer-status {padding:0}

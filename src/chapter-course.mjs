@@ -85,9 +85,18 @@ export function record(s,id,index,ok){
 }
 export const score=a=>a.filter(n=>n===1).length
 export const pass=a=>a.length===6&&score(a)>=5&&a.slice(3).every(n=>n===1)
-export function due(s){
- const days=[1,3,7][Math.floor(s.later.length/2)]
+const reviewDays=[1,3,7]
+export function due(s,pair=Math.floor(s.later.length/2)){
+ const days=reviewDays[pair]
  return days&&s.start?s.start+86400000*days:null
+}
+export function reviewSchedule(s,now){
+ if(!s.start)return []
+ return reviewDays.map((days,i)=>{
+  const at=due(s,i),done=Math.min(2,Math.max(0,s.later.length-2*i))
+  const status=done===2?'done':at>now?'scheduled':i===Math.floor(s.later.length/2)?'ready':'queued'
+  return {days,at,done,status}
+ })
 }
 export function submit(s,choice,later,now){
  const list=later?s.later:s.exam

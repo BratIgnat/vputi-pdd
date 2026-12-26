@@ -103,11 +103,13 @@ export function createLearningEngine(c){
       const demonstrated=u.independentCorrect.size>=2;
       const stage=demonstrated&&u.transferCorrect&&u.step>=2?"retained":demonstrated&&u.transferCorrect?"applied":demonstrated?"understood":u.read||u.attempts?"introduced":"unseen";
       const overdue=u.dueAt!==null&&u.dueAt<=now;
-      const candidates=c.questions.filter(q=>map.get(q.id).unitId===u.id).filter(q=>{
-        const last=u.seen.get(q.id);return last?now-last.at>=DAY:!Object.hasOwn(s.legacyAnswers,q.id);
-      }).sort((a,b)=>Number(u.seen.has(a.id))-Number(u.seen.has(b.id))||(u.seen.get(a.id)?.at||0)-(u.seen.get(b.id)?.at||0));
-      const reviewQuestion=overdue&&now-u.lastExposure>=10*MIN&&now-u.lastAttempt>=10*MIN?candidates[0]?.id||null:null;
-      return {id:u.id,title:u.title,stage,read:u.read,attempts:u.attempts,wrong:u.wrong,distinctFirstCorrect:u.independentCorrect.size,transferCandidate:u.transferCorrect,reviewStep:u.step,dueAt:u.dueAt,overdue,reviewQuestion,needsTransfer:!c.questions.some(q=>map.get(q.id).unitId===u.id&&map.get(q.id).kind==="transfer-candidate")};
+      const candidates=c.questions.filter(q=>map.get(q.id).unitId===u.id&&(u.seen.has(q.id)||!Object.hasOwn(s.legacyAnswers,q.id)))
+        .sort((a,b)=>Number(u.seen.has(a.id))-Number(u.seen.has(b.id))||(u.seen.get(a.id)?.at||0)-(u.seen.get(b.id)?.at||0));
+      // The first unseen item, otherwise the least recently attempted one, becomes eligible first.
+      const candidate=candidates[0],last=u.seen.get(candidate?.id)
+      const availableAt=u.dueAt===null||!candidate?null:Math.max(u.dueAt,u.lastExposure+10*MIN,u.lastAttempt+10*MIN,last?last.at+DAY:0)
+      const reviewQuestion=availableAt!==null&&now>=availableAt?candidate.id:null
+      return {id:u.id,title:u.title,stage,read:u.read,attempts:u.attempts,wrong:u.wrong,distinctFirstCorrect:u.independentCorrect.size,transferCandidate:u.transferCorrect,reviewStep:u.step,dueAt:u.dueAt,availableAt,overdue,reviewQuestion,needsTransfer:!c.questions.some(q=>map.get(q.id).unitId===u.id&&map.get(q.id).kind==="transfer-candidate")};
     });
     return {units:result,outcomes,reviewQueue:result.filter(u=>u.overdue&&u.reviewQuestion).sort((a,b)=>a.dueAt-b.dueAt).map(u=>({unitId:u.id,questionId:u.reviewQuestion,dueAt:u.dueAt})),attempts:outcomes.length};
   }
