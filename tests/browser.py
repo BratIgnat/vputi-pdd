@@ -145,20 +145,39 @@ def additional(b,srv,finished):
     seq(p,'К вопросу|Снижу скорость|К дорожным сценам')
     check('animated practice isolated',not state(p)['course']['answers'])
     p.close()
-    # Confirm the interrupted reader resumes on the same paragraph.
-    p=init(b,430)
-    p.goto(url(srv));settled(p)
-    seq(p,'Начать главу|Посмотреть во двор|Пешеход|Дальше|К пешеходам|Продолжить чтение')
-    p.locator('[data-paragraph="12"]').first.evaluate('e=>e.scrollIntoView()')
-    p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
-    prior=state(p)
-    p.reload();settled(p)
-    check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
-    seq(p,'Продолжить чтение')
-    k=prior['lastEpisode']
-    check('paragraph restored after reload',prior['positions'][k]['paragraph']>0 and state(p)['positions'][k]==prior['positions'][k])
-    check('paragraph visible at the top',abs(p.locator('[data-paragraph="12"]').first.bounding_box()['y'])<30)
-    p.close()
+    # Reopen the exact bookmark below the sticky reading toolbar, including at the largest text size.
+    for width,height,large in [(430,812,False),(320,568,True),(390,844,True)]:
+        p=init(b,width)
+        p.set_viewport_size(dict(width=width,height=height))
+        p.goto(url(srv));settled(p)
+        if large:
+            p.get_by_role('button',name='Настройки',exact=True).click()
+            p.locator('select').nth(1).select_option('xlarge')
+            p.reload();settled(p)
+        seq(p,'Начать главу|Посмотреть во двор|Пешеход|Дальше|К пешеходам|Продолжить чтение')
+        paragraph=p.locator('[data-paragraph="12"]')
+        paragraph.evaluate('e=>e.scrollIntoView()')
+        p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
+        prior=state(p)
+        p.reload();settled(p)
+        check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
+        seq(p,'Продолжить чтение')
+        k=prior['lastEpisode']
+        restored=state(p)
+        check(f'paragraph 12 restored after reload at {width}',restored['lastEpisode']==k
+              and restored['positions'][k]==prior['positions'][k] and restored['positions'][k]['paragraph']==12
+              and paragraph.evaluate('e=>document.activeElement===e'))
+        if large:
+            check(f'large text restored at {width}',paragraph.evaluate("e=>getComputedStyle(e).fontSize")=='26px')
+        header=p.locator('#header')
+        bar=header.bounding_box()
+        box=paragraph.bounding_box()
+        gap=box['y']-(bar['y']+bar['height'])
+        check(f'paragraph visible at the top at {width} (gap {gap:.1f}px)',
+              header.is_visible() and paragraph.is_visible() and fits(p)
+              and 0<=gap<30 and box['y']+box['height']<=height
+              and paragraph.evaluate('e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+2,r.top+2))}'))
+        p.close()
 
 def comprehensive(b,srv):
     # Run every lesson and laboratory through the UI, including repeated cases
