@@ -52,11 +52,12 @@ export function cafeFrame(i,t,answer){
   const y=220+r*(1-Math.cos(angle))+Math.max(0,distance-arc)
   return {drive,x,y,angle,turn:bend,travel,riderX:260+travel,stopped:unsafe&&b===1,waiting:u<=start}
 }
-export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
+export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
   const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
   const painted=facade?.complete&&facade.naturalWidth>0
   const scene = (cockpit ? 'exit' : cafe ? 'window' : 'ball')+(painted?'-wet':'')
   const answered = answer!==null, unsafe = answer===false
+  const ready=img=>img?.complete&&img.naturalWidth>0
   let c=ctx, seed=1117
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function at(x,y,s,fn,v=s) { c.save();c.translate(x,y);c.scale(s,v);fn();c.restore() }
@@ -150,6 +151,17 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
     at(x,y,s,()=>{
       oval(0,0,131,12,'#10181992')
       oval(0,10,106,5,red?'#d377342e':'#4379a230')
+      // Use one complete view at a time; the trajectory still supplies yaw.
+      const body=red?art.amber:turn<.26?art.sedan:turn<.74?art.quarter:art.nose
+      if(ready(body)){
+        const w=154+88*Math.cos(turn*Math.PI/2),h=91+13*Math.sin(turn*Math.PI/2)
+        const left=(1-turn)*3-w/2
+        c.drawImage(body,left,1-h,w,h)
+        if(stopped)glow(left+9,-44,23,'#f9400cdc')
+        glow(left+w-14,-41,18,'#ffdea66e')
+        if(turn>.73)glow(left+23,-41,18,'#ffdea66e')
+        return
+      }
       if(turn<.98)at(-turn*19,0,1-turn*.78,()=>{
         shape('M-116 -15L-117 -43Q-118 -56 -86 -59L-54 -84Q-46 -91 9 -89Q28 -89 70 -60L109 -51Q123 -48 123 -19L116 -11L-108 -10Z',grad(-90,-10,roof,belt,belt,bottom,'#0e2432'))
         shape('M-78 -57L-50 -80Q-40 -86 9 -84Q30 -80 62 -57Z',grad(-85,-57,'#8fa5a4','#263c49',ink))
@@ -284,6 +296,10 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
   function van(){
     at(parkedVan.rear+170,parkedVan.near+2,1,()=>{
       oval(0,0,188,11,'#17202186')
+      if(ready(art.van)){
+        c.drawImage(art.van,-172,-161,360,164)
+        return
+      }
       shape('M-170 -16L-165 -143Q-163 -156 -150 -158L74 -158Q88 -157 109 -127L135 -83L173 -67Q184 -63 186 -50L186 -17Z',grad(-161,-9,'#fff6dc','#ebe8d8','#ceccc4','#a6a8a4'))
       shape('M66 -138L96 -135L128 -84L67 -84Z',grad(-139,-85,'#a2b3b0','#36474d','#182830'))
       shape('M74 -137L95 -134L115 -99L76 -122Z','#fffbec40')
@@ -339,7 +355,7 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
     const project=(x,y)=>[480+(y-m.eyeY)*scale(x),horizon+height*scale(x)]
     // Reuse the street and windscreen. The van's near face ends on the
     // very same sight ray as the shaded area in the overhead view.
-    if(!streets.has(scene+'-drive')){
+    if(!ready(art.drive)&&!streets.has(scene+'-drive')){
       const street=streets.get(scene),layer=document.createElement('canvas'),save=c
       layer.width=1440;layer.height=810;c=layer.getContext('2d');c.scale(1.5,1.5)
       box(0,0,960,horizon,grad(0,horizon,'#738998','#f1c99b'))
@@ -362,18 +378,19 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
       glow(478,162,165,'#ffdea157')
       c=save;streets.set(scene+'-drive',layer)
     }
-    c.drawImage(streets.get(scene+'-drive'),0,0,960,540)
+    c.drawImage(ready(art.drive)?art.drive:streets.get(scene+'-drive'),0,0,960,540)
     const curb=project(m.eyeX+104,v.far)
     line('#f1d5aa',3,480,horizon,...curb)
     for(let x=360;x<1800;x+=172)if(x>m.eyeX+60){
       line('#f9efccae',4,...project(x,488),...project(x+83,488))
     }
-    if(!streets.has('blind-van')){
+    const vanLayer=ready(art.van)?'blind-van-art':'blind-van'
+    if(!streets.has(vanLayer)){
       const face=document.createElement('canvas'),save=c
       face.width=360;face.height=165;c=face.getContext('2d')
-      c.translate(-v.rear,-148);van();c=save;streets.set('blind-van',face)
+      c.translate(-v.rear,-148);van();c=save;streets.set(vanLayer,face)
     }
-    const face=streets.get('blind-van')
+    const face=streets.get(vanLayer)
     for(let x=v.rear;x<v.front;x+=2){
       const [left,y]=project(x,v.near),[right]=project(x+2,v.near)
       if(right<=0)continue
@@ -393,6 +410,15 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
     g.addColorStop(0,'#1b140c00');g.addColorStop(.8,'#22160729');g.addColorStop(1,'#130f0a94')
     box(0,0,960,540,g)
     if(cockpit||driver){
+      if(ready(art.drive)){
+        // The dashboard and pillars occlude both streets, never the active lane.
+        c.save()
+        c.clip(new Path2D('M0 0H43L161 394Q473 366 798 394L925 0H960V540H0Z'))
+        c.drawImage(art.drive,0,0,960,540)
+        c.restore()
+        if(unsafe)glow(348,401,106,'#ff7b2329')
+        return
+      }
       shape('M0 0L45 0L158 388L0 430Z',grad(0,393,'#181e22','#35434a','#16222a'))
       shape('M960 0L925 0L811 391L960 410Z','#1d282c')
       shape('M0 403Q432 354 960 402L960 494L0 494Z',grad(370,446,'#70858d','#2b5471','#132d46'))

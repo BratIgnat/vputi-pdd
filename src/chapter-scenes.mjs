@@ -1,6 +1,6 @@
 import {variants,takes,takeAt} from './scene-notes.mjs?v=80';
 import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=blind1';
-import {streetArt,blindSpot,blindFrame,parkedVan,cafeFrame} from './street-art.mjs?v=cafe1';
+import {streetArt,blindSpot,blindFrame,parkedVan,cafeFrame} from './street-art.mjs?v=traffic1';
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {loadAudioBytes} from "./audio-files.mjs?v=walk1";
 import {createWalkStage,walkArt,drawWagon,guide} from './walk-stage.mjs';
@@ -81,6 +81,8 @@ const paperEl=root.querySelector('.paper');
 
 paperEl.classList.add('scene');
 const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
+const streetLayers={blind:['van','drive','sedan'],cafe:['sedan','quarter','nose','amber','drive']};
+for(const name of new Set(Object.values(streetLayers).flat()))photos[name]='./assets/scenes/traffic/'+name+'.webp';
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -1627,22 +1629,27 @@ function reviewLink(key,selected,back){
   go('К разбору',back)
  })
 }
-function plate(name,render){
- const im=paintings[name],token=++paintSerial,target=c;
+function plate(name,render,layers=[]){
+ const base=paintings[name],token=++paintSerial,target=c;
  // Fast local fallback. Late loads may repaint only the current frame.
- render(im?.naturalWidth?im:null);
- if(im&&!im.complete&&!im.waiting){
-  im.waiting=true;
-  im.addEventListener('load',()=>im.redraw?.(),{once:true,signal:controller.signal})
+ const paint=()=>render(base?.naturalWidth?base:null);
+ paint();
+ for(const key of [name,...layers]){
+  const im=paintings[key];
+  if(!im||im.complete)continue;
+  if(!im.waiting){
+   im.waiting=true;
+   im.addEventListener('load',()=>im.redraw?.(),{once:true,signal:controller.signal})
+  }
+  im.redraw=()=>{if(token===paintSerial&&target===c&&dialog.open)paint()}
  }
- if(im&&!im.complete)im.redraw=()=>{if(token===paintSerial&&target===c&&dialog.open)render(im)}
 }
 function courseFrame(id,i,t,answer,action){
  const reveal=answer!==null;
  const u=reveal?ease(t):0;
  if(id==='yard')return courtyardFrame(i,t,reveal);
  if(id==='photo')return photoFrame(t,reveal);
- if(id==='cafe'||id==='blind')return plate('street',bg=>streetArt(c,id,i,t,answer,action,bg,id==='blind'&&i===1));
+ if(streetLayers[id])return plate('street',bg=>streetArt(c,id,i,t,answer,action,bg,id==='blind'&&i===1,paintings),streetLayers[id]);
  if(id==='owner'&&!reveal&&paintings.passenger?.naturalWidth)return still('passenger');
  if(id==='owner'&&!reveal&&paintings.passenger&&!paintings.passenger.complete){
   const key=stamp;
@@ -1825,8 +1832,7 @@ function carWhy(wait){
 function start(){
  mistakes={};scene=1;
  if(options.id==='owner')warm('passenger');
- if(options.id==='cafe'||options.id==='blind')warm('street');
- if(options.id==='blind'||options.id==='cafe')warm('court');
+ if(streetLayers[options.id])warm('street','court',...streetLayers[options.id]);
  if(options.id==='yard')warm('courtyard');
  if(options.id==='photo'||options.id==='belt')warm('listing');
  if(mini[options.id]&&options.id!=="walk")return miniStep(options.id);
