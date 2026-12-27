@@ -363,7 +363,9 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
         const near=-.54*swing,far=.69*swing
         const ground=Math.max(356-34*Math.sin(near)+209*Math.cos(near),
                               360+94*Math.sin(far)+183*Math.cos(far))
-        c.scale(108/562,108/562);c.translate(-135,-ground)
+        // The source looks left. The runner rounds the van toward screen
+        // right, then crosses left to right in the driver's projection.
+        c.scale(-108/562,108/562);c.translate(-135,-ground)
         const layer=(mask,x,y,angle)=>{
           c.save();c.translate(x,y);c.rotate(angle);c.translate(-x,-y)
           c.clip(new Path2D(mask));c.drawImage(art.child,0,0,270,568);c.restore()
