@@ -116,3 +116,77 @@
   .vp .edition-resume{padding-block:11px}
 }
 #view > .app-section + .toc{border-top:0}
+
+/* Practice and skill map use the book's type, paper and margin. */
+#view:is([data-page=practice],[data-page=progress]){gap:0}
+#view:is([data-page=practice],[data-page=progress]) > h1{margin-top:8px;margin-bottom:16px}
+#view[data-page=practice] .edition-banner{margin:0;height:clamp(128px,18dvh,190px)}
+.practice-lead{padding:16px 0 20px;border-bottom:1px solid var(--vp-line)}
+.practice-lead p,.skill-help p,.mistake p{
+ font:400 16px/1.45 var(--vp-ui);color:var(--vp-muted);margin:7px 0 0
+}
+.practice-lead .vp-btn{margin-top:15px;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:13px 17px;text-align:left;min-height:52px}
+.practice-lead button::after{content:"→";font:22px/1 Georgia,serif}
+.practice-link,.skill-link,.practice-group .topic-link{
+ display:block;width:100%;border:0;border-radius:0;text-align:left;padding:0;
+ background:none;color:var(--vp-ink);font-weight:400;cursor:pointer
+}
+.practice-link,.practice-group,.practice-crossing{border-bottom:1px solid var(--vp-line)}
+#view>.practice-group>summary{list-style:none;padding:0}
+.practice-group>summary::-webkit-details-marker{display:none}
+.practice-row,.skill-link,.practice-group .topic-link{
+ display:flex;align-items:center;gap:14px;min-width:0;padding:10px 0
+}
+.practice-row>span:nth-child(2),.skill-link>span:nth-child(2){min-width:0;flex:1}
+.practice-row strong,.skill-link strong{
+ display:block;font:500 18px/1.28 var(--vp-editorial);letter-spacing:-.02em;overflow-wrap:anywhere
+}
+.practice-row small,.skill-link small{display:block;color:var(--vp-muted);font:400 14px/1.38 var(--vp-ui);margin-top:4px}
+.practice-mark{color:var(--vp-accent);display:grid;place-items:center;width:25px}
+.practice-row::after,.skill-link::after{content:"›";font:23px/1 Georgia,serif;color:var(--vp-muted)}
+.practice-group[open]>summary .practice-row::after{transform:rotate(90deg)}
+.practice-group .topic-link{border-top:1px solid var(--vp-line);justify-content:space-between}
+.practice-group .topic-link small{flex:none}
+.practice-group[open]>.vp-meta,.mistake{margin:0 0 14px;padding-left:12px;border-left:2px solid var(--vp-line)}
+.mistake{scroll-margin:20px}
+.mistake summary{font-weight:500;cursor:pointer}
+.mistake .vp-btn{margin:12px 0}
+.practice-crossing .practice-link{border:0}
+.practice-crossing>.vp-btn--quiet{padding:0 0 6px 39px;text-align:left;color:var(--vp-accent)}
+#view[data-page=practice]>.app-draft{padding-top:16px}
+.skill-map{position:relative}
+.skill-heading{display:flex;align-items:center;min-height:44px;padding-right:98px}
+.skill-heading h2{font-size:21px}
+.skill-help summary{
+ position:absolute;right:0;top:0;min-height:44px;display:flex;align-items:center;color:var(--vp-accent);
+ cursor:pointer;font-size:14px;list-style:none
+}
+.skill-help p{margin:0 0 12px}
+.skill-list{list-style:none;margin:6px 0 0;padding:0}
+.skill-list li{position:relative}
+.skill-list li:not(:last-child)::before{
+ content:"";width:1px;left:15px;background:var(--vp-line);position:absolute;top:50%;height:100%;
+ pointer-events:none
+}
+.skill-link{padding:8px 0 8px 4px;gap:15px}
+.skill-node{
+ position:relative;display:grid;place-items:center;width:23px;height:23px;flex:none;
+ border:1px solid var(--vp-muted);border-radius:50%;background:var(--vp-bg);box-shadow:0 0 0 5px var(--vp-bg);
+ font:600 16px/1 var(--vp-ui);color:var(--vp-muted)
+}
+[data-status=confirmed] .skill-node{background:var(--vp-primary);border-color:var(--vp-primary);color:var(--vp-on-primary)}
+[data-status=repair] .skill-node{background:var(--vp-accent);border-color:var(--vp-accent);color:var(--vp-bg)}
+[data-status=repair] small{color:var(--vp-accent)}
+[data-status=confirmed] small{color:var(--vp-primary)}
+[data-status=studied] .skill-node{font-size:20px}
+.skill-map>.vp-kicker{display:block;margin:20px 0 6px}
+.skill-map .strengths{font:500 17px/1.4 var(--vp-editorial);color:var(--vp-primary)}
+.skill-map .practice-lead{padding-top:0}
+.skill-map .practice-lead .vp-btn{margin-top:10px}
+.skill-map .strengths:last-child{padding-bottom:18px;border-bottom:1px solid var(--vp-line)}
+@media(max-width:350px){
+ .skill-link strong,.practice-row strong{font-size:17px}
+ .skill-link,.practice-row{gap:11px}
+ .skill-heading h2{font-size:19px}
+}
