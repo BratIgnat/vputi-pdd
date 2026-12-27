@@ -69,6 +69,22 @@ styles.textContent=`
  #copy .take-caption{font:400 17px/1.45 system-ui;min-height:3em}
  .larger #copy .take-caption{font-size:20px}
  .take-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .open-listing{position:absolute;inset:0;padding:0;cursor:zoom-in}
+ .open-listing:focus-visible{outline:3px solid white;outline-offset:-4px;box-shadow:inset 0 0 0 6px #18372e}
+ .open-listing span{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;
+   padding:7px 12px;border:1px solid #fff7;border-radius:20px;color:white;background:#101a18e6;font:600 14px/1.35 system-ui}
+ .open-listing span:before{content:'';width:10px;height:10px;border:2px solid currentColor;border-radius:50%}
+ .open-listing span:after{content:'';position:absolute;left:23px;top:21px;width:6px;height:2px;background:currentColor;transform:rotate(45deg)}
+ .listing{width:min(440px,92vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;
+   padding:0;border-radius:14px;color:var(--ink);background:var(--bg);font:16px/1.4 system-ui}
+ .listing::backdrop{background:#080f0ed4}
+ .listing header{margin:0;padding:6px 16px;gap:8px}
+ .listing header button{font-weight:600;color:var(--p);font-size:1em}
+ .listing img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:var(--panel)}
+ .listing .no-photo{margin:0;padding:24px 18px;background:var(--panel)}
+ .listing h2{margin:18px 18px 6px;font-size:1.55em}
+ .listing .price{margin:0 18px 22px;font-size:1.9em;font-weight:700;line-height:1.2}
+ .larger .listing{font-size:19px}
  #foot{flex-wrap:wrap}
  #foot .btn{font-size:14px}
 `;
@@ -1647,6 +1663,44 @@ function plate(name,render,layers=[]){
   im.redraw=()=>{if(token===paintSerial&&target===c&&dialog.open)paint()}
  }
 }
+const focusPrice='660 000 ₽';
+function listingButton(){
+ const open=document.createElement('button');
+ open.type='button';
+ open.className='open-listing';
+ open.setAttribute('aria-haspopup','dialog');
+ open.setAttribute('aria-label','Увеличить объявление Ford Focus II');
+ open.innerHTML='<span>Увеличить</span>';
+ $('media').append(open);
+ open.onclick=()=>{
+  const card=document.createElement('dialog');
+  card.className='listing';
+  card.setAttribute('aria-labelledby','listing-model');
+  card.setAttribute('aria-describedby','listing-price');
+  card.innerHTML=`
+   <header>Объявление<button type="button" autofocus>Закрыть</button></header>
+   <img alt="Серебристый универсал Ford Focus II у тротуара">
+   <h2 id="listing-model">Ford Focus II</h2>
+   <p class="price" id="listing-price">${focusPrice}</p>`;
+  const image=card.querySelector('img');
+  image.onerror=()=>{
+   const fallback=document.createElement('p');
+   fallback.className='no-photo';
+   fallback.setAttribute('role','status');
+   fallback.textContent='Фото недоступно. Серебристый универсал Ford Focus II.';
+   image.replaceWith(fallback)
+  };
+  image.src=photos.listing;
+  card.querySelector('button').onclick=()=>card.close();
+  card.onclick=e=>{if(e.target===card)card.close()};
+  card.onclose=()=>{
+   card.remove();
+   if(dialog.open&&open.isConnected)open.focus({preventScroll:true})
+  };
+  paperEl.append(card);
+  card.showModal()
+ }
+}
 function courseFrame(id,i,t,answer,action){
  const reveal=answer!==null;
  const u=reveal?ease(t):0;
@@ -1673,9 +1727,16 @@ function courseFrame(id,i,t,answer,action){
    at(552-132*lift+20*lower,269-56*lift+369*lower,.425-.045*lower,()=>{
     c.rotate(.10-.29*lift-.57*lower);
     c.drawImage(phone,-262,-335);
-    text2('Focus II',0,-111,36,'#253231','Arial',700);
+    // High-contrast lettering within the existing bezel, in handset pixels.
+    c.fillStyle='#fffcf2';
+    c.fillRect(-82,-165,166,90);
+    c.fillRect(-82,21,166,83);
+    c.fillStyle='#0a1612';
+    c.textAlign='center';
+    c.font='700 44px Arial, sans-serif';
+    c.fillText('Focus II',1,-105,156);
     if(listing?.naturalWidth)c.drawImage(listing,-83,-75,168,96);
-    text2('660 000 ₽',0,69,34,'#273b37','Arial',700)
+    c.fillText(focusPrice,1,77,159)
    })
    c.restore()
   },['phone','listing'])
@@ -1770,6 +1831,7 @@ function miniStep(id,i=0){
   })
  }
  view(label,title,()=>draw(0),copy,true,description,true);
+ if(id==='belt'&&i===1)listingButton();
  const seenStamp=stamp;
  function choose(n,point){
   if(seenStamp!==stamp)return;
@@ -1797,6 +1859,7 @@ function miniStep(id,i=0){
   const result=()=>{
    view(label,right?'Верно':'Что важно заметить',()=>show(1),outcome+'|'+fact(why)+ruleCard(rule,id),true,outcome);
    verdict(right)
+   if(key==='belt1'&&!right)listingButton();
    if(id==='photo')photoMarkers(n,correct,true)
    if(mini[id][i+1])go('Дальше',()=>miniStep(id,i+1));
    else if(id==='walk')go('Решить за водителя',askMon);

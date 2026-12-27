@@ -57,7 +57,10 @@ try{
  function renderAtTop(){render();window.scrollTo(0,0);view.focus({preventScroll:true})}
  function back(){
   const scene=document.querySelector("dialog.yard[open]");
-  if(scene){scene.close();return}
+  if(scene){
+   const detail=scene.firstElementChild?.shadowRoot?.querySelector('dialog[open]');
+   (detail||scene).close();return
+  }
   if(page==="settings"&&settingsFromReader){openEpisode(epId);return}
   if(page==="settings"){page=settingsOrigin;renderAtTop();return}
   if(page==="lesson")return go(lessonOrigin);
