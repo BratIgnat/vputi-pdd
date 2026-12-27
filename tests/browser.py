@@ -62,7 +62,18 @@ def additional(b,srv,finished):
           and key.bounding_box()['y']>=rect['y']+rect['height']-1)
     seq(p,'Продолжить чтение')
     check('wrong answers unlock the story',state(p)['sceneIds']==['yard','photo'])
-    seq(p,'Дальше · Зимняя|Сесть рядом с отцом|Нет, сзади|Дальше|Поднести экран')
+    seq(p,'Дальше · Зимняя|Сесть рядом с отцом|Нет, сзади|Дальше')
+    prior=state(p)['course']['answers']
+    zoom=p.get_by_role('button',name='Увеличить объявление Ford Focus II')
+    zoom.click()
+    listing=p.get_by_role('dialog',name='Ford Focus II',exact=True)
+    check('phone opens readable listing',listing.is_visible() and '660 000 ₽' in listing.inner_text()
+          and listing.locator('img').evaluate('async im=>{await im.decode();return im.naturalWidth>0}'))
+    listing.get_by_role('button',name='Закрыть').click()
+    listing.wait_for(state='hidden')
+    check('closing listing preserves question and attempt',
+          zoom.evaluate('b=>b.matches(":focus")') and state(p)['course']['answers']==prior)
+    seq(p,'Поднести экран')
     check('phone consequence, rule and readable controls',fits(p) and 'Экран перетягивает' in scene(p).inner_text())
     seq(p,'Продолжить чтение|Посмотреть глазами|Выбрать словами|За багажником|Решить за водителя|Медленно подам')
     check('pedestrian had to stop','Он остановился' in scene(p).inner_text())
@@ -96,7 +107,7 @@ def additional(b,srv,finished):
     check('all episodes and scenes finished despite mistakes',len(bad['story']['readIds'])==6 and len(bad['sceneIds'])==10)
     p.reload();settled(p)
     check('mistakes and story progress survive reload',single(p) and state(p)['course']==bad['course'] and state(p)['story']==bad['story'])
-    seq(p,'Прогресс|Решения по сценам')
+    seq(p,'Мой путь|Решения по сценам')
     check('first attempts and current status are distinct','0 из 18 ответов' in p.inner_text('#view') and 'Повторить' in p.inner_text('#view') and fits(p))
     seq(p,'Практика|Дорожные сцены|Рыжая машина|Подождать, пока обе')
     check('safe car decision first','Отец пропустил обе машины' in scene(p).inner_text() and 'затормозил' not in scene(p).inner_text())
@@ -134,20 +145,39 @@ def additional(b,srv,finished):
     seq(p,'К вопросу|Снижу скорость|К дорожным сценам')
     check('animated practice isolated',not state(p)['course']['answers'])
     p.close()
-    # Confirm the interrupted reader resumes on the same paragraph.
-    p=init(b,430)
-    p.goto(url(srv));settled(p)
-    seq(p,'Начать главу|Посмотреть во двор|Пешеход|Дальше|К пешеходам|Продолжить чтение')
-    p.locator('[data-paragraph="12"]').first.evaluate('e=>e.scrollIntoView()')
-    p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
-    prior=state(p)
-    p.reload();settled(p)
-    check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
-    seq(p,'Продолжить чтение')
-    k=prior['lastEpisode']
-    check('paragraph restored after reload',prior['positions'][k]['paragraph']>0 and state(p)['positions'][k]==prior['positions'][k])
-    check('paragraph visible at the top',abs(p.locator('[data-paragraph="12"]').first.bounding_box()['y'])<30)
-    p.close()
+    # Reopen the exact bookmark below the sticky reading toolbar, including at the largest text size.
+    for width,height,large in [(430,812,False),(320,568,True),(390,844,True)]:
+        p=init(b,width)
+        p.set_viewport_size(dict(width=width,height=height))
+        p.goto(url(srv));settled(p)
+        if large:
+            p.get_by_role('button',name='Настройки',exact=True).click()
+            p.locator('select').nth(1).select_option('xlarge')
+            p.reload();settled(p)
+        seq(p,'Начать главу|Посмотреть во двор|Пешеход|Дальше|К пешеходам|Продолжить чтение')
+        paragraph=p.locator('[data-paragraph="12"]')
+        paragraph.evaluate('e=>e.scrollIntoView()')
+        p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
+        prior=state(p)
+        p.reload();settled(p)
+        check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
+        seq(p,'Продолжить чтение')
+        k=prior['lastEpisode']
+        restored=state(p)
+        check(f'paragraph 12 restored after reload at {width}',restored['lastEpisode']==k
+              and restored['positions'][k]==prior['positions'][k] and restored['positions'][k]['paragraph']==12
+              and paragraph.evaluate('e=>document.activeElement===e'))
+        if large:
+            check(f'large text restored at {width}',paragraph.evaluate("e=>getComputedStyle(e).fontSize")=='26px')
+        header=p.locator('#header')
+        bar=header.bounding_box()
+        box=paragraph.bounding_box()
+        gap=box['y']-(bar['y']+bar['height'])
+        check(f'paragraph visible at the top at {width} (gap {gap:.1f}px)',
+              header.is_visible() and paragraph.is_visible() and fits(p)
+              and 0<=gap<30 and box['y']+box['height']<=height
+              and paragraph.evaluate('e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+2,r.top+2))}'))
+        p.close()
 
 def comprehensive(b,srv):
     # Run every lesson and laboratory through the UI, including repeated cases
@@ -324,7 +354,7 @@ def review_checks(b,srv):
     def scrub(key,count):
         seq(p,'Разобрать по кадрам')
         range_=view.locator('#scene-time')
-        buttons=view.locator('.take-buttons button')
+        buttons=view.locator('.take-buttons button[aria-pressed]')
         assert buttons.count()==count and range_.get_attribute('aria-valuetext')
         range_.focus()
         p.keyboard.press('Home')
@@ -333,6 +363,14 @@ def review_checks(b,srv):
         for i in range(count):
             buttons.nth(i).click()
             assert buttons.nth(i).get_attribute('aria-pressed')=='true' and range_.input_value()=='10'
+        if key!='car':
+            camera=view.locator('.take-buttons button:not([aria-pressed])')
+            assert camera.count()==1 and camera.inner_text()=='Вид сверху'
+            camera.click()
+            check('camera keeps time and action '+key,range_.input_value()=='10'
+                  and buttons.nth(count-1).get_attribute('aria-pressed')=='true'
+                  and view.locator('#media canvas').get_attribute('aria-label').startswith('Вид сверху.'))
+            camera.click()
         range_.focus()
         p.keyboard.press('End')
         check('scrub without reset '+key,range_.input_value()=='100' and fits(p) and view.locator('.take-caption').is_visible())
@@ -417,7 +455,15 @@ def telegram_story_checks(b,srv):
     p.close()
     p=reopen()
     check('corrupt legacy key does not block current save',not p.inner_text('#storage').strip())
+    tabs=p.locator('#nav')
+    check('four editorial sections',tabs.locator('button').all_text_contents()==['История','Практика','Мой путь','Экзамен'])
     p.locator('.next-step button').tap()
+    toggle=p.get_by_role('button',name='Разделы',exact=True)
+    check('reader hides tabs',tabs.is_hidden() and toggle.get_attribute('aria-expanded')=='false')
+    toggle.tap()
+    check('reader restores navigation',tabs.is_visible() and toggle.get_attribute('aria-expanded')=='true')
+    p.keyboard.press('Escape')
+    check('escape returns focus to reader controls',tabs.is_hidden() and toggle.evaluate('e=>e===document.activeElement'))
     p.get_by_role('button',name='Посмотреть во двор').tap()
     scene(p).get_by_role('button',name='Водитель',exact=True).tap()
     scene(p).locator('.rule-card summary').first.tap()
@@ -480,7 +526,7 @@ def quiz_checks(b,srv,finished):
     check('retry changes answer key positions',[r.index(1) for r in state(p)['course']['examOrder']]!=[r.index(1) for r in order])
     seq(p,'Со стороны тротуара|Одна|Нет, это выезд|Нет, его вынудили|Водитель машины|Снизить скорость или|К прогрессу')
     p.reload();settled(p)
-    seq(p,'Прогресс')
+    seq(p,'Мой путь')
     s=state(p)['course']
     check('retake retains initial result on mobile',s['firstExam']==first and s['exam']==[1]*6 and s['passed']
           and 'с первой попытки — 4 из 6' in p.inner_text('#view') and fits(p))
