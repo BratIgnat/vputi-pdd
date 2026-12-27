@@ -257,9 +257,45 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
     if(!painted)for(const x of [139,882])tree(x,cafe?425:286,cafe?1.66:1.35)
     glow(699,20,340,painted?'#ffda9d14':'#ffda9d46')
   }
+  // The cutout is registered to the two contact patches. The crank and
+  // foot-down cue use the same phase and stop flag as the original rider.
+  function paintedCyclist(phase,stopped){
+    c.scale(1/3.2,1/3.2);c.translate(-270,-465)
+    const piece=mask=>{
+      c.save();c.clip(new Path2D(mask));c.drawImage(art.courier,0,0,540,468);c.restore()
+    }
+    function leg(side){
+      const down=side===1&&stopped
+      const x=down?214:246+side*42*Math.cos(phase),y=down?424:347+side*42*Math.sin(phase)
+      const dx=x-222,dy=y-207,length=Math.hypot(dx,dy)
+      const reach=Math.sqrt(Math.max(0,112**2-length**2/4))
+      const kx=222+dx/2+reach*dy/length,ky=207+dy/2-reach*dx/length
+      function segment(mask,px,py,X,Y,u,v,U,V){
+        c.save();c.translate(px,py)
+        c.rotate(Math.atan2(Y-py,X-px))
+        c.scale(Math.hypot(X-px,Y-py)/Math.hypot(U-u,V-v),1)
+        c.rotate(-Math.atan2(V-v,U-u))
+        c.translate(-u,-v);piece(mask);c.restore()
+      }
+      segment('M267 272Q298 266 305 287L268 378L226 364Z',kx,ky,x,y,284,286,247,369)
+      segment('M183 192L247 191L275 225L305 278Q313 305 272 306L197 232Z',222,207,kx,ky,222,207,284,286)
+      c.save();c.translate(x,y);c.rotate(down?-.13:0);c.translate(-247,-369)
+      piece('M230 354L266 369L295 392Q314 415 293 417L252 414L220 395Z')
+      c.restore()
+    }
+    leg(-1)
+    piece('M0 0H540V468H0Z M176 188L184 222L223 231L231 252L256 285L214 364L220 416L319 435L331 389L290 359L351 246L333 223L264 188Z')
+    line('#844323',10,210,226,250,375,373,237,221,240)
+    line('#b97535',3,213,225,253,370,370,235,222,238)
+    oval(250,375,29,29,'#282521');oval(250,375,21,21,'#674f39')
+    line('#342e29',9,250,375,250+42*Math.cos(phase),375+42*Math.sin(phase))
+    leg(1)
+    piece('M139 171V48H270V146L267 201L196 201Z')
+  }
   function cyclist(x,y,phase,stopped) {
     at(x,y,1,()=>{
       oval(0,0,101,8,'#11191c68')
+      if(ready(art.courier))return paintedCyclist(phase,stopped)
       for(const wheel of [-52,52]){
         for(let j=0;j<12;j++){
           const a=j*Math.PI/6+phase

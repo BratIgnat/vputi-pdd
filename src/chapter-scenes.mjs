@@ -81,7 +81,7 @@ const paperEl=root.querySelector('.paper');
 
 paperEl.classList.add('scene');
 const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
-const streetLayers={blind:['van','drive','sedan','child'],cafe:['sedan','quarter','nose','amber','drive']};
+const streetLayers={blind:['van','drive','sedan','child'],cafe:['sedan','quarter','nose','amber','drive','courier']};
 for(const name of new Set(Object.values(streetLayers).flat()))photos[name]='./assets/scenes/traffic/'+name+'.webp';
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
