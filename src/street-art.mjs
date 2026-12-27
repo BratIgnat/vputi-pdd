@@ -320,6 +320,24 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
   function child(x,y,s,phase) {
     at(x,y,s,()=>{
       oval(0,0,22,4,'#191a1c77')
+      if(ready(art.child)){
+        // The two trouser legs overlap behind the coat. Keep the existing
+        // step phase and seat the lower sole on the road in both views.
+        const swing=(1-Math.cos(phase))*.5
+        const near=-.54*swing,far=.69*swing
+        const ground=Math.max(356-34*Math.sin(near)+209*Math.cos(near),
+                              360+94*Math.sin(far)+183*Math.cos(far))
+        c.scale(108/562,108/562);c.translate(-135,-ground)
+        const layer=(mask,x,y,angle)=>{
+          c.save();c.translate(x,y);c.rotate(angle);c.translate(-x,-y)
+          c.clip(new Path2D(mask));c.drawImage(art.child,0,0,270,568);c.restore()
+        }
+        layer('M104 351H189L166 394L123 399Z',0,0,0)
+        layer('M121 359H189L186 380L270 446V565H150V450L139 421Z',132,360,far)
+        layer('M100 357H192L151 430V568H0V397L108 388Z',145,356,near)
+        layer('M0 0H270V368H209L197 352L164 356L100 361L73 349H0Z',0,0,0)
+        return
+      }
       for(const j of [-1,1]){
         const v=Math.sin(phase+j*1.57)
         const leg=j*5+v*5,fy=-4-(1-v)*3
