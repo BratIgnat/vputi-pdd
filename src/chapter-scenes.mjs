@@ -80,9 +80,9 @@ const paperEl=root.querySelector('.paper');
  },{once:true});
 
 paperEl.classList.add('scene');
-const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
+const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/traffic/wife.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
 const streetLayers={blind:['van','drive','sedan','child'],cafe:['sedan','quarter','nose','amber','drive','courier']};
-for(const name of new Set(['phone',...Object.values(streetLayers).flat()]))photos[name]='./assets/scenes/traffic/'+name+'.webp';
+for(const name of new Set(['phone','latch',...Object.values(streetLayers).flat()]))photos[name]='./assets/scenes/traffic/'+name+'.webp';
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -1653,11 +1653,7 @@ function courseFrame(id,i,t,answer,action){
  if(id==='yard')return courtyardFrame(i,t,reveal);
  if(id==='photo')return photoFrame(t,reveal);
  if(streetLayers[id])return plate('street',bg=>streetArt(c,id,i,t,answer,action,bg,id==='blind'&&i===1,paintings),streetLayers[id]);
- if(id==='owner'&&!reveal&&paintings.passenger?.naturalWidth)return still('passenger');
- if(id==='owner'&&!reveal&&paintings.passenger&&!paintings.passenger.complete){
-  const key=stamp;
-  paintings.passenger.addEventListener('load',()=>{if(stamp===key&&dialog.open)still('passenger')},{once:true,signal:controller.signal})
- }
+ if(id==='owner'&&!reveal)return still('passenger');
  if(id==='walk'){
   if(!reveal)return picture('mIntro',1);
   // A highlighted path on the driver's view connects the decision to the overhead explanation.
@@ -1690,7 +1686,9 @@ function courseFrame(id,i,t,answer,action){
    })
   },['phone','listing'])
  }
- if(id==='belt'||id==='owner'){
+ if(id==='belt'||id==='owner')return plate('latch',image=>beltFrame(image,u,answer))
+}
+function beltFrame(image,u,answer){
   cached('cloth',()=>{
    box(0,0,960,540,linear(0,540,'#141a1a','#544942','#171c1b'));
    for(let x of [-140,210,585,829]){
@@ -1705,12 +1703,25 @@ function courseFrame(id,i,t,answer,action){
   });
   at(505,302,1,()=>{
    c.rotate(-.63);
+   const offset=-146+(answer===false?0:153*u);
+   if(image){
+    // Both parts share the original 1.62× artwork scale. The slot hides the tongue.
+    const k=1.62;
+    c.scale(1/k,1/k);
+    c.drawImage(image,0,550,704,410,-352,-40,704,410);
+    c.drawImage(image,250,915,203,40,-102,366,203,310);
+    c.beginPath();c.rect(-352,-1200,704,1228);c.clip();
+    c.translate(-352,offset*k-354);
+    c.drawImage(image,235,0,234,120,235,-600,234,601);
+    c.drawImage(image,0,0,704,490,0,0,704,490);
+    return
+   }
    box(-64,138,128,292,'#101717',21);box(-52,166,104,309,'#2c3030',23);
    box(-94,-16,188,208,'#0b1114',38);box(-87,-11,174,197,linear(-8,173,'#676661','#21282a','#121819'),34);
    box(-81,-12,162,58,'#141819',16);
    box(-67,-1,134,48,'#070d0e',11);box(-66,45,132,83,linear(40,130,'#fb643b','#b6261e','#871815'),14);
    for(let i=0;i<4;i++)line('#690e1080',3,-45,72+i*9,45,72+i*9);
-   at(0,-146+(answer===false?0:153*u),1,()=>{
+   at(0,offset,1,()=>{
     box(-43,-45,86,111,linear(-45,64,'#555f62','#d5d7cf','#8d9394'),9);
     box(-23,10,46,33,'#20282a',5);
     box(-120,-127,240,121,'#141819',29);
@@ -1723,8 +1734,6 @@ function courseFrame(id,i,t,answer,action){
    box(-78,39,156,9,'#171b1e',4)
   })
   if(answer&&u>.84)light(522,291,80,'#fbd9916c');
-  return
- }
 }
 const mini={
  yard:[
@@ -1846,6 +1855,7 @@ function carWhy(wait){
 function start(){
  mistakes={};scene=1;
  if(options.id==='owner')warm('passenger');
+ if(options.id==='owner'||options.id==='belt')warm('latch');
  if(streetLayers[options.id])warm('street','court',...streetLayers[options.id]);
  if(options.id==='yard')warm('courtyard');
  if(options.id==='photo'||options.id==='belt')warm('listing');
