@@ -3,7 +3,7 @@ import {crossingStage,streetWeather,duration as metroDuration,positions,road} fr
 import {streetArt,blindSpot} from './street-art.mjs?v=80';
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {loadAudioBytes} from "./audio-files.mjs?v=walk1";
-import {createWalkStage,walkArt,drawWagon} from './walk-stage.mjs';
+import {createWalkStage,walkArt,drawWagon,guide} from './walk-stage.mjs';
 import {bikeMotion} from './bike-motion.mjs';
 import {seconds as walkSeconds} from './walk-motion.mjs';
 // Shared by the scene shadow root and the chapter's regular feedback panels.
@@ -202,14 +202,29 @@ function drawStreet(sat){
  let hu=['#74603d','#845c31','#9f7a43','#b87d2c','#bb8741','#c7893b','#b49663','#a16e36'][j];
  for(let k=0;k<45;k++){let ax=dx+random()*80-40,ay=dy+random()*80-40;ov(ax,ay,10,7,hu+'db',random()*tau);ov(ax-4,ay-4,6,3,'#fcbd5266',random()*3)}
  }}
- if(sat) {
+ if(sat)saturdayDetails();
+ ov(265,348,9,9,'#292d29');line('#282b26',5,265,348,265,326);ov(265,317,8,15,'#edc473');light(265,317,68,'#ffcb6852');
+ grit(32000)
+}
+function saturdayDetails(){
  poly('#ffdea41c',-1,143,125,0,421,0,8,509);poly('#ffdea41c',63,540,470,0,678,0,261,540);
  box(669,355,253,120,'#22241f55',16);box(663,345,248,112,'#c0ab87',15);box(677,350,181,99,'#d7c8ad',8);
  for(let y=362;y<445;y+=14)line('#a6977b',3,686,y,836,y);
  box(861,352,29,95,'#3f514f',7);box(664,353,7,16,'#a04c2b');box(664,435,7,16,'#a04c2b')
+}
+function saturdayCourt(){
+ const court=paintings.court;
+ // Register the existing curb and fence edges to Saturday's sidewalk
+ // and driveway. Do not move the actors or the crossing to fit the art.
+ const columns=[[0,574,0,338],[574,523,338,285],[1097,575,623,337]];
+ const rows=[[0,383,0,227],[383,155,227,82],[538,403,309,231]];
+ for(const [sx,sw,x,w] of columns)for(const [sy,sh,y,h] of rows){
+  c.drawImage(court,sx,sy,sw,sh,x,y,w,h)
  }
- ov(265,348,9,9,'#292d29');line('#282b26',5,265,348,265,326);ov(265,317,8,15,'#edc473');light(265,317,68,'#ffcb6852');
- grit(32000)
+ // No separate Saturday overhead plate. Use the same wet paving inside
+ // the right fence, where Monday has shrubs instead of the parked van.
+ c.drawImage(court,578,552,514,380,645,327,315,213);
+ saturdayDetails()
 }
 function roadCar(x,y,a,tone,brakes=false,signal=false){
  c.save();c.translate(x,y);c.rotate(a);
@@ -252,15 +267,19 @@ function roadPerson(x,y,bike=false,pose=null){
  },1.2)
 }
 function bikePlan(t,bad){
- plate('wagon',()=>plan(t,'bike',bad,true))
+ const draw=()=>plan(t,'bike',bad,true);
+ if(paintings.court.complete)plate('wagon',draw);
+ else plate('court',court=>court?.complete?plate('wagon',draw):draw())
 }
 function plan(t=0,mode='walk',bad=false,show=false){
- let bike=mode==='bike'||mode==='exit',walk=mode==='walk',lane=mode==='car';
- cached(bike?'upperSat':'upperMon',()=>drawStreet(bike));
- const j=mode==='exit'||mode==='traffic';
- if(show){
+ let bike=mode==='bike',walk=mode==='walk',lane=mode==='car';
+ if(bike&&paintings.court?.naturalWidth)cached('satCourt',saturdayCourt);
+ else cached(bike?'upperSat':'upperMon',()=>drawStreet(bike));
+ const j=mode==='traffic';
+ if(show&&bike)guide(c,485,268,1,250,190);
+ else if(show){
  const h=lane?176:268;
- c.setLineDash([12,10]);for(let q of [['#172d2a96',8],['#fff4c9',4]]){line(...q,bike?735:8,h,bike?235:952,h);line(...q,485,458,485,h-48)}
+ c.setLineDash([12,10]);for(let q of [['#172d2a96',8],['#fff4c9',4]]){line(...q,8,h,952,h);line(...q,485,458,485,h-48)}
  c.setLineDash([]);ring(485,h,37)
  }
  const u=unit(t*1.52),stop=1-(1-u)*(1-u),a=bad?stop:t;
@@ -271,12 +290,6 @@ function plan(t=0,mode='walk',bad=false,show=false){
   const braking=70+1280*(Math.min(t,.12)+.18*(z-z*z/2));
   roadCar(bad?braking:70+x,176,Math.PI/2,1,bad&&t>.12);
   roadCar(bad?braking-248:-178+x,176,Math.PI/2,2,bad&&t>.17);
- }
- if(mode==='exit'){
- let s=unit(t*1.20),q=unit((s-.33)/.40),theta=q*Math.PI*.5;
- let x=485+130*(1-Math.cos(theta))+Math.max(0,s-.73)*1790;
- let y=418-112*unit(s/.33)-130*Math.sin(theta);
- roadCar(x,y,theta,0,false,(s*6)%1<.52&&s<.7);return
  }
  let yy=bad?mix(418,lane?246:332,ease(t*(lane?3.5:1.57))):418;
  if(bike){
@@ -353,7 +366,7 @@ function connectSceneSound(output,clip,offset){
  const moves={
    walk:{walk:[-.68,.83,3.65],short:[-.58,-.26,1.65]},
    car:{pass:[-.82,.92,2.85],stop:[-.82,-.2,1.5]},
-   bike:{bike:[.88,.5,2.2],wheels:[.6,-.84,4.47],short:[.5,.27,1.65],exit:[0,.85,3.32]},
+   bike:{bike:[.88,.5,2.2],wheels:[.6,-.84,4.47],short:[.5,.27,1.65]},
    cafe:{bike:[-.6,.64,2.5],short:[-.48,-.08,1.15],single:[-.82,.9,2.5]},
    blind:{stop:[-.63,-.25,1.85],single:[-.63,.05,1.85],pass:[-.63,.15,1.85]},
    metro:{
@@ -716,7 +729,7 @@ function motor(X,Z,A,dist,kind=0,braked=false,lightR=false,steer=0,view=0){
     if(A<1.17)glimmer(x,143+1840/depth,Math.min(1.3,7.3/Z),braked)
   }
  }
- painted(view?'trafficPanel':'focusPanel',cx-span/2,y-(view?147:250),span,ht,view?.68:.88,()=>vehicleBody(X,Z,A,dist,kind,braked,lightR,steer,view),screenY,view)
+ painted(view?'trafficPanel':'focusPanel',cx-span/2,y-(view?147:250),span,ht,view?.68:.16,()=>vehicleBody(X,Z,A,dist,kind,braked,lightR,steer,view),screenY,view)
 }
 function breeze(seconds,sat){
  // Parallel trajectories and different fall speeds for leaves at different depths.
@@ -738,6 +751,37 @@ const bodyPal=[
 ['#dfd6c6','#948c83','#554a41','#a69c90','#756a61','#322f2c','#fff3ce'],
 ['#c28460','#8b4630','#572c20','#985437','#81432c','#47291c','#ffc39a'],
 ['#728da2','#485f71','#202f3b','#516b7c','#2e4454','#1d2730','#b1c6d0']];
+
+// Saturday only shows the straight approach. Anchor the painted Focus
+// at the projected rear bumper in both outcomes.
+function focusExterior(p,rear,braked,dist){
+ const art=paintings.sat;
+ const [x,y]=p(-.89,rear,.20),[right,bottom]=p(.89,rear,.20);
+ const body=board('satFocus',426,372,()=>{
+  c.translate(-347,-422);
+  c.clip(new Path2D('M352 660Q355 608 362 586L390 513Q405 478 431 466Q441 429 490 428L635 429Q670 425 679 446Q710 453 733 524L737 523L739 510Q771 507 767 529Q765 537 739 534L755 568Q766 584 759 647L756 685Q753 703 731 704L726 771Q725 794 675 785L664 753L419 754Q415 794 370 785Q359 780 359 727Z'));
+  c.drawImage(art,0,0);
+  c.globalCompositeOperation='destination-out';
+  shape('M446 451Q471 426 627 436L622 443Q511 433 446 451Z M634 448Q654 427 671 444Z','#000')
+ });
+ const cx=(x+right)/2,cy=(y+bottom)/2,scale=(right-x)/400;
+ at(cx,cy,scale,()=>{
+  c.translate(-522,-754);
+  stampOval(538,771,225,45,'#14110efe');
+  stampOval(554,784,193,17,'#110e0bef');
+  c.drawImage(body,347,422);
+  // Rotate just the visible hub within the foreshortened wheel.
+  at(718,713,7,()=>{
+   c.beginPath();c.arc(0,0,1,0,tau);c.clip();c.rotate(dist/.315);
+   c.drawImage(art,711,677,14,72,-1,-1,2,2)
+  },36);
+  // The source is painted with the brakes on. Shade the lenses on release.
+  if(!braked)for(const u of [377,665]){
+   ov(u,586,11,17,'#912313');
+   light(u,586,34,'#751b0deb')
+  }
+ })
+}
 function vehicleBody(X,Z,A,dist,kind=0,braked=false,lightR=false,steer=0,view=0){
  const sn=si(A),cs=co(A),H=view?148:143,Y=view?2.05:2.43,F=view?860:790;
  // World axes are lateral position, longitudinal distance and elevation in metres.
@@ -749,6 +793,7 @@ function vehicleBody(X,Z,A,dist,kind=0,braked=false,lightR=false,steer=0,view=0)
  const [ice,base,shade,rim,mid,deep,shine]=bodyPal[kind],px=F/Z/100;
  const paint=(x,z,a,b,...colors)=>ramp(...p(x,z,a),...p(x,z,b),...colors);
  const rear=-.95,front=3.47,top=kind===1?1.46:1.52;
+ if(!view&&kind===0&&paintings.sat?.naturalWidth)return focusExterior(p,rear,braked,dist);
  let [u,v]=p(0,1.21),za=F/(Z+cs*1.21),x0=p(0,rear),x1=p(0,front),ang=Math.atan2(x1[1]-x0[1],x1[0]-x0[0]);
  // Contact shadow over the wet surface.
  c.save();c.globalAlpha=.93;
@@ -1016,15 +1061,8 @@ function picture(take,t,marked=false,point=null){
   c.restore();ring(480,316,42)
  }
  if(sat){
- let exit=take==='sExit',d=intro?-1.42*(1-t)**2:halt?1.65*ease(unit(t/.79)):exit?18*t*t*(1.55-.55*t):0;
- let angle=.083,r=4.5,a=angle+Math.min(pi/2-angle,Math.max(0,d-3)/r);
- let x=-1.29+Math.min(3,d)*si(angle)+r*(co(angle)-co(a))+Math.max(0,d-3-r*(pi/2-angle));
- let z=6.96+Math.min(3,d)*co(angle)+r*(si(a)-si(angle));
- let blink=exit&&(t*3.32%.76<.38);
- c.save();if(exit&&d>8){
- c.beginPath();c.moveTo(0,0);c.lineTo(960,0);c.lineTo(960,136);c.lineTo(881,145);c.lineTo(866,153);c.lineTo(852,210);c.lineTo(846,271);c.lineTo(853,281);c.lineTo(884,285);c.lineTo(886,294);c.lineTo(960,294);c.lineTo(960,540);c.lineTo(0,540);c.closePath();c.clip()
- }
- motor(x,z,a,d,0,exit?t<.025:halt?t>.48||t===0:true,blink,.48*ease((d-2)/1.9)*(1-ease((d-8.5)/1.5)));c.restore();
+ const d=intro?-1.42*(1-t)**2:halt?1.65*ease(unit(t/.79)):0,angle=.083;
+ motor(-1.29+d*si(angle),6.96+d*co(angle),angle,d,0,!halt||t>.48||t===0);
  if(point)ring(...point,24);
  if(marked){
  c.save();c.setLineDash([12,10]);
@@ -1095,7 +1133,7 @@ function talk(){
  go('Продолжить чтение',done);variantLink('car',talk)
 }
 function satStart(){
- warm('sat','passedBike','haltBike','emptySat','wagon');
+ warm('sat','passedBike','haltBike','emptySat','wagon','court');
  view('Суббота   /   У подъезда','Взгляд Макса',t=>picture('sIntro',t),'Универсал медленно покатился к выезду.',true,alt.sat,true);
  play(2200,t=>picture('sIntro',t),askSat,'bike')
 }
@@ -1145,9 +1183,8 @@ function satResult(example){
  ghost('Посмотреть ещё раз',()=>satSafe(example))
 }
 function depart(){
- const draw=t=>picture('sExit',t);
- view('Суббота   /   У подъезда','Пора ехать',draw,'На дороге свободно. Андрей поворачивает направо.',true,'Универсал выезжает со двора на свободную дорогу и поворачивает направо.');
- play(3320,draw,()=>{view('Суббота   /   У подъезда','','emptySat','Универсал скрылся за углом.',false,'',true,true);go('Вернуться к Антону',done);ghost('Повторить отъезд',depart)},'exit')
+ view('Суббота   /   У подъезда','','emptySat','Универсал скрылся за углом.',false,'',true);
+ go('Вернуться к Антону',done)
 }
 
 // The same uncontrolled crossing, viewed from the pavement and the left lane.

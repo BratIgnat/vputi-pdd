@@ -150,10 +150,10 @@ function drawMan(c,art,m,k,getHead){
  c.restore()
  paint('mon',k.hand,161,252,a.wx,hy-1.6,.15-a.lower,.59)
 }
-function guide(c,x,y,marks,dist){
+export function guide(c,x,y,marks,dist,approach=92){
  c.save();c.globalAlpha=marks;c.setLineDash([12,10])
  for(const [color,w] of [['#172b2bc4',7],['#ffefc0',3]]){
-  line(c,x-dist,y,x+dist,y,w,color);line(c,x,y+92,x,y-50,w,color)
+  line(c,x-dist,y,x+dist,y,w,color);line(c,x,y+approach,x,y-50,w,color)
  }
  c.setLineDash([])
  for(const [color,w] of [['#172b2be6',7],['#ffefc0',3]]){
