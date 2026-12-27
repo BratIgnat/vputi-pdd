@@ -67,8 +67,7 @@ export function crossingStage({context,box,ov,poly,line,at,light,linear,cached,r
     grit(14500);
     box(0,0,960,540,linear(0,540,'#1c1e2144','#232b3000','#18212936'))
   }
-  function van(){
-    const x=r.vanFront,y=r.vanY;
+  function van(x=r.vanFront,y=r.vanY){
     at(x,y,1,()=>{
       ov(-91,7,104,46,'#10181e5c');
       for(const s of [-1,1]){
@@ -92,9 +91,9 @@ export function crossingStage({context,box,ov,poly,line,at,light,linear,cached,r
       }
     })
   }
-  function vehicle(x,brakes,ghost=false){
+  function vehicle(x,brakes,ghost=false,y=r.lane){
     const c=context();
-    c.save();c.translate(x,r.lane);c.rotate(Math.PI/2);
+    c.save();c.translate(x,y);c.rotate(Math.PI/2);
     if(ghost)c.globalAlpha=.6;
     if(!ghost)for(const i of [-1,1]){
       poly('#f7e6bc34',i*29,-75,i*39,-147,i*7,-135,i*21,-75);
@@ -141,7 +140,7 @@ export function crossingStage({context,box,ov,poly,line,at,light,linear,cached,r
     c.strokeStyle='#ffdb9c';c.lineWidth=3;c.stroke();
     c.rotate(-Math.PI/2);c.translate(y,0);roadPerson(-y,0);c.restore()
   }
-  return paint
+  return Object.assign(paint,{van,vehicle})
 }
 
 // Rain moves independently of the stationary illustrations. The wiper rotates

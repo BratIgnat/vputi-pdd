@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {variants,takes,takeAt} from '../src/scene-notes.mjs'
 import {scenes} from '../src/chapter-course.mjs'
 import {ruleCard} from '../src/rules.mjs'
-import {hazardPosition} from '../src/street-art.mjs'
+import {hazardPosition,blindFrame,parkedVan} from '../src/street-art.mjs'
 
 test('every scene outside Metro has a distinct optional variation with a rule',()=>{
  assert.deepEqual(Object.keys(variants).sort(),scenes.map(s=>s[0]).filter(id=>id!=='metro').sort())
@@ -26,6 +26,24 @@ test('scrubbers keep the clock when switching, hold short endings and rewind',()
  }
  assert.equal(takeAt(takes.bike.choices,1,.5).t,1)
 })
+test('ball scene conceals the runner until an answer and preserves the van sight line',()=>{
+ const v=parkedVan,emergence=blindFrame(0,1,true)
+ assert.equal(blindFrame(0,0,false).visible,false)
+ for(let n=0;n<=100;n++){
+  const t=n/100,step=blindFrame(0,t,true)
+  assert.equal(blindFrame(0,t,null).revealed,false)
+  assert.ok(step.childX>v.front || step.childY<v.far)
+  for(const action of ['brake','horn','accelerate']){
+   const m=blindFrame(1,t,action==='brake',action)
+   if(n===0)for(const k of ['childX','childY','ballX','ballY','phase','car']){
+    assert.equal(m[k],emergence[k])
+   }
+   assert.ok(Math.abs(m.sightY(v.front)-v.near)<1e-8)
+   assert.ok(m.visible && m.gap>25)
+  }
+ }
+})
+
 test('ball scene actions share starting speed and separate before contact',()=>{
  const x=mode=>Array.from({length:101},(_,i)=>hazardPosition(i/100,mode))
  const brake=x('brake'),horn=x('horn'),fast=x('accelerate')

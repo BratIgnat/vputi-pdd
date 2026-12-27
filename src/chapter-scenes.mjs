@@ -1,6 +1,6 @@
 import {variants,takes,takeAt} from './scene-notes.mjs?v=80';
-import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=72';
-import {streetArt,blindSpot} from './street-art.mjs?v=80';
+import {crossingStage,streetWeather,duration as metroDuration,positions,road} from './metro-stage.mjs?v=blind1';
+import {streetArt,blindSpot,blindFrame,parkedVan} from './street-art.mjs?v=blind1';
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {loadAudioBytes} from "./audio-files.mjs?v=walk1";
 import {createWalkStage,walkArt,drawWagon,guide} from './walk-stage.mjs';
@@ -433,21 +433,21 @@ function toggleMotion(){
  skipMotion=!skipMotion;controlLabel();options.onMotion(!skipMotion);
  if(active&&skipMotion){const a=active;silence();a.seekEnd()}
 }
-function play(ms,draw,end,clip,skipLabel='К исходу'){
+function play(ms,draw,end,clip,skipLabel='К исходу',alternate){
  if(skipMotion){draw(1);end();return}
  const s=stamp,where=$('actions'),progress=document.createElement('div'),bar=document.createElement('div');progress.className='mont';progress.append(bar);where.append(progress);
  let elapsed=0,prev=null,paused=false,done=false;
  const slider=document.createElement('div');slider.className='controlstrip';where.append(slider);
  const pause=btn('Пауза',()=>setPause(!paused),'',slider);
  const cycling=options.id==='bike'&&(clip==='wheels'||clip==='short');
- if(cycling||walkStage&&Object.hasOwn(walkSeconds,clip)){
+ if(alternate||cycling||walkStage&&Object.hasOwn(walkSeconds,clip)){
   let overhead=false;
   const driverLabel=c.canvas.getAttribute('aria-label'),driverHeading=$('head').textContent;
   const driver=draw;
-  draw=t=>!overhead?driver(t):cycling?bikePlan(t,clip==='short'):walkStage.render(c,clip,t,true,clip==='mIntro'?0:1);
+  draw=t=>!overhead?driver(t):alternate?alternate(t):cycling?bikePlan(t,clip==='short'):walkStage.render(c,clip,t,true,clip==='mIntro'?0:1);
   const angle=btn('Вид сверху',()=>{
    overhead=!overhead;
-   angle.textContent=overhead?(cycling?'У подъезда':'Из салона'):'Вид сверху';
+   angle.textContent=overhead?(alternate?'Из машины':cycling?'У подъезда':'Из салона'):'Вид сверху';
    $('head').textContent=overhead?driverHeading.split('/')[0].trim()+'   /   Вид сверху':driverHeading;
    c.canvas.setAttribute('aria-label',overhead?'Вид сверху. '+driverLabel:driverLabel);
    draw(unit(elapsed/ms))
@@ -1288,6 +1288,54 @@ function windshield(distance){
  line('#141b1c',7,507,404,807,399);line('#141b1c',5,634,407,892,423)
 }
 const metroPlan=crossingStage({context:()=>c,box,ov,poly,line,at,light,linear,cached,random,grit,roadCar,roadPerson});
+function blindPlan(i,t,answer,action){
+ const m=blindFrame(i,t,answer,action),v=parkedVan;
+ plate('court',art=>{
+  if(art){
+   c.drawImage(art,0,383,1672,155,0,0,960,v.far);
+   c.drawImage(art,0,98,1672,284,0,v.far,960,540-v.far)
+  }else{
+   box(0,0,960,v.far,'#928473');box(0,v.far,960,540-v.far,'#45484b')
+  }
+  line('#c5b99d',5,0,v.far,960,v.far);
+  for(let x=0;x<960;x+=170)line('#ede3cba6',5,x,488,x+85,488);
+  // Tangents from the driver's eye to the two limiting corners of the van.
+  const backY=m.eyeX<v.rear?v.far:v.near;
+  const edge=m.eyeX+(v.rear-m.eyeX)*m.eyeY/(m.eyeY-backY);
+  poly('#ffb34455',edge,0,960,0,960,m.sightY(960),v.front,v.near,v.rear,v.near,v.rear,backY);
+  c.save();c.setLineDash([12,8]);
+  line('#ffcd75',3,m.eyeX,m.eyeY,v.front,v.near,960,m.sightY(960));
+  line('#ffcd75',3,m.eyeX,m.eyeY,v.rear,backY,edge,0);c.restore();
+  at(v.front,(v.far+v.near)/2,(v.front-v.rear)/191,()=>metroPlan.van(0,0),(v.near-v.far)/78);
+  at(m.car,395,148/82,()=>metroPlan.vehicle(0,!!i&&answer===true,false,0),1.53);
+  ov(m.eyeX,m.eyeY,7,7,'#ffe0a2');
+  light(v.front,v.near,26,'#ffb537c4');ov(v.front,v.near,5,5,'#ffda84');
+  if(m.revealed){
+   c.save();c.setLineDash([8,8]);c.beginPath();
+   for(let j=0;j<=30;j++){
+    const point=blindFrame(0,j/30,true);
+    c.lineTo(point.childX,point.childY)
+   }
+   c.lineTo(m.childX,m.childY);c.strokeStyle='#ffdb90';c.lineWidth=3;c.stroke();c.restore()
+  }
+  if(m.revealed)at(m.childX,m.childY,1.16,()=>{
+   c.rotate(Math.PI/2);
+   const step=12*si(m.phase);
+   stampOval(4,4,34,26,'#10100fd4');
+   for(const side of [-1,1]){
+    line('#25384b',10,0,side*6,step*side,side*8);
+    line('#ef942d',9,0,side*13,-step*side,side*18)
+   }
+   ov(0,0,13,18,'#ee962a');ov(6,0,10,10,'#da9a68');ov(1,0,11,11,'#223f53')
+  });
+  ov(m.ballX,m.ballY,11,11,'#ec642b');ov(m.ballX-3,m.ballY-4,4,4,'#ffd3a0');
+  if(i&&answer!==null&&t>.6){
+   const nose=m.childX-m.gap;
+   line('#ffda84',4,nose,449,m.childX,449);
+   for(const x of [nose,m.childX])line('#ffda84',4,x,440,x,458)
+  }
+ })
+}
 const curbDescription='С тротуара виден белый фургон слева от зебры. За ним не видно второй полосы. Напротив вход в метро.';
 const driverDescription='За рулём синей машины. Впереди зебра. Справа горят стоп-сигналы белого фургона. Он закрывает правый тротуар.';
 function metroView(driver){
@@ -1509,9 +1557,9 @@ function reviewLink(key,selected,back){
   const caption=document.createElement('p');caption.className='take-caption';panel.append(caption);
   const announcement=document.createElement('span');announcement.className='take-status';announcement.setAttribute('role','status');panel.append(announcement);
   const buttons=choices.map(([name],i)=>btn(name,()=>{index=i;render();announcement.textContent=caption.textContent},'',choicesBar));
-  if(key==='bike'||key==='walk'&&walkStage){
+  if(key==='blind1'||key==='bike'||key==='walk'&&walkStage){
    const angle=btn('Вид сверху',()=>{
-    overhead=!overhead;angle.textContent=overhead?(key==='bike'?'У подъезда':'Из салона'):'Вид сверху';render()
+    overhead=!overhead;angle.textContent=overhead?(key==='blind1'?'Из машины':key==='bike'?'У подъезда':'Из салона'):'Вид сверху';render()
    },'',choicesBar)
   }
   function render(){
@@ -1521,7 +1569,8 @@ function reviewLink(key,selected,back){
    caption.textContent=note;range.setAttribute('aria-valuetext',elapsedText+' · '+note);
    target.setAttribute('aria-label',overhead?'Вид сверху. '+note:note);
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
-   if(overhead&&key==='bike')bikePlan(t,action==='sHalt');
+   if(overhead&&key==='blind1')blindPlan(1,t,index===0,action);
+   else if(overhead&&key==='bike')bikePlan(t,action==='sHalt');
    else if(overhead)walkStage.render(c,action,t,true,1);
    else if(key==='blind1')courseFrame('blind',1,t,index===0,action);
    else if(key.startsWith('cafe'))courseFrame('cafe',Number(key.at(-1)),t,action);
@@ -1549,7 +1598,7 @@ function courseFrame(id,i,t,answer,action){
  const u=reveal?ease(t):0;
  if(id==='yard')return courtyardFrame(i,t,reveal);
  if(id==='photo')return photoFrame(t,reveal);
- if(id==='cafe'||id==='blind')return plate('street',bg=>streetArt(c,id,i,t,answer,action,bg));
+ if(id==='cafe'||id==='blind')return plate('street',bg=>streetArt(c,id,i,t,answer,action,bg,id==='blind'&&i===1));
  if(id==='owner'&&!reveal&&paintings.passenger?.naturalWidth)return still('passenger');
  if(id==='owner'&&!reveal&&paintings.passenger&&!paintings.passenger.complete){
   const key=stamp;
@@ -1640,6 +1689,16 @@ function miniStep(id,i=0){
   blind:i?'Ребёнок бежит за мячом.':'Синяя машина едет слева, у тротуара стоит белый фургон. Впереди мяч.'
  }[id]||copy;
  const label=options.day+'   /   '+options.title+(mini[id].length>1?'   ·   '+(i+1)+' из 2':'');
+ function angleButton(answer,action,normal){
+  let top=false;
+  const button=ghost('Вид сверху',()=>{
+   top=!top;
+   button.textContent=top?(i?'Из машины':'Из окна'):'Вид сверху';
+   const canvas=$('media').firstElementChild;
+   canvas.setAttribute('aria-label',top?'Вид сверху. Фургон закрывает часть тротуара. Ребёнок выходит из-за его переднего края.':description);
+   if(top)blindPlan(i,1,answer,action);else normal()
+  })
+ }
  view(label,title,()=>draw(0),copy,true,description,true);
  const seenStamp=stamp;
  function choose(n,point){
@@ -1672,6 +1731,7 @@ function miniStep(id,i=0){
    if(mini[id][i+1])go('Дальше',()=>miniStep(id,i+1));
    else if(id==='walk')go('Решить за водителя',askMon);
    else go(options.test?'К сценам':'Продолжить чтение',done);
+   if(id==='blind')angleButton(right,action,()=>show(1));
    reviewLink(key,key==='blind1'?n:right?0:1,result);
    if(!right)ghost('Решить ещё раз',()=>miniStep(id,i));
    if(!mini[id][i+1]&&id!=='walk')variantLink(id,result)
@@ -1680,7 +1740,7 @@ function miniStep(id,i=0){
   view(label,right?'Как это выглядит':'Твой выбор',show,outcome,true,outcome);
   if(id==='photo')photoMarkers(n,correct)
   const clip=right&&(id==='belt'||id==='owner')&&!i?'belt':id==='cafe'?(right?(i?'single':'bike'):'short'):id==='blind'&&i?(right?'stop':n===2?'pass':'single'):undefined;
-  play(id==='cafe'?2500:id==='blind'?1850:1350,show,result,clip)
+  play(id==='cafe'?2500:id==='blind'?1850:1350,show,result,clip,'К исходу',id==='blind'&&i?t=>blindPlan(i,t,right,action):null)
  }
  if(id==='photo'){
   photoMarkers()
@@ -1700,6 +1760,7 @@ function miniStep(id,i=0){
   hit(id==='walk'?((x,y)=>x>298&&x<660&&y>239&&y<370):blindSpot,
    (value,point)=>choose(point?(value?correct:(correct+1)%choices.length):value,point),choices.map((s,n)=>[s,n]))
  }else choices.forEach((s,n)=>btn(s,()=>choose(n)))
+ if(id==='blind'&&i)angleButton(null,null,()=>draw(0))
 }
 function carWhy(wait){
  view(wait?'Понедельник   /   Другой вариант':'Понедельник   /   Твой выбор','Без столкновения',()=>plan(1,'car',true,true),'Отец тронулся. Между машинами осталось полметра. По какому признаку можно понять, что он помешал другому водителю?',true,'Рыжая машина остановилась перед капотом.');
@@ -1718,6 +1779,7 @@ function start(){
  mistakes={};scene=1;
  if(options.id==='owner')warm('passenger');
  if(options.id==='cafe'||options.id==='blind')warm('street');
+ if(options.id==='blind')warm('court');
  if(options.id==='yard')warm('courtyard');
  if(options.id==='photo'||options.id==='belt')warm('listing');
  if(mini[options.id]&&options.id!=="walk")return miniStep(options.id);

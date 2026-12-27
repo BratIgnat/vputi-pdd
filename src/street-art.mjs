@@ -13,7 +13,23 @@ export function hazardPosition(t,action){
   const u=clip(t)
   return 248+230*u+({brake:-115,horn:0,accelerate:34}[action])*u*u
 }
-export function streetArt(ctx,id,i,t,answer,action,facade) {
+// Coordinates on the road plane. The window looks across it, the driver
+// looks along +x. The second question begins at the first take's last pose.
+export const parkedVan=Object.freeze({rear:312,front:668,far:166,near:306})
+export function blindFrame(i,t,answer,action){
+  const u=answer===null?0:clip(t),p=i?1:brake(u),run=i?u:0
+  const mode=action||(answer===false?'horn':'brake')
+  const car=i?hazardPosition(u,mode):185+63*u
+  const eyeX=car+22,eyeY=380,v=parkedVan
+  // Round the nose before stepping off the pavement, never through the van.
+  const childX=582+124*ease(p/.59)-10*run
+  const childY=126+181*ease((p-.55)/.45)+71*run
+  const sightY=x=>eyeY+(x-eyeX)*(v.near-eyeY)/(v.front-eyeX)
+  return {car,eyeX,eyeY,sightY,childX,childY,visible:childY>=sightY(childX),
+    ballX:717-12*p-15*run,ballY:331+22*p+44*run,phase:3*p+5*run,mode,
+    gap:childX-(car+148),revealed:!!i||answer!==null}
+}
+export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
   const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
   const painted=facade?.complete&&facade.naturalWidth>0
   const scene = (cockpit ? 'exit' : cafe ? 'window' : 'ball')+(painted?'-wet':'')
@@ -243,7 +259,7 @@ export function streetArt(ctx,id,i,t,answer,action,facade) {
     })
   }
   function van(){
-    at(482,308,1,()=>{
+    at(parkedVan.rear+170,parkedVan.near+2,1,()=>{
       oval(0,0,188,11,'#17202186')
       shape('M-170 -16L-165 -143Q-163 -156 -150 -158L74 -158Q88 -157 109 -127L135 -83L173 -67Q184 -63 186 -50L186 -17Z',grad(-161,-9,'#fff6dc','#ebe8d8','#ceccc4','#a6a8a4'))
       shape('M66 -138L96 -135L128 -84L67 -84Z',grad(-139,-85,'#a2b3b0','#36474d','#182830'))
@@ -294,11 +310,66 @@ export function streetArt(ctx,id,i,t,answer,action,facade) {
       oval(-5,-8,3,2,'#fff4c4a0')
     })
   }
+  function driverView(m){
+    const v=parkedVan,focus=440,horizon=175,height=72
+    const scale=x=>focus/Math.max(1,x-m.eyeX)
+    const project=(x,y)=>[480+(y-m.eyeY)*scale(x),horizon+height*scale(x)]
+    // Reuse the street and windscreen. The van's near face ends on the
+    // very same sight ray as the shaded area in the overhead view.
+    if(!streets.has(scene+'-drive')){
+      const street=streets.get(scene),layer=document.createElement('canvas'),save=c
+      layer.width=1440;layer.height=810;c=layer.getContext('2d');c.scale(1.5,1.5)
+      box(0,0,960,horizon,grad(0,horizon,'#738998','#f1c99b'))
+      c.drawImage(street,0,0,1440,335,315,99,330,76)
+      box(315,99,330,76,grad(99,175,'#ffd3a433','#ffdbb69c'))
+      // Recede the two sides of the existing facade toward the road horizon.
+      for(const sign of [-1,1])at(480,175,sign,()=>{
+        for(let x=69;x<480;x+=2){
+          const h=x*1.03
+          c.drawImage(street,Math.min(1432,1660-114000/x),0,8,335,x,-h,2.4,h+x*.14)
+        }
+      },1)
+      c.drawImage(street,0,475,1440,155,0,horizon,960,270)
+      box(0,horizon,960,270,grad(horizon,445,'#d9b68770','#313d4b52','#1724348c'))
+      for(const sign of [-1,1])at(480,horizon,sign,()=>{
+        shape('M0 0L480 69V151Z','#8d8275')
+        line('#f5dfb9',3,0,0,480,151)
+        line('#2b272788',2,0,0,480,156)
+      },1)
+      glow(478,162,165,'#ffdea157')
+      c=save;streets.set(scene+'-drive',layer)
+    }
+    c.drawImage(streets.get(scene+'-drive'),0,0,960,540)
+    const curb=project(m.eyeX+104,v.far)
+    line('#f1d5aa',3,480,horizon,...curb)
+    for(let x=360;x<1800;x+=172)if(x>m.eyeX+60){
+      line('#f9efccae',4,...project(x,488),...project(x+83,488))
+    }
+    if(!streets.has('blind-van')){
+      const face=document.createElement('canvas'),save=c
+      face.width=360;face.height=165;c=face.getContext('2d')
+      c.translate(-v.rear,-148);van();c=save;streets.set('blind-van',face)
+    }
+    const face=streets.get('blind-van')
+    for(let x=v.rear;x<v.front;x+=2){
+      const [left,y]=project(x,v.near),[right]=project(x+2,v.near)
+      if(right<=0)continue
+      const h=165*scale(x)
+      c.drawImage(face,x-v.rear,0,2,165,left,y-h,right-left+.6,h)
+    }
+    if(m.revealed&&m.visible){
+      const [x,y]=project(m.childX,m.childY),s=scale(m.childX)
+      oval(x+6,y+1,s*31,s*6,'#15192155')
+      child(x,y,s,m.phase)
+    }
+    const [bx,by]=project(m.ballX,m.ballY),s=scale(m.ballX)*.69
+    at(bx,by-15*s,s,()=>ball(0,0))
+  }
   function nearFrame(){
     const g=c.createRadialGradient(510,264,135,498,260,598)
     g.addColorStop(0,'#1b140c00');g.addColorStop(.8,'#22160729');g.addColorStop(1,'#130f0a94')
     box(0,0,960,540,g)
-    if(cockpit){
+    if(cockpit||driver){
       shape('M0 0L45 0L158 388L0 430Z',grad(0,393,'#181e22','#35434a','#16222a'))
       shape('M960 0L925 0L811 391L960 410Z','#1d282c')
       shape('M0 403Q432 354 960 402L960 494L0 494Z',grad(370,446,'#70858d','#2b5471','#132d46'))
@@ -354,25 +425,28 @@ export function streetArt(ctx,id,i,t,answer,action,facade) {
   const u=answered?clip(t):0
   c.save()
   c.drawImage(streets.get(scene),0,0,960,540)
-  if(rider){
+  if(driver){
+    const m=blindFrame(i,t,answer,action)
+    driverView(m)
+    if(m.mode==='horn'&&u>.15&&u<.72){
+      for(let j=0;j<3;j++){
+        c.beginPath();c.arc(327,414,53+14*j,-1.99,-1.15)
+        c.strokeStyle=amber;c.lineWidth=4;c.stroke()
+      }
+    }
+  } else if(rider){
     oval(517,424,65,7,'#c7d6d770')
     oval(527,423,34,2,'#ffffff82')
     cyclist(428,380,1.8,false)
   } else if(!cafe) {
-    const progress=i?1:brake(u)
-    if(!i&&answered) {
-      box(452,164,304,98,'#ffc34152',12)
-    }
-    if(i||answered)child(i?706-10*u:582+124*progress,i?307+71*u:279+28*progress,1+progress*.08,progress*3+u*5)
+    const m=blindFrame(i,t,answer,action)
+    if(m.revealed)child(m.childX,i?m.childY:279+(m.childY-126)*28/181,1.08,m.phase)
     van()
     if(!i&&answered) {
-      shape('M470 202L604 167L753 213L706 260L524 239Z','#ffb33a54')
-      hint(605,213,147,51)
-      line('#ffd384a6',2,215,325,455,209,700,209)
+      hint(parkedVan.front+39,218,58,50)
     }
-    ball(717-12*progress-(i?15*u:0),331+22*progress+(i?44*u:0))
-    const mode=action||(unsafe?'horn':'brake')
-    const x=i?hazardPosition(u,mode):185+63*u
+    ball(m.ballX,m.ballY)
+    const {mode,car:x}=m
     sedan(x,395,1.2,false,!!i&&answered&&!unsafe)
     if(i&&answered&&mode==='horn'&&u>.15&&u<.72){
       for(let j=0;j<3;j++){
