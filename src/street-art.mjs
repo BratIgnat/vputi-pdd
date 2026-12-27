@@ -55,9 +55,10 @@ export function cafeFrame(i,t,answer){
 export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
   const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
   const painted=facade?.complete&&facade.naturalWidth>0
-  const scene = (cockpit ? 'exit' : cafe ? 'window' : 'ball')+(painted?'-wet':'')
   const answered = answer!==null, unsafe = answer===false
   const ready=img=>img?.complete&&img.naturalWidth>0
+  const paving=ready(art.paving)
+  const scene = (cockpit ? 'exit' : cafe ? 'window' : 'ball')+(painted?'-wet':'')+(paving?'-stone':'')
   let c=ctx, seed=1117
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function at(x,y,s,fn,v=s) { c.save();c.translate(x,y);c.scale(s,v);fn();c.restore() }
@@ -221,9 +222,8 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
     }
     for(let x=-70;x<960;x+=216)box(x,261,123,3,'#e9dcc1b8')
     if(!cafe) {
-      box(0,225,960,89,grad(225,314,'#867d70','#6f6a64'))
-      for(let j=0;j<16;j++)line('#4c483e57',1,j*72,225,j*72-32,310)
-      for(let y=235;y<314;y+=19)line('#3d403f49',1,0,y,960,y)
+      if(paving)c.drawImage(art.paving,0,225,960,89)
+      else box(0,225,960,89,grad(225,314,'#867d70','#6f6a64'))
       box(0,305,960,8,'#5d594f')
       box(0,303,960,3,'#ddd3b7')
       for(let x=-70;x<960;x+=276)box(x,426,161,5,'#e9dcc1bb')
@@ -237,12 +237,15 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
         line('#f4e3c3',2,-8,-7,11,-7,4,2,11,-7,21,2)
       },.75)
       const l=cockpit?296:507,r=cockpit?682:777
-      box(0,cy+35,l,175,'#8d8273')
-      box(r,cy+35,960-r,175,'#8d8273')
-      for(let x=-80;x<960;x+=93)if(x<l-55||x>r)line('#575049',1,x,cy+35,x+52,540)
-      for(let y=cy+35;y<540;y+=35) {
-        line('#534e48',1,0,y,l,y);line('#534e48',1,r,y,960,y)
-      }
+      // Reuse the wet paving from the courtyard, clipped to this entrance.
+      c.save()
+      c.beginPath()
+      c.moveTo(0,cy+35);c.lineTo(l,cy+35);c.lineTo(l-60,540);c.lineTo(0,540);c.closePath()
+      c.moveTo(r,cy+35);c.lineTo(960,cy+35);c.lineTo(960,540);c.lineTo(r+60,540);c.closePath()
+      c.clip()
+      if(paving)c.drawImage(art.paving,0,cy+35,960,132)
+      else box(0,cy+35,960,175,'#8d8273')
+      c.restore()
       line('#d8c8a9',5,0,cy+35,l,cy+35,l-60,540)
       line('#d8c8a9',5,960,cy+35,r,cy+35,r+60,540)
     }
