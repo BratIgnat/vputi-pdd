@@ -1663,27 +1663,21 @@ function courseFrame(id,i,t,answer,action){
   return plate('inside-the-focus',bg=>{
    if(!bg)return;
    fittedStill(bg);
-   // Phone sinks out of the driver's field of view.
-   at(516+(answer===false?-192:130)*u,363+(answer===false?-125:323)*u,1,()=>{
-    const pic=paintings.listing;
-    if(paintings.phone?.naturalWidth){
-     const lift=answer===false?u:0,scale=.73+(answer===false ? .03 : -.05)*u;
-     c.rotate(.15+.13*lift);c.scale(scale,scale);
-     c.drawImage(paintings.phone,-262,-335,640,960);
-     text2('Focus II',0,-111,30,'#253231','Arial',700);
-     if(pic?.naturalWidth)c.drawImage(pic,-83,-75,168,96);
-     text2('660 000 ₽',0,65,30,'#273b37','Arial',700);
-     return
-    }
-    c.rotate(.16);
-    box(-93,-166,186,346,'#20211f',24);box(-88,-161,176,336,'#080e13',20);
-    box(-80,-150,160,312,'#f1e8d7',14);box(-32,-144,64,10,'#171c1b',5);
-    text2('Focus II',0,-93,25,'#253231','Georgia',700);
-    if(pic?.naturalWidth)c.drawImage(pic,-80,-68,160,90);
-    else {box(-80,-68,160,90,'#758477');at(0,-24,.66,()=>roadCar(0,0,Math.PI/2,0))}
-    text2('660 000 ₽',0,77,27,'#273b37','Arial',700);
-    box(-55,104,110,24,'#376b58',11)
+   const {phone,listing}=paintings;
+   if(!phone?.naturalWidth)return;
+   const lift=answer===false?u:0,lower=answer===true?u:0;
+   c.save();
+   // The near shoulder and upper arm of Max occlude his forearm.
+   c.clip(new Path2D('M0 0H840V290L748 298Q687 323 665 358L646 390L641 411'+
+                    'Q624 420 624 453L604 470L588 511L574 540H0Z'));
+   at(552-132*lift+20*lower,269-56*lift+369*lower,.425-.045*lower,()=>{
+    c.rotate(.10-.29*lift-.57*lower);
+    c.drawImage(phone,-262,-335);
+    text2('Focus II',0,-111,36,'#253231','Arial',700);
+    if(listing?.naturalWidth)c.drawImage(listing,-83,-75,168,96);
+    text2('660 000 ₽',0,69,34,'#273b37','Arial',700)
    })
+   c.restore()
   },['phone','listing'])
  }
  if(id==='belt'||id==='owner')return plate('latch',image=>beltFrame(image,u,answer))
