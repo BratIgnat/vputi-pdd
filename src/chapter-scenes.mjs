@@ -82,7 +82,7 @@ const paperEl=root.querySelector('.paper');
 paperEl.classList.add('scene');
 const photos={...walkArt,street:'./assets/scenes/courtyard-street.webp',passenger:'./assets/scenes/passenger.webp',metroCurb:'./assets/scenes/metro-curb.webp',metroWheel:'./assets/scenes/metro-wheel.webp',courtyard:'./assets/scenes/yard.webp',listing:'./assets/scenes/photo.webp',"inside-the-focus": "./assets/chapter-01/inside-the-focus.webp", "kitchen-conversation": "./assets/chapter-01/kitchen-conversation.webp", "school-photo": "./assets/chapter-01/school-photo.webp", "driving-school-hallway": "./assets/chapter-01/driving-school-hallway.webp", "return": "./assets/autumn/return.webp", "passedBike": "./assets/autumn/passedBike.webp", "haltBike": "./assets/autumn/haltBike.webp", "emptySat": "./assets/autumn/emptySat.webp", "sat": "./assets/autumn/sat.webp"};
 const streetLayers={blind:['van','drive','sedan','child'],cafe:['sedan','quarter','nose','amber','drive','courier']};
-for(const name of new Set(Object.values(streetLayers).flat()))photos[name]='./assets/scenes/traffic/'+name+'.webp';
+for(const name of new Set(['phone',...Object.values(streetLayers).flat()]))photos[name]='./assets/scenes/traffic/'+name+'.webp';
 const $=id=>root.getElementById(id);
 let c,seed=12,cache={};
 const random=()=>((seed=seed*16807%2147483647)/2147483647), mix=(a,b,t)=>a+(b-a)*t, unit=t=>Math.max(0,Math.min(t,1)), ease=t=>(t=unit(t),t*t*(3-2*t)), tau=Math.PI*2;
@@ -313,15 +313,18 @@ function warm(...names){
  names.forEach(name=>{if(paintings[name]||!photos[name])return;
  const im=new Image();paintings[name]=im;im.src=photos[name]})
 }
+function fittedStill(im){
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ const s=Math.min(960/w,540/h);
+ box(0,0,960,540,'#192621');c.drawImage(im,(960-w*s)/2,(540-h*s)/2,w*s,h*s);
+}
 function still(name,overlay){
  warm(name);
  const im=paintings[name], target=c;
  const token=++paintSerial;
  function paint(){
   if(token!==paintSerial||target!==c)return;
-  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
-  const s=Math.min(960/w,540/h);
-  box(0,0,960,540,'#192621');c.drawImage(im,(960-w*s)/2,(540-h*s)/2,w*s,h*s);
+  fittedStill(im);
   if(overlay)overlay()
  }
  if(im.complete&&im.naturalWidth)paint();else if(im.decode)im.decode().then(paint).catch(()=>{if(token===paintSerial)$('notice').textContent='Кадр не открылся. Можно продолжить по тексту.'});else im.onload=paint
@@ -1661,20 +1664,31 @@ function courseFrame(id,i,t,answer,action){
   return picture('mIntro',1,true)
  }
  if(id==='belt'&&i===1){
-  still('inside-the-focus',()=>{
+  return plate('inside-the-focus',bg=>{
+   if(!bg)return;
+   fittedStill(bg);
    // Phone sinks out of the driver's field of view.
    at(516+(answer===false?-192:130)*u,363+(answer===false?-125:323)*u,1,()=>{
+    const pic=paintings.listing;
+    if(paintings.phone?.naturalWidth){
+     const lift=answer===false?u:0,scale=.73+(answer===false ? .03 : -.05)*u;
+     c.rotate(.15+.13*lift);c.scale(scale,scale);
+     c.drawImage(paintings.phone,-262,-335,640,960);
+     text2('Focus II',0,-111,30,'#253231','Arial',700);
+     if(pic?.naturalWidth)c.drawImage(pic,-83,-75,168,96);
+     text2('660 000 ₽',0,65,30,'#273b37','Arial',700);
+     return
+    }
     c.rotate(.16);
     box(-93,-166,186,346,'#20211f',24);box(-88,-161,176,336,'#080e13',20);
     box(-80,-150,160,312,'#f1e8d7',14);box(-32,-144,64,10,'#171c1b',5);
     text2('Focus II',0,-93,25,'#253231','Georgia',700);
-    const pic=paintings.listing;
     if(pic?.naturalWidth)c.drawImage(pic,-80,-68,160,90);
     else {box(-80,-68,160,90,'#758477');at(0,-24,.66,()=>roadCar(0,0,Math.PI/2,0))}
     text2('660 000 ₽',0,77,27,'#273b37','Arial',700);
     box(-55,104,110,24,'#376b58',11)
    })
-  });return
+  },['phone','listing'])
  }
  if(id==='belt'||id==='owner'){
   cached('cloth',()=>{
@@ -1835,6 +1849,7 @@ function start(){
  if(streetLayers[options.id])warm('street','court',...streetLayers[options.id]);
  if(options.id==='yard')warm('courtyard');
  if(options.id==='photo'||options.id==='belt')warm('listing');
+ if(options.id==='belt')warm('phone','inside-the-focus');
  if(mini[options.id]&&options.id!=="walk")return miniStep(options.id);
  switch(options.id){
   case "walk":startWalk();break;
