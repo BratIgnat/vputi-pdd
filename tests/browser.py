@@ -354,7 +354,7 @@ def review_checks(b,srv):
     def scrub(key,count):
         seq(p,'Разобрать по кадрам')
         range_=view.locator('#scene-time')
-        buttons=view.locator('.take-buttons button')
+        buttons=view.locator('.take-buttons button[aria-pressed]')
         assert buttons.count()==count and range_.get_attribute('aria-valuetext')
         range_.focus()
         p.keyboard.press('Home')
@@ -363,6 +363,14 @@ def review_checks(b,srv):
         for i in range(count):
             buttons.nth(i).click()
             assert buttons.nth(i).get_attribute('aria-pressed')=='true' and range_.input_value()=='10'
+        if key!='car':
+            camera=view.locator('.take-buttons button:not([aria-pressed])')
+            assert camera.count()==1 and camera.inner_text()=='Вид сверху'
+            camera.click()
+            check('camera keeps time and action '+key,range_.input_value()=='10'
+                  and buttons.nth(count-1).get_attribute('aria-pressed')=='true'
+                  and view.locator('#media canvas').get_attribute('aria-label').startswith('Вид сверху.'))
+            camera.click()
         range_.focus()
         p.keyboard.press('End')
         check('scrub without reset '+key,range_.input_value()=='100' and fits(p) and view.locator('.take-caption').is_visible())
