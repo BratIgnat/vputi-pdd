@@ -3,7 +3,8 @@ import {crossingStage,streetWeather,duration as metroDuration,positions,road} fr
 import {streetArt,blindSpot} from './street-art.mjs?v=80';
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {loadAudioBytes} from "./audio-files.mjs?v=walk1";
-import {createWalkStage,walkArt} from './walk-stage.mjs';
+import {createWalkStage,walkArt,drawWagon} from './walk-stage.mjs';
+import {bikeMotion} from './bike-motion.mjs';
 import {seconds as walkSeconds} from './walk-motion.mjs';
 // Shared by the scene shadow root and the chapter's regular feedback panels.
 export function answerStatus(correct,label=correct?'Верно':'Неверно'){
@@ -232,15 +233,15 @@ function roadCar(x,y,a,tone,brakes=false,signal=false){
  if(signal){box(25,-79,10,6,'#ffa83e',2);box(27,73,9,6,'#ffb431',1);light(34,-76,20,'#ffc347b8');light(31,76,20,'#ffa836b8')}
  line('#faf4d5a5',1,-22,-71,22,-71);line('#151c1e',3,-17,58,14,58);box(-14,77,28,2,'#eae4cf',1);c.restore();
 }
-function roadPerson(x,y,bike=false){
+function roadPerson(x,y,bike=false,pose=null){
  const step=Math.sin(x/8)*9;
  light(x,y,bike?55:48,'#fff4c18c');at(x,y,bike?-1.18:1.28,()=>{
  ov(7,3,19,14,'#171c1b66');
  const coat=bike?'#395542':'#ac5231';
  for(let i of [-1,1]){
- let a=i*step;
+ let a=pose?(pose.legs[Number(i>0)].x-pose.x)*.34:i*step;
  line('#273439',8,0,5*i,a,6*i);line('#151c1d',6,a-1,6*i,a+7,6*i);
- let ax=bike&&i===1?10:4-a;
+ let ax=bike&&i===1?26:4-a;
  line(coat,7,0,i*9,ax,15*i);ov(ax+3,15*i,3,3,'#daba90')
  }
  if(bike){
@@ -249,6 +250,9 @@ function roadPerson(x,y,bike=false){
  }else{box(-4-step,10,17,14,'#dbad73',2);box(-2-step,12,13,9,'#8e6241',1)}
  box(-10,-13,22,25,coat,7);ov(6,0,8,7,'#d0a47d');ov(1,0,9,9,bike?'#614f3c':'#242a2e');ov(-2,-2,6,5,'#fff5b619')
  },1.2)
+}
+function bikePlan(t,bad){
+ plate('wagon',()=>plan(t,'bike',bad,true))
 }
 function plan(t=0,mode='walk',bad=false,show=false){
  let bike=mode==='bike'||mode==='exit',walk=mode==='walk',lane=mode==='car';
@@ -275,9 +279,17 @@ function plan(t=0,mode='walk',bad=false,show=false){
  roadCar(x,y,theta,0,false,(s*6)%1<.52&&s<.7);return
  }
  let yy=bad?mix(418,lane?246:332,ease(t*(lane?3.5:1.57))):418;
+ if(bike){
+  const m=bikeMotion(bad?'sHalt':'sPass',t);
+  const center=bad?mix(418,332,ease(unit(t/.79))):418;
+  const brakes=!bad||t>.48||t===0;
+  if(paintings.wagon?.naturalWidth)drawWagon(c,paintings.wagon,485,center-82,164,68,brakes);
+  else roadCar(485,center,0,0,brakes,false);
+  roadPerson(m.topX,262,true,m.step);
+  return
+ }
  roadCar(485,yy,0,0,!bad||t>(lane?.28:.62),!j&&t<1&&(t*3)%1<.5);
  if(walk)roadPerson(mix(300,bad?414:745,a),267);
- if(mode==='bike')roadPerson(mix(687,bad?604:204,a),262,true)
 }
 // Illustrations stay at native aspect ratio. Animated layers use independent drawing coordinates.
 const paintings={};
@@ -414,14 +426,15 @@ function play(ms,draw,end,clip,skipLabel='К исходу'){
  let elapsed=0,prev=null,paused=false,done=false;
  const slider=document.createElement('div');slider.className='controlstrip';where.append(slider);
  const pause=btn('Пауза',()=>setPause(!paused),'',slider);
- if(walkStage&&Object.hasOwn(walkSeconds,clip)){
+ const cycling=options.id==='bike'&&(clip==='wheels'||clip==='short');
+ if(cycling||walkStage&&Object.hasOwn(walkSeconds,clip)){
   let overhead=false;
   const driverLabel=c.canvas.getAttribute('aria-label'),driverHeading=$('head').textContent;
   const driver=draw;
-  draw=t=>overhead?walkStage.render(c,clip,t,true,clip==='mIntro'?0:1):driver(t);
+  draw=t=>!overhead?driver(t):cycling?bikePlan(t,clip==='short'):walkStage.render(c,clip,t,true,clip==='mIntro'?0:1);
   const angle=btn('Вид сверху',()=>{
    overhead=!overhead;
-   angle.textContent=overhead?'Из салона':'Вид сверху';
+   angle.textContent=overhead?(cycling?'У подъезда':'Из салона'):'Вид сверху';
    $('head').textContent=overhead?driverHeading.split('/')[0].trim()+'   /   Вид сверху':driverHeading;
    c.canvas.setAttribute('aria-label',overhead?'Вид сверху. '+driverLabel:driverLabel);
    draw(unit(elapsed/ms))
@@ -504,9 +517,9 @@ function carResult(wait,identified=false){
 const co=Math.cos,si=Math.sin,pi=Math.PI;
 function ramp(x,y,X,Y,...stops){let g=c.createLinearGradient(x,y,X,Y);stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));return g}
 function stampOval(x,y,w,h,tone,tilt=0){c.save();c.translate(x,y);c.rotate(tilt);c.scale(w,h);let g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,tone);g.addColorStop(.58,tone.slice(0,7)+'57');g.addColorStop(1,tone.slice(0,7)+'00');ov(0,0,1,1,g);c.restore()}
-function walker(x,y,s,bike,d,rest){
+function walker(x,y,s,bike,d,rest,step){
  shadowAt(x,y,36,bike);
- painted('costume',x-115,y-203,231,214,.88,()=>pedestrian(x,y,s,bike,d,rest));
+ painted('costume',x-115,y-203,231,214,.88,()=>pedestrian(x,y,s,bike,d,rest,step));
 }
 function face(bike,look){
  c.rotate(.05-look*.18);
@@ -907,21 +920,23 @@ function cycle(d){
  ov(1,-33,10,10,rim);ov(1,-33,6,6,'#827c71');line('#282b29',3,1,-33,14,-22);line(rim,3,9,-22,19,-22);
  box(-17,-83,5,4,'#a64428',1)
 }
-function pedestrian(xx,yy,s,bike,d,rest=0){
+function pedestrian(xx,yy,s,bike,d,rest=0,step){
  const stride=139,gait=d/stride+(bike?.38:.176);
  at(xx,yy,bike?-s:s,()=>{
- const low=si(gait*4*pi+.75),hy=-90+2.25*low*(1-rest),u=hy+90;
+ const low=si(gait*4*pi+.75),hy=step?-step.hip:-90+2.25*low*(1-rest),u=hy+90;
  const cloth=bike?['#171d18','#2e3529','#454c3c','#81805c']:['#2d1f1b','#563324','#794630','#ad7350'];
  const skin=ramp(-3,-155,19,-163,'#563828','#aa6949','#e4ac79');
  if(bike)cycle(d)
  function leg(front){
  const a=(gait+(front?0:.5))%1,f=unit((a-.6)/.4);
- const ax=mix((a<=.6?.30-a:(ease(f)-.5)*.6)*stride,front?10:-12,rest);
- const ay=-7-16*si(f*pi)*(1-rest),dy=ay-hy,len=Math.hypot(ax,dy),off=Math.sqrt(Math.max(0,44.7**2-len**2/4));
- const kx=ax*.5+dy/len*off,ky=hy+dy*.5-ax/len*off;
+ // The bicycle is on the far side. The visible leg opposes the free arm.
+ const p=step?.legs[front?0:1];
+ const ax=p?p.x-step.x:mix((a<=.6?.30-a:(ease(f)-.5)*.6)*stride,front?10:-12,rest);
+ const ay=p?-p.y:-7-16*si(f*pi)*(1-rest),dy=ay-hy,len=Math.hypot(ax,dy),off=Math.sqrt(Math.max(0,44.7**2-len**2/4));
+ const kx=p?p.kx-step.x:ax*.5+dy/len*off,ky=p?-p.ky:hy+dy*.5-ax/len*off;
  const jean=front?['#1b2024','#313237','#45464a','#272628']:['#19191b','#222327','#282a2b','#1c191a'];
  stampOval(ax+4,.3,18,2.7,'#1c1514a3');
- at(ax,ay,1,()=>{c.rotate((si(pi*f)*.57-.14*(ax>22))*(1-rest));
+ at(ax,ay,1,()=>{c.rotate(p?p.angle:(si(pi*f)*.57-.14*(ax>22))*(1-rest));
  shape("M-9 -5 L6 -6 L10 -1 Q21 0 20 5 L18 7 L-10 7 Z",linear(-5,7,'#453a2f','#2a231c','#151313'));
  line('#8b7b63',1,-10,5,14,5,19,4);line('#776453',1,5,-2,10,-3)});
  function piece(x,y,X,Y,r,k){
@@ -932,7 +947,7 @@ function pedestrian(xx,yy,s,bike,d,rest=0){
  ov(0,0,r,r*.75,fill);folds(r,h,false);line('#9e968340',.9,r-2,0,k-2,h-5);line('#11121463',1.7,-k,h-8,k*.7,h-4,-k,h-2)
  })
  }
- piece(kx,ky,ax,ay,8.35,8.3);piece(0,hy,kx,ky,11.3,8.6);
+ piece(kx,ky,ax,ay,8.35,8.3);piece(p?p.hx-step.x:0,p?-p.hy:hy,kx,ky,11.3,8.6);
  return ax
  }
  const far=leg(false);
@@ -947,9 +962,9 @@ function pedestrian(xx,yy,s,bike,d,rest=0){
  ov(backX,bike?-105:-81+u,5,5,skin);
  let nearX=leg(true);
  at(0,u,1,()=>{
- at(6+1.6*si(gait*tau)*(1-rest),-151,1,()=>face(bike,rest));
+ at(step?step.head.x-step.x:6+1.6*si(gait*tau)*(1-rest),-151,1,()=>face(bike,rest));
  coat(bike,cloth);
- const x=bike?-nearX*.52:2-nearX*.31,y=-81-Math.abs(x)*.16;
+ const x=step?step.arms[0].wx-step.x:2-nearX*.31,y=-81-Math.abs(x)*.16;
  const elbow=x*.47-7;
  sleeve(-4,-135,elbow,-108,9);sleeve(elbow,-108,x,y,7.8);
  ov(x+1,y+4,4.1,5.4,ramp(x-3,y,x+4,y,'#563726','#aa6848','#c98e61'));line('#543124',.9,x-1,y+4,x+2,y+7);
@@ -991,8 +1006,8 @@ function picture(take,t,marked=false,point=null){
  let d=intro?261*t:261+(halt?89*slow:pass?470*t:470+388*t);
  if(take==='mIntro'||take==='mPass'||take==='mHalt')walker(17+d,316,1,false,d,halt?ease((t-.39)*1.95):0)
  }else{
- let d=intro?-64+303*t:239+(halt?98*slow:pass?563*t:563+418*t);
- if(d<1070)walker(952-d,310,.785,true,d/.785,halt?ease((t-.40)*1.95):0)
+ const m=bikeMotion(take,t);
+ if(m.x>-118)walker(m.x,310,m.scale,true,m.wheel,m.step.look,m.step)
  }
  c.restore();
  if(!sat&&marked){
@@ -1080,7 +1095,7 @@ function talk(){
  go('Продолжить чтение',done);variantLink('car',talk)
 }
 function satStart(){
- warm('sat','passedBike','haltBike','emptySat');
+ warm('sat','passedBike','haltBike','emptySat','wagon');
  view('Суббота   /   У подъезда','Взгляд Макса',t=>picture('sIntro',t),'Универсал медленно покатился к выезду.',true,alt.sat,true);
  play(2200,t=>picture('sIntro',t),askSat,'bike')
 }
@@ -1110,7 +1125,7 @@ function satHalt(compare){
  play(1650,draw,()=>haltResult(compare),'short')
 }
 function haltResult(compare){
-  view('Суббота   /   Вид сверху','Колесо остановилось',()=>plan(1,'bike',true,true),'Машина перекрыла путь. Человек придержал велосипед перед капотом.|'+fact('Тот, кто ведёт велосипед, считается пешеходом. Андрей должен был ему уступить.')+law,true,'Человек с велосипедом остановился перед машиной.');
+  view('Суббота   /   Вид сверху','Колесо остановилось',()=>bikePlan(1,true),'Машина перекрыла путь. Человек придержал велосипед перед капотом.|'+fact('Тот, кто ведёт велосипед, считается пешеходом. Андрей должен был ему уступить.')+law,true,'Человек с велосипедом остановился перед машиной.');
   if(!compare)verdict(false)
   if(compare)go('Вернуться к своему решению',()=>satResult(false));
   else {go('Посмотреть, как поступил Андрей',()=>satSafe(true));ghost('Решить ещё раз',findSat)}
@@ -1457,9 +1472,9 @@ function reviewLink(key,selected,back){
   const caption=document.createElement('p');caption.className='take-caption';panel.append(caption);
   const announcement=document.createElement('span');announcement.className='take-status';announcement.setAttribute('role','status');panel.append(announcement);
   const buttons=choices.map(([name],i)=>btn(name,()=>{index=i;render();announcement.textContent=caption.textContent},'',choicesBar));
-  if(key==='walk'&&walkStage){
+  if(key==='bike'||key==='walk'&&walkStage){
    const angle=btn('Вид сверху',()=>{
-    overhead=!overhead;angle.textContent=overhead?'Из салона':'Вид сверху';render()
+    overhead=!overhead;angle.textContent=overhead?(key==='bike'?'У подъезда':'Из салона'):'Вид сверху';render()
    },'',choicesBar)
   }
   function render(){
@@ -1469,7 +1484,8 @@ function reviewLink(key,selected,back){
    caption.textContent=note;range.setAttribute('aria-valuetext',elapsedText+' · '+note);
    target.setAttribute('aria-label',overhead?'Вид сверху. '+note:note);
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
-   if(overhead)walkStage.render(c,action,t,true,1);
+   if(overhead&&key==='bike')bikePlan(t,action==='sHalt');
+   else if(overhead)walkStage.render(c,action,t,true,1);
    else if(key==='blind1')courseFrame('blind',1,t,index===0,action);
    else if(key.startsWith('cafe'))courseFrame('cafe',Number(key.at(-1)),t,action);
    else picture(action,t)

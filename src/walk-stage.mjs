@@ -161,6 +161,29 @@ function guide(c,x,y,marks,dist){
  }
  oval(c,x,y,4,4,'#ffecb7');c.restore()
 }
+// The front bumper is the anchor in both overhead views.
+export function drawWagon(c,wagon,x,y,l,w,braked){
+ c.save();c.translate(x,y)
+ // Reflected lamps stay on the ground, separate from the body and its cast shadow.
+ for(const sign of [-1,1]){
+   shadow(c,sign*w*.36,-15,21,55,'#ffdf942e',sign*.06)
+   shadow(c,sign*w*.39,l+2,11,26,'#d145303d')
+ }
+ shadow(c,4,l*.5,w*.81,l*.79,'#10100fd4')
+ c.shadowBlur=9;c.shadowColor='#080c11bb';c.shadowOffsetX=4;c.shadowOffsetY=3
+ c.drawImage(wagon,-l*512/1386,-l*89/1386,l*1024/1386,l*1536/1386)
+ c.shadowColor='transparent'
+ for(const sign of [-1,1]){
+  const bx=sign*w*.398
+  shadow(c,bx,12,11,10,'#ffdb8077')
+  if(braked){
+   shadow(c,bx,l*.902,11,14,'#ff583880')
+   line(c,bx,l*.903,bx+sign*1.2,l*.88,2.1,'#ff8b57')
+  }
+ }
+ c.restore()
+}
+
 export function createWalkStage(art,makeCanvas){
  const k=patterns(),getHead=headViews(art,makeCanvas)
  const outside=path('M0 0H960V395L898 394Q735 384 629 392L477 397L399 405L341 400Q244 393 191 406Q183 371 107 392L89 368L61 271L38 208L0 131Z')
@@ -226,25 +249,7 @@ export function createWalkStage(art,makeCanvas){
   const scale=.455,px=480+scale*(m.x-480),py=266
   const y=325-m.car*scale,l=447*scale,w=184*scale
   if(marks)guide(c,480,py,marks,215)
-  c.save();c.translate(480,y)
-  // Reflected lamps stay on the ground, separate from the body and its cast shadow.
-  for(const sign of [-1,1]){
-    shadow(c,sign*w*.36,-15,21,55,'#ffdf942e',sign*.06)
-    shadow(c,sign*w*.39,l+2,11,26,'#d145303d')
-  }
-  shadow(c,4,l*.5,w*.81,l*.79,'#10100fd4')
-  c.shadowBlur=9;c.shadowColor='#080c11bb';c.shadowOffsetX=4;c.shadowOffsetY=3
-  c.drawImage(art.wagon,-l*512/1386,-l*89/1386,l*1024/1386,l*1536/1386)
-  c.shadowColor='transparent'
-  for(const sign of [-1,1]){
-   const bx=sign*w*.398
-   shadow(c,bx,12,11,10,'#ffdb8077')
-   if(m.car===0||m.car>108){
-    shadow(c,bx,l*.902,11,14,'#ff583880')
-    line(c,bx,l*.903,bx+sign*1.2,l*.88,2.1,'#ff8b57')
-   }
-  }
-  c.restore()
+  drawWagon(c,art.wagon,480,y,l,w,m.car===0||m.car>108)
   // Same foot coordinates and weight shift as seen through the windscreen.
   if(marks&&Math.abs(px-480)>42){
    c.save();c.translate(px,py)
