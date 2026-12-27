@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {variants,takes,takeAt} from '../src/scene-notes.mjs'
 import {scenes} from '../src/chapter-course.mjs'
 import {ruleCard} from '../src/rules.mjs'
-import {hazardPosition,blindFrame,parkedVan} from '../src/street-art.mjs'
+import {hazardPosition,blindFrame,parkedVan,cafeFrame} from '../src/street-art.mjs'
 
 test('every scene outside Metro has a distinct optional variation with a rule',()=>{
  assert.deepEqual(Object.keys(variants).sort(),scenes.map(s=>s[0]).filter(id=>id!=='metro').sort())
@@ -26,6 +26,38 @@ test('scrubbers keep the clock when switching, hold short endings and rewind',()
  }
  assert.equal(takeAt(takes.bike.choices,1,.5).t,1)
 })
+test('cafe turn clears the rear wheel or forces the courier to stop without contact',()=>{
+ for(const ok of [true,false]){
+  for(let n=0;n<=500;n++){
+   const m=cafeFrame(0,n/500,ok)
+   if(ok&&m.turn>0)assert.ok(m.riderX-85>m.drive+59)
+   // Separating axes for the rotating car and the bicycle on the plan.
+   const x=m.riderX-m.x,y=334-m.y,c=Math.cos(m.angle),s=Math.sin(m.angle)
+   assert.ok(Math.abs(x)>119*c+59*s+85 || Math.abs(y)>59*c+119*s+20 ||
+     Math.abs(x*c+y*s)>119+85*c+20*s || Math.abs(y*c-x*s)>59+85*s+20*c)
+  }
+  const end=cafeFrame(0,1,ok)
+  assert.equal(end.stopped,!ok)
+  assert.equal(end.x,end.drive)
+  assert.equal(end.y-119>366,ok)
+ }
+})
+
+test('cafe explanations distinguish entering a yard from leaving it',()=>{
+ assert.match(ruleCard('8.3','cafe'),/при съезде с дороги .*велосипедистам/)
+ const exit=ruleCard('1.2, 8.3','cafe')
+ assert.match(exit,/Не считаются перекрестками выезды/)
+ assert.match(exit,/При выезде на дорогу с прилегающей территории/)
+})
+
+test('cafe exit yields before the cycle path or forces the approaching car to brake',()=>{
+ const wait=cafeFrame(1,1,true),early=cafeFrame(1,1,false)
+ assert.equal(cafeFrame(1,0,true).streetX,cafeFrame(1,0,false).streetX)
+ assert.ok(wait.nose>366&&wait.streetX-129>960)
+ assert.ok(early.nose<274&&early.streetX+129<early.drive-53)
+ assert.equal(early.streetX,cafeFrame(1,.3,false).streetX)
+})
+
 test('ball scene conceals the runner until an answer and preserves the van sight line',()=>{
  const v=parkedVan,emergence=blindFrame(0,1,true)
  assert.equal(blindFrame(0,0,false).visible,false)

@@ -31,7 +31,11 @@ export function ruleCard(clauses,context){
  const ids=clauses.split(/[,;]\s*/).flatMap(x=>x==='5.1–5.2'?['5.1','5.2']:[x])
  const entries=ids.map(id=>{
   if(!Object.hasOwn(rules,id))throw Error('Missing rule '+id)
-  const [title,summary,quote]=id==='1.2'&&Object.hasOwn(terms,context)?terms[context]:rules[id]
+  const [title,summary,excerpt]=id==='1.2'&&Object.hasOwn(terms,context)?terms[context]:rules[id]
+  // The cafe turn and its scooter variation refer to the second half of 8.3.
+  const quote=context==='cafe'&&clauses==='8.3'
+   ?'…а при съезде с дороги - пешеходам, велосипедистам и лицам, использующим для передвижения средства индивидуальной мобильности, путь движения которых он пересекает.'
+   :excerpt
   const chapter=id.split('.')[0]
   return '<section><strong>'+id+' · '+title+'</strong><p>'+summary+'</p><blockquote>«'+quote+'»</blockquote>'+
    '<a href="https://www.consultant.ru/document/cons_doc_LAW_2709/'+chapters[chapter]+'/" target="_blank" rel="noopener noreferrer">Раздел '+chapter+' на КонсультантПлюс ↗</a></section>'

@@ -29,6 +29,29 @@ export function blindFrame(i,t,answer,action){
     ballX:717-12*p-15*run,ballY:331+22*p+44*run,phase:3*p+5*run,mode,
     gap:childX-(car+148),revealed:!!i||answer!==null}
 }
+// Both cafe views use the same clock, street direction and driveway.
+// The return view is centred on the driveway instead of the cafe window.
+export function cafeFrame(i,t,answer){
+  const u=answer===null?0:clip(t),unsafe=answer===false
+  if(i){
+    const advance=unsafe?ease(u/.48):0
+    // Same approach speed; the forced stop ends short of our left side.
+    const streetX=142+(unsafe?144.3*brake(u/.3):962*u)
+    return {drive:480,streetX,advance,nose:389-141*advance}
+  }
+  // The courier coasts at the same speed until forced to brake.
+  const b=clip((u-.12)/.30)
+  const travel=720*(unsafe?Math.min(u,.12)+.30*(b-b*b/2):u)
+  const drive=642,r=126
+  const start=unsafe?0:.54,corner=unsafe?.28:.76
+  const approach=clip((u-start)/(corner-start))
+  const arc=r*Math.PI/2
+  const distance=unsafe?arc*brake((u-corner)/.34):(arc+150)*clip((u-corner)/(1-corner))
+  const bend=clip(distance/arc),angle=bend*Math.PI/2
+  const x=364+(drive-r-364)*approach**2+r*Math.sin(angle)
+  const y=220+r*(1-Math.cos(angle))+Math.max(0,distance-arc)
+  return {drive,x,y,angle,turn:bend,travel,riderX:260+travel,stopped:unsafe&&b===1,waiting:u<=start}
+}
 export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
   const rider = id==='rider', cafe = rider||id==='cafe', cockpit = cafe && i===1
   const painted=facade?.complete&&facade.naturalWidth>0
@@ -424,6 +447,11 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
   c.lineCap=c.lineJoin='round'
   const u=answered?clip(t):0
   c.save()
+  const cafePose=id==='cafe'?cafeFrame(i,t,answer):null
+  if(cockpit&&cafePose?.advance){
+    const z=1+.16*cafePose.advance
+    c.translate(480,139);c.scale(z,z);c.translate(-480,-139)
+  }
   c.drawImage(streets.get(scene),0,0,960,540)
   if(driver){
     const m=blindFrame(i,t,answer,action)
@@ -461,19 +489,15 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
     }
   } else if(cockpit) {
     c.save()
-    // Both branches start at the same speed. Braking ends after 0.30 of the clip.
-    const distance=unsafe?144.3*brake(u/.3):962*u
-    sedan(164+distance,321,1.24,true,unsafe)
+    sedan(cafePose.streetX,321,1.05,true,unsafe&&u>0)
     if(unsafe&&u>.34){
-      line('#f4ba76',4,480,420,480,357,480,338)
-      line('#f4ba76',4,466,355,480,338,494,355)
-      hint(448,299,36,32)
+      line('#f4ba76',4,480,390,480,301)
+      line('#f4ba76',4,466,318,480,301,494,318)
+      hint(cafePose.streetX+128,299,27,26)
     }
     c.restore()
   } else {
-    const v=unsafe?brake(u):ease((u-.58)/.42)
-    const b=unsafe?brake(u):u
-    const turn=clip(v*1.6-.6)
+    const m=cafePose
     if(!answered){
       c.save();c.setLineDash([12,10])
       c.beginPath();c.moveTo(462,291);c.quadraticCurveTo(631,276,639,416)
@@ -481,9 +505,9 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false) {
       c.restore()
       line('#ffe2a9',3,626,402,639,416,649,399)
     }
-    sedan(364+242*v,312+76*turn*turn,1.03+.13*turn,false,!unsafe&&turn===0,turn)
-    cyclist(260+(unsafe?155:560)*b,380,b*13,unsafe&&b>.89)
-    if(unsafe&&u>.55)hint(514,355,25,24)
+    sedan(m.x,312+(m.y-220)*.60,1.03+.13*m.turn,false,m.waiting,m.turn)
+    cyclist(m.riderX,380,m.travel/31,m.stopped)
+    if(m.stopped&&u>.55)hint(m.riderX+84,355,25,24)
   }
   c.restore()
   nearFrame()
