@@ -433,6 +433,49 @@ def animated_checks(b,srv):
     check('deep link restores focus to its entry',p.locator('[data-scene="blind"]:focus').count()==1 and not errors)
     p.close()
 
+def scene_review_checks(b,srv,width=390):
+    p=init(b,width)
+    p.set_viewport_size(dict(width=width,height=568 if width==320 else 844))
+    p.goto(url(srv));settled(p)
+    seq(p,'Начать главу|Посмотреть во двор|Водитель|Дальше|К пешеходам|Продолжить чтение')
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    seq(p,'Разделы|Практика')
+    original=state(p)
+    first={'first':False,'last':False,'count':1}
+    assert original['course']['answers']['yard0']==first
+    assert 'sceneReviews' not in original['course']
+    check('story mistake is recommended', 'Разобрать ситуацию' in p.inner_text('.practice-lead'))
+
+    # The same choices in the free scene list must not resolve the error or affect another decision.
+    seq(p,'Дорожные сцены|Под окнами|Пешеход|Дальше|К велосипедистам|К сценам')
+    check('free viewing never writes practice or story results',state(p)==original)
+    p.locator('#nav button').nth(1).click()
+    seq(p,'Разобрать ситуацию')
+    p.keyboard.press('Escape')
+    p.locator('dialog.yard').wait_for(state='detached')
+    check('cancel before answering preserves the error',state(p)==original)
+    if width==320:
+        seq(p,'Разбор ошибок|Под окнами')
+    else:
+        seq(p,'Разобрать ситуацию')
+    seq(p,'Пешеход|Дальше|К велосипедистам|К сценам')
+    check('successful review changes recommendation',fits(p) and 'Разобрать ситуацию' not in p.inner_text('.practice-lead')
+          and 'Ошибки исправлены' in p.inner_text('.mistakes summary'))
+    p.reload();settled(p)
+    p.locator('#nav button').nth(1).click()
+    seq(p,'Разбор ошибок')
+    check('resolved error remains in history after reload',
+          'Исправлено' in p.inner_text('.mistakes') and 'Разобрать ситуацию' not in p.inner_text('.practice-lead'))
+    after=state(p)
+    review=after['course'].pop('sceneReviews')
+    check('only the missed decision has a separate review',review=={'yard0':{'storyCount':1,'correct':True}})
+    check('first answer, skills, bookmark and other progress are intact',
+          after['course']['answers']['yard0']==first and after==original)
+    seq(p,'История|Продолжить чтение')
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    check('reader resumes at the same line after practice','Есть разговор' in p.inner_text('[data-paragraph]:focus'))
+    p.close()
+
 def telegram_story_checks(b,srv):
     # Telegram WebApp bridge stub on mobile Chromium. No #scene routes or injected progress.
     ctx=b.new_context(viewport={'width':393,'height':852},has_touch=True,is_mobile=True,
@@ -630,6 +673,7 @@ def run():
             check('6.0 save '+key,restored[key]==old[key])
         check('6.0 reading position',all(restored['positions'][k]==v for k,v in old['positions'].items()))
         telegram_story_checks(b,srv)
+        scene_review_checks(b,srv)
         quiz_checks(b,srv,s)
         additional(b,srv,s)
         comprehensive(b,srv)

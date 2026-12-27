@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createLearningEngine} from '../src/learning-engine.mjs';
-import {restoreCourse,record} from '../src/chapter-course.mjs';
+import {restoreCourse,record,recordSceneReview} from '../src/chapter-course.mjs';
 import {practicePlan} from '../src/practice-plan.mjs';
 
 const c=JSON.parse(readFileSync(new URL('../content/chapter-01.json',import.meta.url)));
@@ -45,4 +45,40 @@ test('mixed lesson questions follow the engine mapping',()=>{
   const result=plan(answer(engine.empty(),23,false));
   assert.equal(result.skills[4].status,'repair');
   assert.equal(result.action.error.unitId,c.lessons[4].id);
+});
+
+test('scene review resolves only the answered mistakes and preserves the story evidence',()=>{
+  const learning=engine.empty();
+  const course=restoreCourse();
+  record(course,'yard',0,false);
+  record(course,'yard',1,false);
+  record(course,'belt',0,true);
+  const original=structuredClone(course);
+  const current=()=>plan(learning,start,restoreCourse(JSON.parse(JSON.stringify(course))));
+  assert.equal(current().action.scene.i,0);
+  assert.equal(recordSceneReview(course,'belt',0,false),false);
+  assert.equal(recordSceneReview(course,'photo',0,true),false);
+  assert.deepEqual(course,original);
+  recordSceneReview(course,'yard',0,false);
+  assert.equal(current().action.scene.i,0);
+  recordSceneReview(course,'yard',0,true);
+  assert.equal(current().action.scene.i,1);
+  assert.deepEqual(current().sceneErrors.map(e=>e.correct),[true,false]);
+  recordSceneReview(course,'yard',1,true);
+  assert.equal(current().action.kind,'lesson');
+  assert.ok(current().sceneErrors.every(e=>e.correct));
+  assert.deepEqual(current().skills,plan(learning).skills);
+  assert.deepEqual(course.answers,original.answers);
+  record(course,'yard',1,false);
+  assert.equal(current().action.scene.i,1);
+});
+
+test('old saves and invalid or stale review records cannot mask story errors',()=>{
+  const answers={yard0:{first:false,last:false,count:2}};
+  const original=restoreCourse({answers});
+  for(const item of [{correct:true,storyCount:1},{correct:'true',storyCount:2}]){
+    const restored=restoreCourse({answers,sceneReviews:{yard0:item,unknown:item}});
+    assert.deepEqual(restored,original);
+  }
+  assert.equal(plan(engine.empty(),start,original).action.kind,'scene');
 });

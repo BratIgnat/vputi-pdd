@@ -1,5 +1,5 @@
 // A read-only view over the current learning report. No additional scores or storage.
-import {reviewSchedule,scenes} from './chapter-course.mjs?v=80rc3';
+import {reviewSchedule,scenes} from './chapter-course.mjs?v=scene-review1';
 
 export function practicePlan(content,report,course,at){
   const latest=new Map(), missed=new Set();
@@ -14,7 +14,10 @@ export function practicePlan(content,report,course,at){
   for(const [id,,title,,,,count] of scenes){
     for(let i=0;i<count;i++){
       const answer=course.answers[id+i];
-      if(answer&&(!answer.first||!answer.last))sceneErrors.push({id,title,i,correct:answer.last});
+      if(answer&&(!answer.first||!answer.last)){
+        const correct=answer.last||course.sceneReviews?.[id+i]?.correct===true;
+        sceneErrors.push({id,title,i,correct});
+      }
     }
   }
   const skills=report.units.map(unit=>{

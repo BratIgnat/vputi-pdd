@@ -62,6 +62,13 @@ export function restoreCourse(raw){
  const valid=a=>Array.isArray(a)&&a.length<=6&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=3)?a.slice():[]
  const previous=valid(s.previous),exam=valid(s.exam),later=valid(s.later)
  const course={answers,start:Number.isFinite(s.start)&&s.start>0?s.start:null,exam,later,previous:previous.length===6?previous:[],passed:s.passed===true}
+ for(const [key,answer] of Object.entries(answers)){
+  const review=s.sceneReviews?.[key]
+  if(!answer.last&&review?.storyCount===answer.count&&typeof review.correct==='boolean'){
+   course.sceneReviews??={}
+   course.sceneReviews[key]={storyCount:answer.count,correct:review.correct}
+  }
+ }
  for(const field of ['examOrder','laterOrder']){
   const rows=s[field]
   if(Array.isArray(rows)&&rows.length===6&&rows.every(row=>valid(row).length===3&&new Set(row).size===3)){
@@ -82,6 +89,16 @@ export function record(s,id,index,ok){
  if(!keys.includes(key))throw Error('Unknown decision '+key)
  const old=s.answers[key]
  s.answers[key]={first:old?.first??ok,last:ok,count:(old?.count||0)+1}
+ // A new story decision supersedes the review of the previous one.
+ if(s.sceneReviews)delete s.sceneReviews[key]
+}
+export function recordSceneReview(course,id,index,correct){
+ const key=id+index,answer=course.answers[key]
+ if(!keys.includes(key)||answer?.last!==false||typeof correct!=='boolean')return false
+ if(course.sceneReviews?.[key]?.correct)return false
+ course.sceneReviews??={}
+ course.sceneReviews[key]={storyCount:answer.count,correct}
+ return true
 }
 export const score=a=>a.filter(n=>n===1).length
 export const pass=a=>a.length===6&&score(a)>=5&&a.slice(3).every(n=>n===1)

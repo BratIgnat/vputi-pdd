@@ -1,12 +1,12 @@
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
-import {keys,scenes,quiz,restoreCourse,record,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=80rc3";
+import {keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=scene-review1";
 import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
 import {createContentEngine} from "./content-engine.mjs";
 import {createLearningEngine} from "./learning-engine.mjs?v=practice1";
-import {practicePlan} from "./practice-plan.mjs";
+import {practicePlan} from "./practice-plan.mjs?v=scene-review1";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
 import {createAppState} from "./app-state.mjs?v=80";
@@ -137,7 +137,9 @@ try{
   const first=state.metro?.[role]?.first??ok;
   state={...state,metro:{...state.metro,[role]:{first,last:ok,at:now()}}};save()
  }
- function launchScene(id,test=false,index=0){
+ function launchScene(id,mode='story',index=0){
+  const test=mode!=='story';
+  let corrected=false;
   if(document.querySelector('dialog.yard[open]'))return;
   const from=page,episode=epId,opener=document.activeElement;
   if(!test)recordPosition();
@@ -151,6 +153,7 @@ try{
    dialog.remove();
    if(!parents[page])try{tg?.BackButton?.hide()}catch{}
    if(from!==page||episode!==epId)return;
+   if(corrected){renderAtTop();return}
    if(test||!done){
     const focusBack=opener?.isConnected&&opener!==document.body?opener:view.querySelector('[data-scene="'+id+'"]');
     focusBack?.focus({preventScroll:true});
@@ -185,7 +188,15 @@ try{
    try{
     renderScene(dialog,{
      id,test,transfer,title,day:byScene.get(id)?.[1],
-     mark(index,ok){if(!test){record(state.course,id,index,ok);save()}},
+     mark(step,ok){
+      if(mode==='story'){
+       record(state.course,id,step,ok);
+       save()
+      }else if(mode==='review'&&recordSceneReview(state.course,id,step,ok)){
+       corrected ||= ok;
+       save()
+      }
+     },
      dark:getComputedStyle(document.documentElement).colorScheme==="dark",sound:state.roadSound,motion:state.roadMotion,large:['large','xlarge'].includes(state.preferences.readingSize),
      onSound(enabled){state={...state,roadSound:enabled};save()},
      onMotion(enabled){state={...state,roadMotion:enabled};save()},
@@ -201,7 +212,7 @@ try{
   const done=reread?reread.done.has(id):hasScene(id);
   const optional=!reread&&(state.story.readIds.includes(ep.id)||(state.positions[ep.id]?.paragraph??0)>index);
   const row=byScene.get(id);
-  const trigger=button(done?'Повторить · '+row[2]:row[3],()=>launchScene(id,false,index),parent,(done?quiet:primary)+' yard-entry');
+  const trigger=button(done?'Повторить · '+row[2]:row[3],()=>launchScene(id,'story',index),parent,(done?quiet:primary)+' yard-entry');
   if(!done&&!optional)trigger.dataset.paragraph=index;
   return !done&&!optional
  }
@@ -364,7 +375,7 @@ try{
    'В последней попытке была ошибка. Разбери её и попробуй другой пример.',
    'Разобрать ошибку',()=>showMistake(error)];
   if(kind==='scene')return [scene.title,'В сцене возникла трудность. Вернись к решению и сравни последствия.',
-   'Разобрать ситуацию',()=>launchScene(scene.id,true)];
+   'Разобрать ситуацию',()=>launchScene(scene.id,'review')];
   if(kind==='lesson'){
    const started=plan.report.attempts||Object.keys(state.course.answers).length;
    return [unit.title,started?'Следующая тема для самостоятельной практики.':
@@ -372,7 +383,7 @@ try{
     started?'Открыть тему':'Начать первый урок',()=>openLesson(unit.id)]
   }
   return ['Заметь опасность','Найди участок дороги, который не виден водителю.',
-   'Тренировать внимание',()=>launchScene('blind',true)]
+   'Тренировать внимание',()=>launchScene('blind','preview')]
  }
  function recommendation(plan,parent=view){
   const compact=parent!==view;
@@ -437,7 +448,7 @@ try{
   }
   for(const {id,title,i,correct} of sceneErrors){
    button(title+' · '+decisionNames[id][i]+(correct?' · Исправлено':''),
-    ()=>launchScene(id,true),group,'topic-link')
+    ()=>launchScene(id,correct?'preview':'review'),group,'topic-link')
   }
  }
  function practice(){
@@ -452,9 +463,9 @@ try{
    practiceLink(group,'А что, если…?',transfer.title+' · '+transfer.purpose,'fork',()=>go('transfer'));
    button(state.metro?.transfer?'Решить задачу ещё раз':'Решить задачу о переходе',()=>go('transfer'),group,quiet)
   }else{
-   practiceLink(view,'А что, если…?','К метро · Сравни условия у перехода','fork',()=>launchScene('metro',true))
+   practiceLink(view,'А что, если…?','К метро · Сравни условия у перехода','fork',()=>launchScene('metro','preview'))
   }
-  practiceLink(view,'Тренировка внимания','За фургоном · Заметь опасность','eye',()=>launchScene('blind',true));
+  practiceLink(view,'Тренировка внимания','За фургоном · Заметь опасность','eye',()=>launchScene('blind','preview'));
   const lessons=practiceGroup('Уроки по темам','Выбери тему и реши задания','story');
   for(const lesson of c.lessons){
    const n=c.questions.filter(q=>q.lessonId===lesson.id).length;
@@ -546,7 +557,7 @@ try{
    node('p',q,b);node('p','Твой ответ · '+quiz[base+i][n],b)
    if(n!==1)node('strong',right,b)
    node('p',reason,b);b.insertAdjacentHTML('beforeend',ruleCard(rule,base+i===8?'belt':scene))
-   if(n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,true),b)
+   if(n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
   }
   if(!later)button('Пройти заново',()=>{if(retryExam(s)){save();renderAtTop()}},view,quiet)
   button('К прогрессу',()=>go('progress'),view,primary)
@@ -640,12 +651,12 @@ try{
  node("p","Здесь можно пройти любую сцену без записи результата. В истории первая попытка сохраняется.",view,"vp-meta");
  const list=node("div",undefined,view,"scene-list");
  for(const [id,day,label] of chapterScenes){
-  const b=button("",()=>launchScene(id,true),list,"scene-jump");
+  const b=button("",()=>launchScene(id,'preview'),list,"scene-jump");
   b.dataset.scene=id;
   node("span",day,b,"vp-meta");node("strong",label,b);node("span","›",b).setAttribute("aria-hidden","true")
  }
  const video=node('details',undefined,view,'toc');
- node('summary','Видео к главе',video);button('Две сцены во дворе · 44 секунды',()=>launchScene('film',true),video,quiet);
+ node('summary','Видео к главе',video);button('Две сцены во дворе · 44 секунды',()=>launchScene('film','preview'),video,quiet);
  }else if(page==="story"){
  home();
  }else if(page==="reader"){
@@ -753,12 +764,13 @@ try{
   node('h3',label,log)
   for(let i=0;i<n;i++){
    const a=state.course.answers[id+i]
-   const status=!a?'Впереди':!a.last?'Повторить':a.first?'Верно':'Исправлено'
+   const reviewed=state.course.sceneReviews?.[id+i]?.correct;
+   const status=!a?'Впереди':reviewed?'Исправлено в практике':!a.last?'Повторить':a.first?'Верно':'Исправлено'
    node('p',decisionNames[id][i]+' · '+status,log,'vp-meta')
   }
  }
 
- if(state.repeatYard&&story.canRead(state.story,yardEpisode))button("Повторить · пешеход у выезда",()=>launchScene("walk",true),log)
+ if(state.repeatYard&&!state.course.sceneReviews?.walk1?.correct&&story.canRead(state.story,yardEpisode))button("Повторить · пешеход у выезда",()=>launchScene("walk",'preview'),log)
  if(hasScene('metro')||state.metro?.driver){
   const t=state.metro.transfer;
   node('h3',transfer.title,log)
@@ -776,8 +788,8 @@ try{
  }
  }
  if(location.hash==="#chapter"){page="story";render()}
- else if(byScene.has(location.hash.slice(1))){page="scenes";render();launchScene(location.hash.slice(1),true)}
- else if(location.hash==="#scenes"||location.hash==="#film"){page="scenes";render();if(location.hash==="#film")launchScene("film",true)}
+ else if(byScene.has(location.hash.slice(1))){page="scenes";render();launchScene(location.hash.slice(1),'preview')}
+ else if(location.hash==="#scenes"||location.hash==="#film"){page="scenes";render();if(location.hash==="#film")launchScene("film",'preview')}
  else render();
  save();
  if(state.roadSound)preloadAudio();
