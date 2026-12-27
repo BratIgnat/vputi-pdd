@@ -1,4 +1,5 @@
 // Chapter I. Window, pavement and driver's seat. All artwork is drawn at 960 x 540.
+import {drawCafeSedan} from './cafe-sedan.mjs'
 const streets = new Map()
 const clip = t => Math.max(0, Math.min(1, t))
 const ease = t => clip(t)**2 * (3 - 2*clip(t))
@@ -152,8 +153,7 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
     at(x,y,s,()=>{
       oval(0,0,131,12,'#10181992')
       oval(0,10,106,5,red?'#d377342e':'#4379a230')
-      // Use one complete view at a time; the trajectory still supplies yaw.
-      const body=red?art.amber:turn<.26?art.sedan:turn<.74?art.quarter:art.nose
+      const body=red?art.amber:art.sedan
       if(ready(body)){
         const w=154+88*Math.cos(turn*Math.PI/2),h=91+13*Math.sin(turn*Math.PI/2)
         const left=(1-turn)*3-w/2
@@ -590,7 +590,13 @@ export function streetArt(ctx,id,i,t,answer,action,facade,driver=false,art={}) {
       c.restore()
       line('#ffe2a9',3,626,402,639,416,649,399)
     }
-    sedan(m.x,312+(m.y-220)*.60,1.03+.13*m.turn,false,m.waiting,m.turn)
+    const y=312+(m.y-220)*.60,s=1.03+.13*m.turn
+    if(ready(art.sedan)&&ready(art.nose)){
+      at(m.x,y,s,()=>{
+        drawCafeSedan(c,art,m)
+        if(m.waiting)glow(-111,-44,23,'#f9400cdc')
+      })
+    }else sedan(m.x,y,s,false,m.waiting,m.turn)
     cyclist(m.riderX,380,m.travel/31,m.stopped)
     if(m.stopped&&u>.55)hint(m.riderX+84,355,25,24)
   }

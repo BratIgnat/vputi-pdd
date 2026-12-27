@@ -4,6 +4,7 @@ import {variants,takes,takeAt} from '../src/scene-notes.mjs'
 import {scenes} from '../src/chapter-course.mjs'
 import {ruleCard} from '../src/rules.mjs'
 import {hazardPosition,blindFrame,parkedVan,cafeFrame} from '../src/street-art.mjs'
+import {wheelTravel} from '../src/cafe-sedan.mjs'
 
 test('every scene outside Metro has a distinct optional variation with a rule',()=>{
  assert.deepEqual(Object.keys(variants).sort(),scenes.map(s=>s[0]).filter(id=>id!=='metro').sort())
@@ -40,6 +41,22 @@ test('cafe turn clears the rear wheel or forces the courier to stop without cont
   assert.equal(end.stopped,!ok)
   assert.equal(end.x,end.drive)
   assert.equal(end.y-119>366,ok)
+ }
+})
+
+test('cafe wheels roll continuously and stay still during the yield and the forced stop',()=>{
+ for(const ok of [true,false]){
+  let prev=cafeFrame(0,0,ok)
+  assert.equal(wheelTravel(prev),0)
+  for(let n=1;n<=500;n++){
+   const m=cafeFrame(0,n/500,ok)
+   const step=wheelTravel(m)-wheelTravel(prev)
+   assert.ok(step>=0 && step<3)
+   if(m.waiting||(!ok&&n>310))assert.equal(step,0)
+   if(m.turn>0&&m.turn<1)assert.ok(step>0)
+   prev=m
+  }
+  assert.equal(wheelTravel(prev),152+Math.PI/2*Math.hypot(71,72)+(ok?150:0))
  }
 })
 
