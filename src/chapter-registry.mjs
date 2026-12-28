@@ -47,5 +47,17 @@ export async function loadChapter(id, read=readJSON){
   });
   const learning = createLearningEngine(content,entry.learning);
   const store = createAppState(content,simulations,story,learning,course);
-  return {content,simulations,story,learning,store,course,points};
+  function submitFinal(state,option,at){
+    const s=state.course;
+    if(!course.submit(s,option,false,at))return false;
+    if(s.exam.length===course.size&&content.questions.some(q=>q.reviewDays)&&!state.learning.reviewPlan){
+      const missed=course.quiz.slice(0,course.size).flatMap((row,i)=>{
+        const lesson=points.find(p=>p.id===row[6])?.question?.lessonId;
+        return s.firstExam?.[i]!==1&&lesson?[lesson]:[];
+      });
+      state.learning=learning.assignReviews(state.learning,at,missed);
+    }
+    return true;
+  }
+  return {content,simulations,story,learning,store,course,points,submitFinal};
 }

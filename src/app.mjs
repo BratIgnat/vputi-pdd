@@ -37,7 +37,8 @@ try{
  const firstChapter=chapterId===mainChapterId;
  const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
  const chapterLabel=firstChapter?'Глава первая':'Глава вторая · Тестовая версия';
- const {content:c,simulations:d,story,learning,store,course:rules,points}=await loadChapter(chapterId);
+ const {content:c,simulations:d,story,learning,store,course:rules,points,submitFinal}=await loadChapter(chapterId);
+ const practiceQuestions=c.questions.filter(q=>!q.reviewDays);
  const {keys,scenes,quiz,record,recordSceneReview,submit,due,reviewSchedule,
   score,pass,choiceOrder,retryExam,size:examSize}=rules;
  const sim=chapters[chapterId].simulations?createSimulationEngine(d,c):null;
@@ -289,7 +290,8 @@ try{
    const left=keys.length-answered();
    return ['Продолжить · '+missing[2],'Глава прочитана. Осталось '+left+' '+plural(left,'задание','задания','заданий')+'.',()=>launchScene(missing[0])]
   }
-  if(s.exam.length<examSize)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из '+examSize+'.':firstChapter?'Глава прочитана. Впереди шесть вопросов.':'Впереди тестовый вопрос по понедельнику.',()=>go('final')];
+  if(s.exam.length<examSize)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из '+examSize+'.':firstChapter?'Глава прочитана. Впереди шесть вопросов.':'Впереди восемь вопросов. Разбор откроется после всех ответов.',()=>go('final')];
+  if(!rules.scored)return ['Разобрать ответы','Итоговая проверка · '+score(s.exam)+' из '+examSize,()=>go('final')];
   if(!pass(s.exam))return ['Разобрать ошибки','Проверка главы завершена.',()=>go('final')];
   if(due(s)&&due(s)<=now())return [reviewLabel(),'Пора вспомнить дорожные ситуации из главы.',()=>go('spaced')];
   return ['Пройти главу заново','Глава прочитана, проверка пройдена. Результаты сохранятся.',repeatChapter]
@@ -474,12 +476,12 @@ try{
    detail.dataset.mistake=q.id;
    node('summary',(entry.correct?'Исправлено · ':'')+q.question,detail);
    node('p',q.feedback,detail);
-   const other=c.questions.filter(x=>x.lessonId===entry.unitId&&x.id!==q.id);
+   const other=practiceQuestions.filter(x=>x.lessonId===entry.unitId&&x.id!==q.id);
    const example=other.find(x=>!plan.report.outcomes.some(o=>o.questionId===x.id))||other[0];
    if(example)button('Другой пример по теме',()=>{
     lessonOrigin='practice';
     lessonId=example.lessonId;
-    questionIndex=c.questions.filter(x=>x.lessonId===lessonId).indexOf(example);
+    questionIndex=practiceQuestions.filter(x=>x.lessonId===lessonId).indexOf(example);
     go('question')
    },detail)
   }
@@ -507,7 +509,7 @@ try{
   }
   const lessons=practiceGroup('Уроки по темам','Выбери тему и реши задания','story');
   for(const lesson of c.lessons){
-   const n=c.questions.filter(q=>q.lessonId===lesson.id).length;
+   const n=practiceQuestions.filter(q=>q.lessonId===lesson.id).length;
    const link=button('',()=>openLesson(lesson.id),lessons,'topic-link');
    node('span',lesson.title,link);
    node('small',n+' '+plural(n,'задание','задания','заданий'),link,'vp-meta')
@@ -556,7 +558,7 @@ try{
   if(!s.start){node("span","Проверка откроется после финала главы.",block,"vp-meta");return}
   if(s.exam.length<examSize)node('span','Итоговая проверка · '+s.exam.length+' из ' +examSize,block,'vp-meta')
   if(s.exam.length===examSize){
-   const first=s.firstExam?.length===examSize&&score(s.firstExam)!==score(s.exam)
+   const first=s.firstExam?.length===examSize&&(!rules.scored||score(s.firstExam)!==score(s.exam))
    node('strong',(pass(s.exam)?'Проверка пройдена':'Последняя попытка')+' · '+score(s.exam)+' из ' +examSize+(first?' (с первой попытки — '+score(s.firstExam)+' из '+examSize+')':''),block);
    if(!pass(s.exam)&&s.passed)node('span','Предыдущий зачёт сохранён.',block,'vp-meta')
   }
@@ -567,6 +569,17 @@ try{
   if(page==='final'&&finalOrigin==='exam')backLink("Экзамен")
   else if(page==="spaced"&&reviewOrigin==="practice")backLink("Практика")
   else backLink("К прогрессу",()=>go("progress"))
+  if(!later&&s.needsBriefing){
+   head('Перед проверкой',c.chapter.title)
+   node('p','В разборы ситуаций добавились важные условия. Прочитай их перед самостоятельной проверкой.')
+   for(const point of points){
+    if(!point.question?.debrief||!s.answers[point.id+'0'])continue
+    node('h3',byScene.get(point.id)[2])
+    node('p',point.question.debrief)
+   }
+   button('Начать проверку',()=>{delete s.needsBriefing;save();renderAtTop()},view,primary)
+   return
+  }
   const showResults=page==='history'||a.length===examSize||(later&&due(s)>now())
   if(!showResults){
    const index=a.length,question=quiz[base+index]
@@ -580,7 +593,7 @@ try{
    for(const n of order)button(question[n],()=>{
     if(sent||a.length!==index)return
     sent=true
-    if(submit(s,n,later,now()))save()
+    if(later?submit(s,n,true,now()):submitFinal(state,n,now()))save()
     if(later&&a.length%2===0)page='history'
     renderAtTop()
    },row,'vp-btn--full')
@@ -589,12 +602,19 @@ try{
   }
   head(score(a)+' из '+a.length,later?'Отложенные задания':pass(a)?'Проверка пройдена':'Разбор попытки')
   if(firstChapter&&!later&&!pass(a))node('p','Для зачёта нужны пять верных ответов из шести, включая задания 4, 5 и 6. Повтори сцены у вопросов, вызвавших трудности.')
+  if(!rules.scored&&s.firstExam?.length===examSize){
+   node('p','Первая попытка · '+score(s.firstExam)+' из '+examSize,view,'vp-meta')
+  }
   for(const [i,n] of a.entries()){
    const [q,right,,,reason,rule,scene]=quiz[base+i]
    const b=section()
    b.append(answerStatus(n===1,(i+1)+' · '+(n===1?'Верно':'Неверно')))
-   node('p',q,b);node('p','Твой ответ · '+quiz[base+i][n],b)
-   if(n!==1)node('strong',right,b)
+   node('p',q,b)
+   if(rules.scored||n!==1)node('p','Твой ответ · '+quiz[base+i][n],b)
+   if(!rules.scored){
+    if(s.firstExam?.[i]&&s.firstExam[i]!==n)node('p','В первый раз · '+quiz[base+i][s.firstExam[i]],b,'vp-meta')
+    node('strong','Правильный ответ · '+right,b)
+   }else if(n!==1)node('strong',right,b)
    node('p',reason,b);b.insertAdjacentHTML('beforeend',ruleCard(rule,base+i===8?'belt':scene))
    if(n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
   }
@@ -661,10 +681,10 @@ try{
   const course=state.course;
   if(course.start){
    const done=course.exam.length===examSize;
-   node('p',done?'Результат проверки · '+score(course.exam)+' из ' +examSize:firstChapter?'Шесть вопросов по первой главе.':'Тестовый вопрос по понедельнику.',test,'vp-meta');
+   node('p',done?'Результат проверки · '+score(course.exam)+' из ' +examSize:firstChapter?'Шесть вопросов по первой главе.':'Восемь вопросов по второй главе.',test,'vp-meta');
    button(done?'Разобрать ответы':course.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),test,primary)
   }else{
-   node('p',firstChapter?'Шесть вопросов откроются после финала «До субботы».':'Тестовый вопрос откроется после завершения главы.',test);
+   node('p',firstChapter?'Шесть вопросов откроются после финала «До субботы».':'Восемь вопросов откроются после завершения главы.',test);
    const [label,,run]=nextStep();
    button(label,run,test,primary)
   }
@@ -777,7 +797,7 @@ try{
  backLink(lessonOrigin==="progress"?"Мой путь":"Практика");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"Урок");node("p",l.objective);node("p",l.explanation);view.insertAdjacentHTML("beforeend",ruleCard(l.clauses,['yard','photo','cafe','car'][c.lessons.indexOf(l)]));node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);if(sim)for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
  }else if(page==="question"||page==="sceneQuestion"){
   const task=page==='sceneQuestion'?choice:null;
-  const qs=task?[task.variation?task.point.followUp:task.point.question]:c.questions.filter(q=>q.lessonId===lessonId);
+  const qs=task?[task.variation?task.point.followUp:task.point.question]:practiceQuestions.filter(q=>q.lessonId===lessonId);
   const q=qs[task?0:questionIndex];
   backLink(task?'Назад':'Урок');
   if(task)head(task.variation?'А что, если…?':byScene.get(task.point.id)[2],c.chapter.title);
@@ -844,7 +864,7 @@ try{
  }
  }else if(page==="review"){
  backLink(reviewOrigin==="practice"?"Практика":"Мой путь");head("Повторение по темам");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Тема вернётся через день.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
- else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=r.state;reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p","Сейчас нет заданий для повторения. Можно потренироваться в дорожных сценах.");const dates=report().units.filter(u=>u.availableAt>now()).map(u=>u.availableAt);if(dates.length)node("p","Ближайшее повторение — "+dateText(Math.min(...dates)));button("Тренироваться сейчас",()=>go("scenes"),view,primary)}}
+ else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);if(q.context)node('p',q.context);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=firstChapter?r.state:{...state,learning:r.state.learning};reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p",firstChapter?"Сейчас нет заданий для повторения. Можно потренироваться в дорожных сценах.":"Сейчас нет заданий для повторения.");const dates=report().units.filter(u=>u.availableAt>now()).map(u=>u.availableAt);if(dates.length)node("p","Ближайшее повторение — "+dateText(Math.min(...dates)));button(firstChapter?"Тренироваться сейчас":"К практике",()=>go(firstChapter?"scenes":"practice"),view,primary)}}
  }else if(page==="progress"){
  titleBlock('Мой путь',chapterLabel+'  ·  '+c.chapter.title);
  const plan=practiceState();

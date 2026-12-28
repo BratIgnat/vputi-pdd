@@ -43,6 +43,9 @@ export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning?
   const qmap=new Map(c.questions.map(q=>[q.id,q]));
   const unitMap=new Map(units.map(u=>[u.id,u]));
   const transfer=new Set(policy.transfer);
+  const personal=c.questions.filter(q=>q.reviewDays);
+  const targets=q=>[q.lessonId,q.alsoFor].filter(Boolean);
+  for(const q of personal)assert(Number.isInteger(q.reviewDays)&&q.reviewDays>0&&targets(q).every(id=>unitMap.has(id)),'Invalid personal review');
   const map=new Map(c.questions.map(q=>{
     const unitId=policy.questionUnits?.[q.id]??q.lessonId;
     assert(unitMap.has(unitId),"Unmapped question "+q.id);
@@ -66,17 +69,47 @@ export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning?
       }else continue;
       last=ev.at;
     }
-    return {version:1,events,legacyRead:[...new Set((Array.isArray(s.legacyRead)?s.legacyRead:[]).filter(id=>unitMap.has(id)))],legacyAnswers:Object.fromEntries(Object.entries(s.legacyAnswers&&typeof s.legacyAnswers==="object"?s.legacyAnswers:{}).filter(([id,opt])=>qmap.get(id)?.options.some(o=>o.id===opt)))};
+    const plan=s.reviewPlan;
+    let reviewPlan;
+    if(personal.length&&time(plan?.at)&&Array.isArray(plan.items)&&Array.isArray(plan.skills)){
+      const items=plan.items.filter(item=>{
+        const q=qmap.get(item?.questionId);
+        return q?.reviewDays&&targets(q).includes(item.unitId);
+      }).map(({questionId,unitId})=>({questionId,unitId}));
+      reviewPlan={at:plan.at,items,skills:plan.skills.filter(id=>unitMap.has(id))};
+    }
+    return {version:1,events,...(reviewPlan?{reviewPlan}:{}),legacyRead:[...new Set((Array.isArray(s.legacyRead)?s.legacyRead:[]).filter(id=>unitMap.has(id)))],legacyAnswers:Object.fromEntries(Object.entries(s.legacyAnswers&&typeof s.legacyAnswers==="object"?s.legacyAnswers:{}).filter(([id,opt])=>qmap.get(id)?.options.some(o=>o.id===opt)))};
   }
   function lessonRevision(id){const l=c.lessons.find(x=>x.id===id);return JSON.stringify([l.title,l.objective,l.explanation,l.clauses])}
   function migrate(contentState){return clean({...empty(),legacyRead:contentState?.lessonIds,legacyAnswers:contentState?.answers})}
+  // Only the first completed final sets the initial schedule. Retakes do not move it.
+  function assignReviews(input,at,missed=[]){
+    if(!personal.length||input.reviewPlan)return input;
+    const s=clean(input),report=derive(s,at);
+    const weak=new Set([...missed,...report.outcomes.filter(o=>!o.correct).map(o=>o.unitId)]);
+    const rank=id=>report.units.find(u=>u.id===id).distinctFirstCorrect;
+    const items=[];
+    for(const q of personal){
+      const unitId=targets(q).filter(id=>weak.has(id)).sort((a,b)=>rank(a)-rank(b))[0];
+      if(unitId)items.push({questionId:q.id,unitId});
+    }
+    if(!weak.size){
+      const [pick]=personal.flatMap(q=>targets(q).map(unitId=>({unitId,questionId:q.id})))
+        .sort((a,b)=>rank(a.unitId)-rank(b.unitId));
+      items.push(pick);
+    }
+    return {...s,reviewPlan:{at,items,skills:[...weak]}};
+  }
   function derive(input,now){
     const s=clean(input),stats=new Map(units.map(u=>[u.id,{...u,read:s.legacyRead.includes(u.id),attempts:0,wrong:0,independentCorrect:new Set(),transferCorrect:false,step:0,dueAt:null,lastExposure:0,lastAttempt:0,seen:new Map(),lastResult:null}]));
+    const plan=s.reviewPlan;
+    const assigned=new Map(plan?.items.map(i=>[i.questionId,i.unitId]));
     const outcomes=[];
     for(const ev of s.events){
       if(ev.at>now)continue;
       if(ev.type==="read"){const u=stats.get(ev.unitId);u.read=true;u.lastExposure=ev.at;if(u.dueAt===null)u.dueAt=ev.at+DAY;continue}
-      const q=qmap.get(ev.questionId),meta=map.get(q.id),u=stats.get(meta.unitId),last=u.seen.get(q.id);
+      const q=qmap.get(ev.questionId),meta=map.get(q.id),u=stats.get(assigned.get(q.id)??meta.unitId),last=u.seen.get(q.id);
+      if(!last&&assigned.has(q.id))u.dueAt=plan.at+q.reviewDays*DAY;
       const correct=ev.optionId===q.correctOptionId;
       const fresh=ev.mode!=="hinted"&&!last&&!Object.hasOwn(s.legacyAnswers,q.id);
       const independent=fresh||(!last?false:ev.at-last.at>=DAY);
@@ -100,11 +133,20 @@ export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning?
     const result=[...stats.values()].map(u=>{
       const demonstrated=u.independentCorrect.size>=2;
       const stage=demonstrated&&u.transferCorrect&&u.step>=2?"retained":demonstrated&&u.transferCorrect?"applied":demonstrated?"understood":u.read||u.attempts?"introduced":"unseen";
+      // Reserve new contexts for their own dates, then continue ordinary spaced review.
+      const pending=personal.filter(q=>assigned.get(q.id)===u.id&&!u.seen.has(q.id))
+        .sort((a,b)=>a.reviewDays-b.reviewDays)[0];
+      // A missed personal case must be repairable even when a later case uses the same skill.
+      const retry=personal.find(q=>assigned.get(q.id)===u.id&&u.seen.get(q.id)?.correct===false);
+      if(retry)u.dueAt=u.seen.get(retry.id).at+DAY;
+      else if(pending)u.dueAt=plan.at+pending.reviewDays*DAY;
+      else if(plan&&!plan.skills.includes(u.id)&&u.lastAttempt<=plan.at)u.dueAt=null;
+      else if(plan&&plan.skills.includes(u.id)&&u.lastAttempt<=plan.at)u.dueAt=plan.at+DAY;
       const overdue=u.dueAt!==null&&u.dueAt<=now;
-      const candidates=c.questions.filter(q=>map.get(q.id).unitId===u.id&&(u.seen.has(q.id)||!Object.hasOwn(s.legacyAnswers,q.id)))
+      const candidates=c.questions.filter(q=>!q.reviewDays&&map.get(q.id).unitId===u.id&&(u.seen.has(q.id)||!Object.hasOwn(s.legacyAnswers,q.id)))
         .sort((a,b)=>Number(u.seen.has(a.id))-Number(u.seen.has(b.id))||(u.seen.get(a.id)?.at||0)-(u.seen.get(b.id)?.at||0));
       // The first unseen item, otherwise the least recently attempted one, becomes eligible first.
-      const candidate=candidates[0],last=u.seen.get(candidate?.id)
+      const candidate=retry??pending??candidates[0],last=u.seen.get(candidate?.id)
       const availableAt=u.dueAt===null||!candidate?null:Math.max(u.dueAt,u.lastExposure+10*MIN,u.lastAttempt+10*MIN,last?last.at+DAY:0)
       const reviewQuestion=availableAt!==null&&now>=availableAt?candidate.id:null
       return {id:u.id,title:u.title,stage,read:u.read,attempts:u.attempts,wrong:u.wrong,distinctFirstCorrect:u.independentCorrect.size,transferCandidate:u.transferCorrect,reviewStep:u.step,dueAt:u.dueAt,availableAt,overdue,reviewQuestion,needsTransfer:!c.questions.some(q=>map.get(q.id).unitId===u.id&&map.get(q.id).kind==="transfer-candidate")};
@@ -122,10 +164,11 @@ export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning?
   }
   function answer(s,id,opt,at,mode="practice"){
     const q=qmap.get(id);assert(q?.options.some(o=>o.id===opt)&&["practice","review","hinted"].includes(mode),"Invalid answer");
+    if(q.reviewDays)assert(mode==='review','Personal review is not practice');
     if(mode==="review")assert(derive(s,at).reviewQueue.some(x=>x.questionId===id),"Review not due or question unavailable");
     const state=append(s,{type:"answer",questionId:id,optionId:opt,mode,at,revision:map.get(id).revision});
     const result=derive(state,at).outcomes.at(-1);
     return {state,...result,feedback:q.feedback};
   }
-  return {empty,clean,migrate,derive,read,answer,hasUnit:id=>unitMap.has(id),intervals:[...intervals]};
+  return {empty,clean,migrate,derive,read,answer,assignReviews,hasUnit:id=>unitMap.has(id),intervals:[...intervals]};
 }

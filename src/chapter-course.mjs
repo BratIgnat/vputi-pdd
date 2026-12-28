@@ -2,9 +2,10 @@ import first from '../content/course-01.mjs'
 
 export function createCourse(config){
  const {chapterId,legacySave,scenes,exam,later:laterQuestions,minimum,required,reviewDays}=config
+ const scored=minimum!==null
  const size=exam.length,quiz=[...exam,...laterQuestions]
  const ids=new Set(scenes.map(row=>row[0]))
- if(!size||!Number.isInteger(minimum)||minimum<1||minimum>size||
+ if(!size||(scored&&(!Number.isInteger(minimum)||minimum<1||minimum>size))||
     required.some(n=>!Number.isInteger(n)||n<1||n>size)||
     laterQuestions.length!==reviewDays.length*2||(laterQuestions.length&&laterQuestions.length!==size)||
     quiz.some(row=>row.length!==7||!ids.has(row[6])))throw Error('Invalid exam '+chapterId)
@@ -41,7 +42,12 @@ export function createCourse(config){
   return true
  }
  function restoreCourse(raw){
-  const s=(raw?.chapterId===chapterId||legacySave&&raw&&!Object.hasOwn(raw,'chapterId'))?raw:{}
+  let s=(raw?.chapterId===chapterId||legacySave&&raw&&!Object.hasOwn(raw,'chapterId'))?raw:{}
+  // A one-answer pilot cannot be distinguished from an interrupted final by length.
+  if(config.examVersion && s.examVersion!==config.examVersion){
+   s={answers:s.answers,sceneReviews:s.sceneReviews,start:s.start,
+      needsBriefing:!!Object.keys(s.answers??{}).length}
+  }
   const answers={}
   for(const key of keys){
    const a=s.answers?.[key]
@@ -51,6 +57,11 @@ export function createCourse(config){
   const previous=valid(s.previous),exam=valid(s.exam),later=valid(s.later,laterQuestions.length)
   const course={answers,start:Number.isFinite(s.start)&&s.start>0?s.start:null,exam,later,previous:previous.length===size?previous:[],passed:s.passed===true}
   if(!legacySave)course.chapterId=chapterId
+  if(config.examVersion){
+   course.examVersion=config.examVersion
+   if(s.needsBriefing&&!exam.length)course.needsBriefing=true
+   if(!scored)course.passed=false
+  }
   for(const [key,answer] of Object.entries(answers)){
    const review=s.sceneReviews?.[key]
    if(!answer.last&&review?.storyCount===answer.count&&typeof review.correct==='boolean'){
@@ -90,7 +101,7 @@ export function createCourse(config){
   return true
  }
  const score=a=>a.filter(n=>n===1).length
- const pass=a=>a.length===size&&score(a)>=minimum&&required.every(n=>a[n-1]===1)
+ const pass=a=>scored&&a.length===size&&score(a)>=minimum&&required.every(n=>a[n-1]===1)
  function due(s,pair=Math.floor(s.later.length/2)){
   const days=reviewDays[pair]
   return days&&s.start?s.start+86400000*days:null
@@ -114,7 +125,7 @@ export function createCourse(config){
   return true
  }
  if(new Set(keys).size!==keys.length)throw Error('Duplicate decision key '+chapterId)
- return {chapterId,size,keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
+ return {chapterId,size,scored,keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
 }
 
 // Existing callers of the first chapter keep their synchronous API.

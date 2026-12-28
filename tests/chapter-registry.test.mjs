@@ -42,7 +42,8 @@ test('chapter two connects all seven decisions and illustration markers in manus
   ]);
   assert.equal(content.assets.length,7);
   assert.equal(content.lessons.length,7);
-  assert.equal(content.questions.length,14);
+  assert.equal(content.questions.filter(q=>!q.reviewDays).length,14);
+  assert.equal(content.questions.filter(q=>q.reviewDays).length,5);
   assert.deepEqual(points.map(p=>[p.ep.slice(-2),p.paragraph]),
     [['01',88],['02',40],['02',47],['03',42],['03',96],['04',40],['05',87]]);
   assert.deepEqual(points.map(p=>p.question.correctOptionId),
@@ -108,7 +109,7 @@ test('scene anchors must be unique and point to a real task in the episode',asyn
   }),/Invalid scene task/);
 });
 
-test('legacy saves and the one-question course cannot import each other’s results',async()=>{
+test('legacy saves and the second chapter cannot import each other’s results',async()=>{
   const {course:first} = await loadChapter(mainChapterId,read);
   const {course:second,points} = await loadChapter(pilot,read);
   const original = first.restoreCourse({exam:[1],later:[3,2],start:now});

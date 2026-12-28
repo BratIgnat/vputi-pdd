@@ -1,6 +1,7 @@
 """Run separately from the reader suite, in fresh Chromium contexts."""
 import json, os
 from playwright.sync_api import sync_playwright
+from chapter_final import FINAL
 from browser import ROOT, server
 
 
@@ -56,16 +57,17 @@ def check(browser, url, width, option, expected):
     assert page.locator("output").inner_text().startswith(expected)
     assert json.loads(read(second_key)) == before_exam
     advance("Итоговая проверка")
-    click("Закрытая площадка, механика только с дополнительным тормозом")
-    page.get_by_text("Повтори задание", exact=True).wait_for()
-    click("Пройти заново")
-    click("Закрытая площадка, автомат с дополнительным тормозом")
-    page.get_by_text("Проверка пройдена", exact=True).wait_for()
+    for start in [False, True]:
+        for index, (answer,_) in enumerate(FINAL):
+            click('Тихая улица, мастер, полностью оборудованная машина' if not start and index==0 else answer)
+        page.get_by_text('Результат · '+('8' if start else '7')+' из 8',exact=True).wait_for()
+        if not start:
+            click("Пройти заново")
     second = read(second_key)
     course = json.loads(second)["course"]
-    assert course["firstExam"] == [2] and course["exam"] == [1] and course["passed"]
+    assert course["firstExam"] == [3]+[1]*7 and course["exam"] == [1]*8 and not course["passed"]
     page.reload()
-    page.get_by_text("Проверка пройдена", exact=True).wait_for()
+    page.get_by_text("Результат · 8 из 8", exact=True).wait_for()
     click("Глава 1")
     title("До субботы")
     page.reload()
@@ -73,7 +75,7 @@ def check(browser, url, width, option, expected):
     assert page.locator("main p").first.inner_text() == anchor
     click("Глава 2")
     title("Вечерняя группа")
-    page.get_by_text("Проверка пройдена", exact=True).wait_for()
+    page.get_by_text("Результат · 8 из 8", exact=True).wait_for()
     assert read(first_key) == first and read(second_key) == second
     assert read("vp_app_30") == "untouched"
     assert not errors, errors

@@ -13,7 +13,7 @@ function add(tag,text,parent=main){
 }
 
 async function open(){
-  const {content,store,course,points} = await loadChapter(id);
+  const {content,store,course,points,submitFinal} = await loadChapter(id);
   let state = store.load(localStorage,Date.now(),prefix);
   const episode = store.resume(state);
   for(const [index,chapter] of Object.keys(chapters).entries()){
@@ -74,7 +74,7 @@ async function open(){
     const s = state.course, index = s.exam.length;
     add('h3','Итоговая проверка');
     if(index===course.size){
-      add('p',course.pass(s.exam)?'Проверка пройдена':'Повтори задание');
+      add('p','Результат · '+course.score(s.exam)+' из '+course.size);
       for(const [i,n] of s.exam.entries()){
         const row = course.quiz[i];
         add('p','Ваш ответ — '+row[n]+'. '+row[4]);
@@ -91,7 +91,7 @@ async function open(){
     if(!savedOrder) store.save(localStorage,state,prefix);
     for(const n of order){
       add('button',row[n]).onclick = ()=>{
-        if(s.exam.length===index && course.submit(s,n,false,Date.now())) save(state);
+        if(s.exam.length===index && submitFinal(state,n,Date.now())) save(state);
       };
     }
   }

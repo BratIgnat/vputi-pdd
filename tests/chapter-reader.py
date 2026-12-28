@@ -1,7 +1,9 @@
 """Targeted check for the local reader switch and isolated chapter saves."""
 import json, os
 from playwright.sync_api import sync_playwright
+from chapter_final import FINAL
 from browser import ROOT, server, url, init, fits, settled, seq
+
 
 
 def check_reader(browser, base, width):
@@ -154,13 +156,46 @@ def check_reader(browser, base, width):
     assert len(snapshot['learning']['events']) == (14 if wrong else 7)
     click('Завершить главу')
     click('Проверить себя')
-    assert fits(p)
-    click('Тихая улица, полностью оборудованная машина' if wrong else 'Закрытая площадка, автомат с дополнительным тормозом')
+    errors_by_question = {
+        2: 'Начать движение по командам мастера с заднего сиденья',
+        3: 'Кассовый чек на покупку прицепа',
+        5: 'Передать управление, если владелец указан в полисе ОСАГО',
+        6: 'Система без рук исключает отвлечение, можно спокойно продолжать разговор',
+    } if wrong else {}
+    first_final = [1,2,2,1,3,3,1,1] if wrong else [1]*8
+
+    def exam_attempt(mistakes):
+        for index,(answer,_) in enumerate(FINAL,1):
+            buttons = p.locator('#view section button')
+            assert buttons.count() == 3 and fits(p)
+            assert not p.locator('#feedback,.rule-card').count()
+            assert 'Правильный ответ' not in p.locator('#view').inner_text()
+            if index == 5:
+                attempt = json.loads(saved('s01.ch02'))['course']
+                assert len(attempt['exam']) == 4
+                order = buttons.all_text_contents()
+                p.reload()
+                home('Вечерняя группа')
+                click('Продолжить проверку')
+                assert buttons.all_text_contents() == order
+                assert json.loads(saved('s01.ch02'))['course'] == attempt
+            click(mistakes.get(index,answer))
+        home(f'{8-len(mistakes)} из 8')
+        results = p.locator('#view').inner_text()
+        assert p.locator('details.rule-card').count()==8
+        for answer,reason in FINAL:
+            assert 'Правильный ответ · '+answer in results and reason in results
+        assert fits(p)
+
+    exam_attempt(errors_by_question)
+    original_plan = json.loads(saved('s01.ch02'))['learning']['reviewPlan']
     if wrong:
-        home('0 из 1')
         click('Пройти заново')
-        click('Закрытая площадка, автомат с дополнительным тормозом')
-    home('1 из 1')
+        exam_attempt({})
+        assert 'Первая попытка · 4 из 8' in p.locator('#view').inner_text()
+        for old in errors_by_question.values():
+            assert 'В первый раз · '+old in p.locator('#view').inner_text()
+    assert json.loads(saved('s01.ch02'))['learning']['reviewPlan'] == original_plan
     click('К прогрессу')
     home('Мой путь')
     for section in ['Практика', 'Экзамен', 'История']:
@@ -184,13 +219,54 @@ def check_reader(browser, base, width):
         assert second['story']['answers']['s01.ch02.q01'] == 'opt1'
     assert course['answers'] == snapshot['course']['answers']
     assert second['story']['answers'] == snapshot['story']['answers']
-    assert course['firstExam'] == ([3] if wrong else [1])
-    assert course['exam'] == [1] and course['passed']
+    assert course['firstExam'] == first_final
+    assert course['exam'] == [1]*8 and not course['passed']
     assert second['story']['readIds'] == [ep['id'] for ep in config['episodes']]
     assert saved('s01.ch01') == first
     p.reload()
     home('Вечерняя группа')
     assert json.loads(saved('s01.ch02')) == second
+    if width == 390:
+        # Advance only this isolated context. Opening practice must not reveal future cases.
+        p.evaluate('t => {Date.now=()=>t}', original_plan['at']+86400001)
+        click('Практика')
+        click('Повторить тему')
+        home('Повторение по темам')
+        today = [q for q in config['questions'] if q.get('reviewDays') == 1]
+        for _ in range(3):
+            current = next(q for q in config['questions'] if p.get_by_text(q['question'],exact=True).count())
+            assert current.get('reviewDays',1)==1 and fits(p)
+            p.get_by_text(next(o['text'] for o in current['options'] if o['id']==current['correctOptionId']),exact=True).click()
+            click('Проверить')
+            feedback.wait_for()
+            if current in today:
+                assert 'Отложенная проверка засчитана' in p.locator('#view').inner_text()
+                break
+            click('Далее')
+        else:
+            raise AssertionError('missing day-one review')
+        after_review=json.loads(saved('s01.ch02'))
+        assert after_review['story']==second['story'] and after_review['positions']==second['positions']
+        # Restore an isolated pre-upgrade course with the old technical result.
+        old = json.loads(saved('s01.ch02'))
+        old['learning'].pop('reviewPlan')
+        old['course'].pop('examVersion')
+        old['course'].update(exam=[1],previous=[1],passed=True,firstExam=[1],examOrder=[[1,3,2]])
+        p.evaluate("s=>localStorage.setItem('vp_reader_test_2:s01.ch02',JSON.stringify(s))",old)
+        p.reload()
+        click('Проверить себя')
+        home('Перед проверкой')
+        for q in config['questions']:
+            if q.get('debrief'):
+                assert q['debrief'] in p.locator('#view').inner_text()
+        click('Начать проверку')
+        p.get_by_role('button',name=FINAL[0][0],exact=True).wait_for()
+        migrated=json.loads(saved('s01.ch02'))
+        assert migrated['course']['exam']==[] and not migrated['course']['passed']
+        assert migrated['story']==old['story'] and migrated['positions']==old['positions']
+        assert migrated['course']['answers']==old['course']['answers']
+        p.reload()
+        home('Вечерняя группа')
     click('Тест · Перейти к главе 1')
     home('До субботы')
     assert json.loads(saved('s01.ch01')) == data
@@ -199,7 +275,7 @@ def check_reader(browser, base, width):
     assert p.evaluate('localStorage.vp_app_30') == original
     assert not errors, errors
     p.context.close()
-    print('PASS', width, '5 episodes, 7 choices, exact returns, reload, isolated saves, pilot exam')
+    print('PASS', width, '5 episodes, 7 choices, exact returns, reload, isolated saves, eight questions, interruption, first result')
 
 
 if __name__ == '__main__':
