@@ -2,7 +2,7 @@
 import concurrent.futures, hashlib, pathlib, sys, time, urllib.request, urllib.error
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 url=(sys.argv[1] if len(sys.argv)>1 else 'https://bratignat.github.io/vputi-pdd/').rstrip('/')+'/'
-files=[ROOT/'index.html', ROOT/'legacy.html', ROOT/'content/chapter-01.json', ROOT/'content/simulations-01.json',
+files=[ROOT/'index.html', ROOT/'legacy.html', *sorted((ROOT/'content').glob('*.json')), *sorted((ROOT/'content').glob('*.mjs')),
        *sorted((ROOT/'design').glob('*.css')), *sorted((ROOT/'src').glob('*.mjs')),
        *sorted(p for p in (ROOT/'assets').rglob('*') if p.is_file() and not p.name.startswith('.'))]
 expected={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).digest() for p in files}

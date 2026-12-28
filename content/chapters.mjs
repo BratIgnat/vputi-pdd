@@ -4,6 +4,7 @@ export const mainChapterId = 's01.ch01';
 
 export const chapters = Object.freeze({
   [mainChapterId]: {
+    title:'До субботы',
     file:'chapter-01.json?v=80rc2', simulations:'simulations-01.json?v=65', course:'course-01.mjs',
     storageKey:'vp_app_30', legacyKey:'vp_living_20',
     legacyScenes:[...original.scenes.map(row=>row[0]),'ad','recall','report','kitchen','key'],
@@ -18,5 +19,5 @@ export const chapters = Object.freeze({
       legacyEditions:true
     }
   },
-  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, testProfile:'vp_reader_test_2:', course:'course-02-pilot.mjs'}
+  's01.ch02': {title:'Вечерняя группа', file:'chapter-02-pilot.json', testProfile:'vp_reader_test_2:', course:'course-02-pilot.mjs'}
 });

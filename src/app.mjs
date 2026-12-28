@@ -3,7 +3,7 @@ import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
 const approach="Они остановились перед выездом из двора.";
-import {chapters,loadChapter,mainChapterId} from "./chapter-registry.mjs";
+import {chapters,loadChapter,mainChapterId} from "./chapter-registry.mjs?v=two-chapters-1";
 import {practicePlan} from "./practice-plan.mjs?v=scene-review1";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
@@ -33,7 +33,7 @@ try{
  const url=new URL(location.href);
  const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
  const requested=url.searchParams.get('chapter');
- const chapterId=testing&&Object.hasOwn(chapters,requested)?requested:mainChapterId;
+ const chapterId=Object.hasOwn(chapters,requested)?requested:mainChapterId;
  const firstChapter=chapterId===mainChapterId;
  const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
  const chapterLabel=firstChapter?'Глава первая':'Глава вторая · Тестовая версия';
@@ -320,16 +320,6 @@ try{
  }
  function home(){
   reread=null;
-  if(testing){
-   for(const [i,id] of Object.keys(chapters).entries()){
-    if(id===chapterId)continue;
-    button('Тест · Перейти к главе '+(i+1),()=>{
-     url.hash='';
-     url.searchParams.set('chapter',id);
-     location.assign(url.href);
-    },view,quiet);
-   }
-  }
   const [label,detail,run]=nextStep();
   const next=store.resume(state);
   const cover=node('section',undefined,view,'edition-cover');
@@ -362,6 +352,16 @@ try{
   node('span',label,caption);
   const list=node('details',undefined,view,'toc');
   node('summary','Оглавление',list);
+  for(const [i,id] of Object.keys(chapters).entries()){
+   if(id===chapterId)continue;
+   const label=testing?'Тест · Перейти к главе '+(i+1):'Глава '+(i+1)+' · '+chapters[id].title;
+   button(label,()=>{
+    url.hash='';
+    if(id===mainChapterId)url.searchParams.delete('chapter');
+    else url.searchParams.set('chapter',id);
+    location.assign(url.href);
+   },testing?view:list,quiet);
+  }
   for(const [i,ep] of c.episodes.entries()){
    const read=state.story.readIds.includes(ep.id),locked=!story.canRead(state.story,ep.id);
    const item=button('',()=>openEpisode(ep.id),list,'toc-row',locked);

@@ -3,8 +3,8 @@ import {createLearningEngine} from './learning-engine.mjs?v=practice1';
 import {createAppState} from './app-state.mjs?v=80';
 import {createCourse} from './chapter-course.mjs';
 
-import {chapters} from '../content/chapters.mjs';
-export {chapters,mainChapterId} from '../content/chapters.mjs';
+import {chapters} from '../content/chapters.mjs?v=two-chapters-1';
+export {chapters,mainChapterId} from '../content/chapters.mjs?v=two-chapters-1';
 
 async function readJSON(url){
   const response = await fetch(url,{cache:'no-cache'});

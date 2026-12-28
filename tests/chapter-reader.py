@@ -24,10 +24,26 @@ def check_reader(browser, base, width):
         p.get_by_role('heading', name=title, exact=True).wait_for()
         assert fits(p)
 
-    p.goto(base+'?chapter=s01.ch02')
+    p.goto(base)
     home('До субботы')
     assert not p.get_by_text('Перейти к главе', exact=False).count()
+    seq(p, 'Начать главу|Посмотреть во двор|Водитель|Дальше|К пешеходам|Продолжить чтение')
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    click('Оглавление')
     original = p.evaluate('localStorage.vp_app_30')
+    click('Глава 2 · Вечерняя группа')
+    home('Вечерняя группа')
+    click('Начать главу')
+    click('Оглавление')
+    click('Глава 1 · До субботы')
+    home('До субботы')
+    assert p.evaluate('localStorage.vp_app_30') == original
+    click('Продолжить чтение')
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    assert json.loads(original)['course']['answers']['yard0']['first'] is False
+    second_user = p.evaluate("localStorage.getItem('vp_app_30:s01.ch02')")
+    assert json.loads(second_user)['chapterId'] == 's01.ch02'
+    assert p.evaluate("Object.keys(localStorage).every(k=>!k.startsWith('vp_reader_test_'))")
     p.goto(base+'?readerTest=1')
     settled(p)
     seq(p, 'Начать главу|Посмотреть во двор|Водитель|Дальше|К пешеходам|Продолжить чтение')
@@ -303,6 +319,7 @@ def check_reader(browser, base, width):
     click('Продолжить чтение')
     p.locator('[data-paragraph="1"]:focus').wait_for()
     assert p.evaluate('localStorage.vp_app_30') == original
+    assert p.evaluate("localStorage.getItem('vp_app_30:s01.ch02')") == second_user
     assert not errors, errors
     p.context.close()
     print('PASS', width, '5 episodes, 7 choices, exact returns, reload, isolated saves, eight questions, interruption, first result')

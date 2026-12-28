@@ -13,6 +13,7 @@ test('registry loads the original chapter unchanged and keeps all content IDs di
   const ids = new Set();
   for(const id of Object.keys(chapters)){
     const {content,simulations} = await loadChapter(id,read);
+    assert.equal(chapters[id].title,content.chapter.title);
     if(id===mainChapterId){
       assert.deepEqual(content,await read(new URL('../content/chapter-01.json',import.meta.url)));
       assert.deepEqual(simulations,await read(new URL('../content/simulations-01.json',import.meta.url)));
