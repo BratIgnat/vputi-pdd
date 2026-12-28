@@ -3,11 +3,8 @@ import {createLearningEngine} from './learning-engine.mjs?v=practice1';
 import {createAppState} from './app-state.mjs?v=80';
 import {createCourse} from './chapter-course.mjs';
 
-export const mainChapterId = 's01.ch01';
-export const chapters = Object.freeze({
-  [mainChapterId]: {file:'chapter-01.json?v=80rc2', simulations:'simulations-01.json?v=65', course:'course-01.mjs'},
-  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, course:'course-02-pilot.mjs'}
-});
+import {chapters} from '../content/chapters.mjs';
+export {chapters,mainChapterId} from '../content/chapters.mjs';
 
 async function readJSON(url){
   const response = await fetch(url,{cache:'no-cache'});
@@ -44,7 +41,7 @@ export async function loadChapter(id, read=readJSON){
     }
     return {id:sceneId,ep,paragraph,before:!task,question};
   });
-  const learning = createLearningEngine(content);
-  const store = createAppState(content,simulations,story,learning);
+  const learning = createLearningEngine(content,entry.learning);
+  const store = createAppState(content,simulations,story,learning,course);
   return {content,simulations,story,learning,store,course,points};
 }

@@ -11,7 +11,7 @@ const view=document.querySelector("#view"),nav=document.querySelector("#nav"),he
 const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
 const button=(text,fn,parent=view,kind="",disabled=false)=>{const b=node("button",text,parent,"vp-btn "+kind);b.type="button";b.disabled=disabled;b.onclick=fn;return b};
 const section=(parent=view)=>node("section",undefined,parent,"app-section");
-const primary="vp-btn--primary vp-btn--full",quiet="vp-btn--quiet",key="vp_app_30";
+const primary="vp-btn--primary vp-btn--full",quiet="vp-btn--quiet";
 const icons={
  menu:'M3 5h18M3 12h13M3 19h8',
  redo:'M4 10a8.6 8.6 0 1 1 1.5 7M4 4v6h6',
@@ -31,23 +31,16 @@ function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bot
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 try{
  const {content:c,simulations:d,story,learning,store,course:rules,points}=await loadChapter(mainChapterId);
- const {keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,
+ const {keys,scenes,quiz,record,recordSceneReview,submit,due,reviewSchedule,
   score,pass,choiceOrder,retryExam,size:examSize}=rules;
  const sim=createSimulationEngine(d,c);
- let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
+ let state,storageBlocked=false,storageMessage="";
  try{
-  const saved=localStorage.getItem(key)
-  if(saved!==null){
-   const parsed=JSON.parse(saved)
-   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw Error("Invalid save")
-   raw=parsed
-  }else{
-   const old=localStorage.getItem("vp_living_20")
-   if(old!==null)legacy=JSON.parse(old)
-  }
- }catch{storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные."}
- state=store.restore(raw,legacy,Date.now());
- state.course=restoreCourse(raw?.course);
+  state=store.load(localStorage,Date.now());
+ }catch{
+  storageBlocked=true;storageMessage="Не удалось прочитать сохранение. Работаем в памяти, не перезаписывая данные.";
+  state=store.restore(null,null,Date.now());
+ }
  if(state.story.readIds.includes(c.episodes.at(-1).id))state.course.start??=Date.now();
  for(const [i,role] of ['foot','driver'].entries()){
   const a=state.metro?.[role]
@@ -59,7 +52,7 @@ try{
  const parents={ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
  const active=()=>page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
- function save(){if(!storageBlocked){try{localStorage.setItem(key,JSON.stringify(state));storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
+ function save(){if(!storageBlocked){try{store.save(localStorage,state);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
  function apply(){const pref=state.preferences;if(pref.theme==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=pref.theme;document.documentElement.dataset.readingSize=pref.readingSize}
  function action(fn){try{fn();save();render()}catch(err){storage.textContent="Действие не выполнено: "+err.message}}
  function recordPosition(){
@@ -360,7 +353,7 @@ try{
  }
  function practiceState(){
   const at=now(),r=learning.derive(state.learning,at);
-  const plan=practicePlan(c,r,state.course,at);
+  const plan=practicePlan(c,r,state.course,at,rules);
   return {...plan,report:r}
  }
  function nextAction(plan){

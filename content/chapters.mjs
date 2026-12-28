@@ -1,0 +1,22 @@
+import original from './course-01.mjs';
+
+export const mainChapterId = 's01.ch01';
+
+export const chapters = Object.freeze({
+  [mainChapterId]: {
+    file:'chapter-01.json?v=80rc2', simulations:'simulations-01.json?v=65', course:'course-01.mjs',
+    storageKey:'vp_app_30', legacyKey:'vp_living_20',
+    legacyScenes:[...original.scenes.map(row=>row[0]),'ad','recall','report','kitchen','key'],
+    learning:{
+      summaryLessons:['s01.ch01.lesson08'],
+      questionUnits:{
+        's01.ch01.q22':'s01.ch01.lesson01',
+        's01.ch01.q23':'s01.ch01.lesson05',
+        's01.ch01.q24':'s01.ch01.lesson07'
+      },
+      transfer:['s01.ch01.q14','s01.ch01.q15'],
+      legacyEditions:true
+    }
+  },
+  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, course:'course-02-pilot.mjs'}
+});

@@ -1,7 +1,11 @@
 // A read-only view over the current learning report. No additional scores or storage.
-import {reviewSchedule,scenes} from './chapter-course.mjs?v=scene-review1';
+import {reviewSchedule,scenes} from './chapter-course.mjs';
+import {mainChapterId} from '../content/chapters.mjs';
 
-export function practicePlan(content,report,course,at){
+export function practicePlan(content,report,course,at,rules){
+  if(!rules && content.chapter.id===mainChapterId) rules={reviewSchedule,scenes};
+  if(!rules || rules.chapterId && rules.chapterId!==content.chapter.id ||
+     course.chapterId && course.chapterId!==content.chapter.id) throw Error('Wrong practice course');
   const latest=new Map(), missed=new Set();
   for(const answer of report.outcomes){
     latest.set(answer.questionId,answer);
@@ -11,7 +15,7 @@ export function practicePlan(content,report,course,at){
     question:q, ...latest.get(q.id)
   })).sort((a,b)=>Number(a.correct)-Number(b.correct)||b.at-a.at);
   const sceneErrors=[];
-  for(const [id,,title,,,,count] of scenes){
+  for(const [id,,title,,,,count] of rules.scenes){
     for(let i=0;i<count;i++){
       const answer=course.answers[id+i];
       if(answer&&(!answer.first||!answer.last)){
@@ -29,7 +33,7 @@ export function practicePlan(content,report,course,at){
   const first=report.reviewQueue[0];
   const error=errors.find(e=>!e.correct);
   const scene=sceneErrors.find(e=>!e.correct);
-  const chapter=reviewSchedule(course,at).find(pair=>pair.status==='ready');
+  const chapter=rules.reviewSchedule(course,at).find(pair=>pair.status==='ready');
   const next=skills.find(u=>u.status==='new');
   let action;
   if(first)action={kind:'review',unit:skills.find(u=>u.id===first.unitId)};

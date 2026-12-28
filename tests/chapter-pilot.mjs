@@ -14,9 +14,7 @@ function add(tag,text,parent=main){
 
 async function open(){
   const {content,store,course,points} = await loadChapter(id);
-  const raw = JSON.parse(localStorage.getItem(prefix+id));
-  let state = store.restore(raw,null,Date.now());
-  state.course = course.restoreCourse(raw?.course);
+  let state = store.load(localStorage,Date.now(),prefix);
   const episode = store.resume(state);
   for(const [index,chapter] of Object.keys(chapters).entries()){
     const button = add('button','Глава '+(index+1),document.querySelector('nav'));
@@ -30,7 +28,7 @@ async function open(){
   const paragraphs = episode.body.split('\n\n');
   const tasks = points.filter(point=>point.ep===episode.id && point.question);
   function save(next){
-    localStorage.setItem(prefix+id,JSON.stringify(next));
+    store.save(localStorage,next,prefix);
     state = next;
     render();
   }
@@ -90,7 +88,7 @@ async function open(){
     add('p',row[0]);
     const savedOrder = s.examOrder;
     const order = course.choiceOrder(s,false)[index];
-    if(!savedOrder) localStorage.setItem(prefix+id,JSON.stringify(state));
+    if(!savedOrder) store.save(localStorage,state,prefix);
     for(const n of order){
       add('button',row[n]).onclick = ()=>{
         if(s.exam.length===index && course.submit(s,n,false,Date.now())) save(state);

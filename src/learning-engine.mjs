@@ -1,4 +1,4 @@
-// Learning Engine 1.0 — provisional evidence model for chapter 01.
+import {chapters} from '../content/chapters.mjs';
 // Only these editorial changes retain the same question, option IDs and correct choice.
 // A future change to either the lesson or the question invalidates the pair.
 // In each chain the last tag must match the shipped item before older tags qualify.
@@ -36,22 +36,20 @@ function revisionTag(text){
 function matchesEdition(meta,revision){
   return meta.revision===revision||(meta.older.length>0&&typeof revision==="string"&&meta.older.includes(revisionTag(revision)));
 }
-export function createLearningEngine(c){
+export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning??{}){
   const DAY=86400000,MIN=60000,intervals=[1,3,7,14,30];
   const assert=(x,m)=>{if(!x)throw Error(m)};
-  const units=c.lessons.slice(0,7).map(l=>({id:l.id,title:l.title}));
+  const units=c.lessons.filter(l=>!policy.summaryLessons?.includes(l.id)).map(l=>({id:l.id,title:l.title}));
   const qmap=new Map(c.questions.map(q=>[q.id,q]));
   const unitMap=new Map(units.map(u=>[u.id,u]));
-  const p="s01.ch01.";
-  const special={q22:"lesson01",q23:"lesson05",q24:"lesson07"};
-  // Candidate transfer items, deliberately limited; expert review required.
-  const transfer=new Set(["q14","q15"]);
+  const transfer=new Set(policy.transfer);
   const map=new Map(c.questions.map(q=>{
-    const tail=q.id.split(".").at(-1),unitId=special[tail]?p+special[tail]:q.lessonId;
+    const unitId=policy.questionUnits?.[q.id]??q.lessonId;
     assert(unitMap.has(unitId),"Unmapped question "+q.id);
     const revision=JSON.stringify([q.question,q.options,q.correctOptionId,q.feedback,unitId,c.lessons.find(l=>l.id===unitId)?.explanation]);
-    const chain=equivalentEditions[tail],older=chain?.at(-1)===revisionTag(revision)?chain.slice(0,-1):[];
-    return [q.id,{unitId,kind:transfer.has(tail)?"transfer-candidate":"practice",revision,older}];
+    const chain=policy.legacyEditions?equivalentEditions[q.id.split(".").at(-1)]:null;
+    const older=chain?.at(-1)===revisionTag(revision)?chain.slice(0,-1):[];
+    return [q.id,{unitId,kind:transfer.has(q.id)?"transfer-candidate":"practice",revision,older}];
   }));
   const time=t=>Number.isSafeInteger(t)&&t>0;
   const empty=()=>({version:1,events:[],legacyRead:[],legacyAnswers:{}});
@@ -63,7 +61,7 @@ export function createLearningEngine(c){
       if(ev.type==="read"&&unitMap.has(ev.unitId)){
         if(ev.revision!==lessonRevision(ev.unitId))continue;
         events.push({type:"read",unitId:ev.unitId,at:ev.at,revision:ev.revision});
-      }else if(ev.type==="answer"&&qmap.has(ev.questionId)&&matchesEdition(map.get(ev.questionId),ev.revision)&&qmap.get(ev.questionId).options.some(o=>o.id===ev.optionId)&&["practice","review"].includes(ev.mode)){
+      }else if(ev.type==="answer"&&qmap.has(ev.questionId)&&matchesEdition(map.get(ev.questionId),ev.revision)&&qmap.get(ev.questionId).options.some(o=>o.id===ev.optionId)&&["practice","review","hinted"].includes(ev.mode)){
         events.push({type:"answer",questionId:ev.questionId,optionId:ev.optionId,mode:ev.mode,at:ev.at,revision:map.get(ev.questionId).revision});
       }else continue;
       last=ev.at;
@@ -80,7 +78,7 @@ export function createLearningEngine(c){
       if(ev.type==="read"){const u=stats.get(ev.unitId);u.read=true;u.lastExposure=ev.at;if(u.dueAt===null)u.dueAt=ev.at+DAY;continue}
       const q=qmap.get(ev.questionId),meta=map.get(q.id),u=stats.get(meta.unitId),last=u.seen.get(q.id);
       const correct=ev.optionId===q.correctOptionId;
-      const fresh=!last&&!Object.hasOwn(s.legacyAnswers,q.id);
+      const fresh=ev.mode!=="hinted"&&!last&&!Object.hasOwn(s.legacyAnswers,q.id);
       const independent=fresh||(!last?false:ev.at-last.at>=DAY);
       const reviewEligible=ev.mode==="review"&&u.dueAt!==null&&ev.at>=u.dueAt&&independent&&ev.at-u.lastExposure>=10*MIN&&ev.at-u.lastAttempt>=10*MIN;
       if(fresh&&correct){u.independentCorrect.add(q.id);if(meta.kind==="transfer-candidate")u.transferCorrect=true}
@@ -123,11 +121,11 @@ export function createLearningEngine(c){
     return append(s,{type:"read",unitId:id,at,revision:lessonRevision(id)});
   }
   function answer(s,id,opt,at,mode="practice"){
-    const q=qmap.get(id);assert(q?.options.some(o=>o.id===opt)&&["practice","review"].includes(mode),"Invalid answer");
+    const q=qmap.get(id);assert(q?.options.some(o=>o.id===opt)&&["practice","review","hinted"].includes(mode),"Invalid answer");
     if(mode==="review")assert(derive(s,at).reviewQueue.some(x=>x.questionId===id),"Review not due or question unavailable");
     const state=append(s,{type:"answer",questionId:id,optionId:opt,mode,at,revision:map.get(id).revision});
     const result=derive(state,at).outcomes.at(-1);
     return {state,...result,feedback:q.feedback};
   }
-  return {empty,clean,migrate,derive,read,answer,intervals:[...intervals]};
+  return {empty,clean,migrate,derive,read,answer,hasUnit:id=>unitMap.has(id),intervals:[...intervals]};
 }
