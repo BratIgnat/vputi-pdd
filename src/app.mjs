@@ -36,7 +36,7 @@ try{
  const chapterId=testing&&Object.hasOwn(chapters,requested)?requested:mainChapterId;
  const firstChapter=chapterId===mainChapterId;
  const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
- const chapterLabel=firstChapter?'Глава первая':'Глава вторая · Тестовый эпизод';
+ const chapterLabel=firstChapter?'Глава первая':'Глава вторая · Тестовая версия';
  const {content:c,simulations:d,story,learning,store,course:rules,points}=await loadChapter(chapterId);
  const {keys,scenes,quiz,record,recordSceneReview,submit,due,reviewSchedule,
   score,pass,choiceOrder,retryExam,size:examSize}=rules;
@@ -289,7 +289,7 @@ try{
    const left=keys.length-answered();
    return ['Продолжить · '+missing[2],'Глава прочитана. Осталось '+left+' '+plural(left,'задание','задания','заданий')+'.',()=>launchScene(missing[0])]
   }
-  if(s.exam.length<examSize)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из '+examSize+'.':firstChapter?'Глава прочитана. Впереди шесть вопросов.':'Впереди итоговый вопрос.',()=>go('final')];
+  if(s.exam.length<examSize)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из '+examSize+'.':firstChapter?'Глава прочитана. Впереди шесть вопросов.':'Впереди тестовый вопрос по понедельнику.',()=>go('final')];
   if(!pass(s.exam))return ['Разобрать ошибки','Проверка главы завершена.',()=>go('final')];
   if(due(s)&&due(s)<=now())return [reviewLabel(),'Пора вспомнить дорожные ситуации из главы.',()=>go('spaced')];
   return ['Пройти главу заново','Глава прочитана, проверка пройдена. Результаты сохранятся.',repeatChapter]
@@ -661,10 +661,10 @@ try{
   const course=state.course;
   if(course.start){
    const done=course.exam.length===examSize;
-   node('p',done?'Результат проверки · '+score(course.exam)+' из ' +examSize:firstChapter?'Шесть вопросов по первой главе.':'Итоговый вопрос по эпизоду.',test,'vp-meta');
+   node('p',done?'Результат проверки · '+score(course.exam)+' из ' +examSize:firstChapter?'Шесть вопросов по первой главе.':'Тестовый вопрос по понедельнику.',test,'vp-meta');
    button(done?'Разобрать ответы':course.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),test,primary)
   }else{
-   node('p',firstChapter?'Шесть вопросов откроются после финала «До субботы».':'Итоговый вопрос откроется после завершения эпизода.',test);
+   node('p',firstChapter?'Шесть вопросов откроются после финала «До субботы».':'Тестовый вопрос откроется после завершения главы.',test);
    const [label,,run]=nextStep();
    button(label,run,test,primary)
   }
@@ -679,7 +679,7 @@ try{
  navigation();
  try{parents[page]?tg?.BackButton?.show():tg?.BackButton?.hide()}catch{}
  if(page==="ending"){
-  head(c.chapter.title,firstChapter?"Глава I · прочитана":"Эпизод прочитан")
+  head(c.chapter.title,firstChapter?"Глава I · прочитана":"Глава II · прочитана")
   if(firstChapter)node("p","Макс записался в автошколу. Что тебе запомнилось за эту неделю?")
   const [label,detail,run]=nextStep();node('p',detail,view,'vp-meta');button(label,run,view,primary);
   button("К оглавлению",()=>go("story"),view,quiet)
@@ -790,7 +790,8 @@ try{
     if(task?.mode==='preview'){
      feedback={correct:option===q.correctOptionId,feedback:q.feedback};
     }else{
-     const result=store.answer(state,q.id,option,now(),task?.variation?'hinted':'practice');
+     const guided=task?.variation||(!task&&points.some(p=>p.followUp===q));
+     const result=store.answer(state,q.id,option,now(),guided?'hinted':'practice');
      // The scene keeps its first choice. Subsequent attempts live in the learning log.
      const previous=state.story.answers[q.id];
      if(previous&&points.some(p=>p.question===q||p.followUp===q))result.state.story.answers[q.id]=previous;
@@ -817,7 +818,8 @@ try{
    }catch(err){storage.textContent=err.message}
   });
   else{
-   showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);
+   const explanation=showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);
+   if(q.debrief)node('p',q.debrief,explanation);
    if(task){
     const more=task.point.followUp&&!task.variation;
     if(more)button('А что, если…?',()=>{task.variation=true;feedback=null;renderAtTop()},view,primary);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {ruleCard} from '../src/rules.mjs';
 import {chapters,loadChapter,mainChapterId} from '../src/chapter-registry.mjs';
 import {restoreCourse,record,recordSceneReview} from '../src/chapter-course.mjs';
 
@@ -33,31 +34,63 @@ test('unknown chapters, mismatched files and foreign IDs are rejected',async()=>
   }),/Foreign ID/);
 });
 
-test('pilot connects the episode, illustration markers, task and skill using the standard engines',async()=>{
-  const {content,store,learning} = await loadChapter(pilot,read);
-  const start = store.restore(null,null,now);
-  const episode = store.resume(start);
-  assert.equal(content.assets.length,2);
-  for(const asset of content.assets){
-    assert.equal(episode.id,asset.episodeId);
-    assert.equal(asset.status,'pending');
-    assert.equal(asset.src,null);
-    assert.ok(asset.placeholder);
-    assert.equal(episode.body.split('\n\n').filter(p=>p===asset.afterParagraph).length,1);
+test('chapter two connects all seven decisions and illustration markers in manuscript order',async()=>{
+  const {content,store,points,course} = await loadChapter(pilot,read);
+  let state = store.restore(null,null,now);
+  assert.deepEqual(content.episodes.map(e=>e.title),[
+    'Второй стул','Серая папка','Говорите, я запишу','До сервиса','Подпись'
+  ]);
+  assert.equal(content.assets.length,7);
+  assert.equal(content.lessons.length,7);
+  assert.equal(content.questions.length,14);
+  assert.deepEqual(points.map(p=>[p.ep.slice(-2),p.paragraph]),
+    [['01',88],['02',40],['02',47],['03',42],['03',96],['04',40],['05',87]]);
+  assert.deepEqual(points.map(p=>p.question.correctOptionId),
+    ['opt2','opt3','opt1','opt2','opt3','opt1','opt2']);
+  for(const ep of content.episodes){
+    assert.equal(store.resume(state).id,ep.id);
+    const lines=ep.body.split('\n\n');
+    for(const asset of content.assets.filter(a=>a.episodeId===ep.id)){
+      assert.equal(asset.status,'pending');
+      assert.equal(asset.src,null);
+      assert.ok(asset.placeholder);
+      assert.equal(lines.filter(p=>p===asset.afterParagraph).length,1);
+    }
+    for(const point of points.filter(p=>p.ep===ep.id)){
+      const row=course.scenes.find(r=>r[0]===point.id);
+      assert.equal(lines[point.paragraph],row[5]);
+      assert.ok(lines[point.paragraph+1]);
+      assert.equal(point.question.followUpId,point.followUp.id);
+      assert.equal(point.followUp.lessonId,point.question.lessonId);
+      assert.ok(ep.lessonIds.includes(point.question.lessonId));
+    }
+    state=store.finish(state,ep.id);
   }
-  assert.equal(content.questions.length,2);
-  assert.equal(content.questions[0].followUpId,content.questions[1].id);
-  const [q] = content.questions;
-  assert.ok(episode.lessonIds.includes(q.lessonId));
-  for(const option of q.options){
-    const result = store.answer(start,q.id,option.id,now,'practice');
-    assert.equal(result.correct,option.id===q.correctOptionId);
-    const saved = store.restore(structuredClone(result.state),null,now);
-    assert.equal(saved.story.answers[q.id],option.id);
-    const [unit] = learning.derive(saved.learning,now).units;
-    assert.equal(unit.id,q.lessonId);
-    assert.equal(unit.attempts,1);
-    assert.equal(unit.wrong,result.correct?0:1);
+  assert.equal(store.resume(state),null);
+  for(const l of content.lessons)assert.match(ruleCard(l.clauses),/rule-card/);
+});
+
+test('each mistake has its own explanation and a guided variation gives no mastery',async()=>{
+  const {store,learning,points}=await loadChapter(pilot,read);
+  const start=store.restore(null,null,now);
+  for(const {question:q,followUp:v} of points){
+    for(const prompt of [q,v]){
+      const reasons=prompt.options.filter(o=>o.id!==prompt.correctOptionId).map(o=>o.feedback);
+      assert.ok(reasons.every(Boolean));
+      assert.equal(new Set(reasons).size,reasons.length);
+    }
+    for(const opt of q.options){
+      const result=store.answer(start,q.id,opt.id,now,'practice');
+      assert.equal(result.correct,opt.id===q.correctOptionId);
+      const guided=store.answer(result.state,v.id,v.correctOptionId,now+1,'hinted');
+      const saved=store.restore(structuredClone(guided.state),null,now+2);
+      assert.equal(saved.story.answers[q.id],opt.id);
+      const unit=learning.derive(saved.learning,now+2).units.find(u=>u.id===q.lessonId);
+      assert.equal(unit.attempts,2);
+      assert.equal(unit.wrong,result.correct?0:1);
+      assert.equal(unit.distinctFirstCorrect,result.correct?1:0);
+      assert.equal(unit.stage,'introduced');
+    }
   }
 });
 

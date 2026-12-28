@@ -51,6 +51,8 @@ def check_reader(browser, base, width):
     feedback = p.locator('#feedback:focus')
     feedback.wait_for()
     assert fits(p) and 'Ключи у Антона' in feedback.inner_text()
+    for info in ['зеркало заднего вида', 'дублирующая педаль тормоза', 'педаль сцепления']:
+        assert info in feedback.inner_text()
     if wrong:
         assert 'Справа у него нет тормоза' in feedback.inner_text()
         click('А что, если…?')
@@ -83,6 +85,73 @@ def check_reader(browser, base, width):
     home('Вечерняя группа')
     click('Продолжить чтение')
     assert check_bookmark() == before
+    # Monday was tested with and without the optional variation. Follow the
+    # manuscript across the two double gates and check each saved return line.
+    config = json.loads((ROOT/'content/chapter-02-pilot.json').read_text(encoding='utf-8'))
+    prompts = {q['id']: q for q in config['questions']}
+    decisions = [
+        (2, 40, 'documents', 'Банк сообщает о платеже'),
+        (2, 47, 'belts', None),
+        (3, 42, 'phone', None),
+        (3, 96, 'sobriety', None),
+        (4, 40, 'wiper', 'Разрешения продолжать движение она не даёт'),
+        (5, 87, 'fatigue', None),
+    ]
+    corrections = [right]
+    day = 1
+    for number, (episode, anchor, scene, mistake) in enumerate(decisions, 2):
+        ep = config['episodes'][episode-1]
+        if day != episode:
+            click('Дальше · '+ep['title'])
+            home(ep['title'])
+            day = episode
+        lines = ep['body'].split('\n\n')
+        gate = p.locator('article .yard-entry').last
+        assert gate.evaluate('el=>el.previousElementSibling.textContent') == lines[anchor]
+        assert not p.locator(f'article [data-paragraph="{anchor+1}"]').count()
+        gate.click()
+        q = prompts[f's01.ch02.q{number:02}']
+        p.get_by_role('heading', name=q['question'], exact=True).wait_for()
+        assert fits(p) and not p.locator('#feedback').count()
+        correct = next(o for o in q['options'] if o['id'] == q['correctOptionId'])
+        incorrect = wrong and bool(mistake)
+        selected = q['options'][1] if incorrect else correct
+        p.get_by_text(selected['text'], exact=True).click()
+        click('Проверить')
+        feedback.wait_for()
+        assert fits(p) and q['feedback'] in feedback.inner_text()
+        if incorrect:
+            assert mistake in feedback.inner_text()
+            corrections.append(correct['text'])
+        if width == 390:
+            click('А что, если…?')
+            v = prompts[q['followUpId']]
+            p.get_by_role('heading', name=v['question'], exact=True).wait_for()
+            assert fits(p)
+            p.get_by_text(next(o['text'] for o in v['options'] if o['id']==v['correctOptionId']), exact=True).click()
+            click('Проверить')
+            feedback.wait_for()
+            assert v['feedback'] in feedback.inner_text() and fits(p)
+        click('Продолжить чтение')
+        line = p.locator(f'article [data-paragraph="{anchor+1}"]:focus')
+        line.wait_for()
+        assert line.inner_text() == lines[anchor+1] and fits(p)
+        snapshot = json.loads(saved('s01.ch02'))
+        assert snapshot['positions'][ep['id']]['paragraph'] == anchor+1
+        assert snapshot['story']['answers'][q['id']] == selected['id']
+        assert snapshot['course']['answers'][f's01.ch02.{scene}0'] == dict(first=not incorrect,last=not incorrect,count=1)
+        if width == 390:
+            assert snapshot['learning']['events'][-1]['mode'] == 'hinted'
+            p.reload()
+            home('Вечерняя группа')
+            click('Продолжить чтение')
+            line.wait_for()
+            assert line.inner_text() == lines[anchor+1] and json.loads(saved('s01.ch02')) == snapshot
+            y = line.bounding_box()['y'] - p.locator('#header').evaluate('el=>el.getBoundingClientRect().bottom')
+            assert -1 <= y < 32, (scene,y)
+        assert saved('s01.ch01') == first
+    assert len(snapshot['course']['answers']) == 7
+    assert len(snapshot['learning']['events']) == (14 if wrong else 7)
     click('Завершить главу')
     click('Проверить себя')
     assert fits(p)
@@ -98,12 +167,14 @@ def check_reader(browser, base, width):
         click(section)
         home(section if section != 'История' else 'Вечерняя группа')
         if wrong and section == 'Практика':
-            assert 'Осталось разобрать · 1' in p.locator('.mistakes').inner_text()
-            click('Разобрать ситуацию')
-            p.get_by_text(right, exact=True).click()
-            click('Проверить')
-            click('Назад')
-            home('Практика')
+            # Practice recommends the most recent unresolved mistake first.
+            for i, correction in enumerate(reversed(corrections)):
+                assert f'Осталось разобрать · {len(corrections)-i}' in p.locator('.mistakes').inner_text()
+                click('Разобрать ситуацию')
+                p.get_by_text(correction, exact=True).click()
+                click('Проверить')
+                click('Назад')
+                home('Практика')
             assert 'Ошибки исправлены' in p.locator('.mistakes').inner_text()
     second = json.loads(saved('s01.ch02'))
     course = second['course']
@@ -111,9 +182,11 @@ def check_reader(browser, base, width):
     if wrong:
         assert course['sceneReviews']['s01.ch02.start0']['correct']
         assert second['story']['answers']['s01.ch02.q01'] == 'opt1'
+    assert course['answers'] == snapshot['course']['answers']
+    assert second['story']['answers'] == snapshot['story']['answers']
     assert course['firstExam'] == ([3] if wrong else [1])
     assert course['exam'] == [1] and course['passed']
-    assert second['story']['readIds'] == ['s01.ch02.ep01']
+    assert second['story']['readIds'] == [ep['id'] for ep in config['episodes']]
     assert saved('s01.ch01') == first
     p.reload()
     home('Вечерняя группа')
@@ -126,7 +199,7 @@ def check_reader(browser, base, width):
     assert p.evaluate('localStorage.vp_app_30') == original
     assert not errors, errors
     p.context.close()
-    print('PASS', width, 'reader, task, exam, reload, exact bookmark, isolated saves')
+    print('PASS', width, '5 episodes, 7 choices, exact returns, reload, isolated saves, pilot exam')
 
 
 if __name__ == '__main__':

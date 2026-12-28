@@ -90,7 +90,7 @@ test('pilot bookmark, decision and spaced review survive a round trip independen
 
 test('an eighth skill and a reused local question number follow their own chapter',()=>{
   const c=structuredClone(pilot.content);
-  for(let i=2;i<=8;i++)c.lessons.push({...c.lessons[0],id:c.chapter.id+'.lesson0'+i});
+  for(let i=c.lessons.length+1;i<=8;i++)c.lessons.push({...c.lessons[0],id:c.chapter.id+'.lesson0'+i});
   const q={...c.questions[0],id:c.chapter.id+'.q22',lessonId:c.lessons[7].id};
   c.questions.push(q);
   const engine=createLearningEngine(c);
