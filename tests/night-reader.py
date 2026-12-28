@@ -5,11 +5,11 @@ from browser import ROOT, server, url, init, fits
 
 
 def check(browser, base, width, number):
-    chapter = f's01.ch0{number}'
+    chapter = f's01.ch{number:02d}'
     key = f'vp_reader_test_{number}_route_b:' + chapter
-    content = json.loads((ROOT / f'content/chapter-0{number}.json').read_text(encoding='utf-8-sig'))
+    content = json.loads((ROOT / f'content/chapter-{number:02d}.json').read_text(encoding='utf-8-sig'))
     questions = {q['id']: q for q in content['questions']}
-    course = json.loads((ROOT / f'content/course-0{number}.mjs').read_text(encoding='utf-8-sig').split('export default ')[1].strip().rstrip(';'))
+    course = json.loads((ROOT / f'content/course-{number:02d}.mjs').read_text(encoding='utf-8-sig').split('export default ')[1].strip().rstrip(';'))
     page = init(browser, width)
     page.set_default_timeout(6000)
     errors = []
