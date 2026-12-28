@@ -18,5 +18,5 @@ export const chapters = Object.freeze({
       legacyEditions:true
     }
   },
-  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, course:'course-02-pilot.mjs'}
+  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, testProfile:'vp_reader_test_2:', course:'course-02-pilot.mjs'}
 });

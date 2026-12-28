@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,access} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {chapters,loadChapter,mainChapterId} from '../src/chapter-registry.mjs';
 import {restoreCourse,record,recordSceneReview} from '../src/chapter-course.mjs';
 
@@ -33,14 +33,20 @@ test('unknown chapters, mismatched files and foreign IDs are rejected',async()=>
   }),/Foreign ID/);
 });
 
-test('pilot connects the episode, existing art, task and skill using the standard engines',async()=>{
+test('pilot connects the episode, illustration markers, task and skill using the standard engines',async()=>{
   const {content,store,learning} = await loadChapter(pilot,read);
   const start = store.restore(null,null,now);
   const episode = store.resume(start);
-  const [asset] = content.assets;
-  assert.equal(episode.id,asset.episodeId);
-  await access(new URL('../'+asset.src,import.meta.url));
-  assert.equal(content.questions.length,1);
+  assert.equal(content.assets.length,2);
+  for(const asset of content.assets){
+    assert.equal(episode.id,asset.episodeId);
+    assert.equal(asset.status,'pending');
+    assert.equal(asset.src,null);
+    assert.ok(asset.placeholder);
+    assert.equal(episode.body.split('\n\n').filter(p=>p===asset.afterParagraph).length,1);
+  }
+  assert.equal(content.questions.length,2);
+  assert.equal(content.questions[0].followUpId,content.questions[1].id);
   const [q] = content.questions;
   assert.ok(episode.lessonIds.includes(q.lessonId));
   for(const option of q.options){
@@ -59,7 +65,7 @@ test('scene anchors must be unique and point to a real task in the episode',asyn
   await assert.rejects(loadChapter(pilot,async url=>{
     const config = await read(url);
     const ep = config.episodes[0];
-    ep.body += '\n\n'+ep.body.split('\n\n').at(-1);
+    ep.body += '\n\n— Ну а куда я денусь?';
     return config;
   }),/Invalid scene anchor/);
   await assert.rejects(loadChapter(pilot,async url=>{

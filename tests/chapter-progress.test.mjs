@@ -73,7 +73,9 @@ test('pilot bookmark, decision and spaced review survive a round trip independen
   const plan=practicePlan(content,learning.derive(s.learning,now+day),s.course,now+day,course);
   assert.equal(plan.action.kind,'review');
   assert.equal(plan.skills[0].distinctFirstCorrect,0);
-  const result=store.answer(s,q.id,q.correctOptionId,now+day,'review');
+  const next=learning.derive(s.learning,now+day).reviewQueue[0].questionId;
+  assert.equal(next,points[0].followUp.id);
+  const result=store.answer(s,next,points[0].followUp.correctOptionId,now+day,'review');
   assert.ok(result.credited);
   store.save(db,result.state);
   const restored=store.load(db,now+day);

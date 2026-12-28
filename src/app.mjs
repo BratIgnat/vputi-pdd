@@ -32,10 +32,10 @@ try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",
 try{
  const url=new URL(location.href);
  const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
- const profile=testing?'vp_reader_test_1:':'';
  const requested=url.searchParams.get('chapter');
  const chapterId=testing&&Object.hasOwn(chapters,requested)?requested:mainChapterId;
  const firstChapter=chapterId===mainChapterId;
+ const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
  const chapterLabel=firstChapter?'Глава первая':'Глава вторая · Тестовый эпизод';
  const {content:c,simulations:d,story,learning,store,course:rules,points}=await loadChapter(chapterId);
  const {keys,scenes,quiz,record,recordSceneReview,submit,due,reviewSchedule,
@@ -255,6 +255,10 @@ try{
  const backLink=(text,fn=back)=>button("‹ "+text,fn,view,quiet+" app-back");
  function addIllustration(asset,article){
   const figure=node("figure",undefined,article);
+  if(asset.status==='pending'){
+   node('figcaption',asset.placeholder,figure,'vp-meta');
+   return;
+  }
   const img=node("img",undefined,figure,"vp-media");
   img.alt=asset.alt;img.width=1280;img.height=720;img.loading=article.classList.contains('edition-cover')?'eager':'lazy';img.decoding="async";
   img.addEventListener("error",()=>figure.remove(),{once:true});
@@ -697,9 +701,10 @@ try{
  }else if(page==="reader"){
  const ep=c.episodes.find(x=>x.id===epId);
  const a=node("article",undefined,view,"vp-reader app-reader");
- node("div",c.chapter.title+"  ·  "+(firstChapter?weekdays[ep.day-1]:"Тестовый эпизод"),a,"vp-kicker");
+ node("div",c.chapter.title+"  ·  "+(weekdays[ep.day-1]),a,"vp-kicker");
  node("h1",ep.title,a);
- const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&asset.status==="ready");
+ const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&
+   (asset.status==="ready"||(testing&&asset.status==="pending"&&asset.placeholder)));
  for(const [i,p] of ep.body.split("\n\n").entries()){
   const pivot=points.find(g=>g.ep===epId&&g.paragraph===i);
   if(pivot?.before){
@@ -772,11 +777,12 @@ try{
  backLink(lessonOrigin==="progress"?"Мой путь":"Практика");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"Урок");node("p",l.objective);node("p",l.explanation);view.insertAdjacentHTML("beforeend",ruleCard(l.clauses,['yard','photo','cafe','car'][c.lessons.indexOf(l)]));node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);if(sim)for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
  }else if(page==="question"||page==="sceneQuestion"){
   const task=page==='sceneQuestion'?choice:null;
-  const qs=task?[task.point.question]:c.questions.filter(q=>q.lessonId===lessonId);
+  const qs=task?[task.variation?task.point.followUp:task.point.question]:c.questions.filter(q=>q.lessonId===lessonId);
   const q=qs[task?0:questionIndex];
   backLink(task?'Назад':'Урок');
-  if(task)head(byScene.get(task.point.id)[2],c.chapter.title);
+  if(task)head(task.variation?'А что, если…?':byScene.get(task.point.id)[2],c.chapter.title);
   else head("Самостоятельная практика","Вопрос "+(questionIndex+1)+" из "+qs.length);
+  if(q.context)node('p',q.context);
   node("h3",q.question);
   if(!feedback)choiceUI(q.options,false,([option])=>{
    if(feedback)return;
@@ -784,27 +790,39 @@ try{
     if(task?.mode==='preview'){
      feedback={correct:option===q.correctOptionId,feedback:q.feedback};
     }else{
-     const result=store.answer(state,q.id,option,now(),"practice");
+     const result=store.answer(state,q.id,option,now(),task?.variation?'hinted':'practice');
+     // The scene keeps its first choice. Subsequent attempts live in the learning log.
+     const previous=state.story.answers[q.id];
+     if(previous&&points.some(p=>p.question===q||p.followUp===q))result.state.story.answers[q.id]=previous;
      state=task?.mode==='review'?{...state,learning:result.state.learning}:result.state;
-     if(task){
+     if(task&&!task.variation){
       const {id,ep,paragraph}=task.point;
       if(task.mode==='review')recordSceneReview(state.course,id,0,result.correct);
       else{
        record(state.course,id,0,result.correct);
        reread?.done.add(id);
        if(!hasScene(id))state.sceneIds.push(id);
-       if(task.origin==='reader')state=store.position(state,ep,paragraph);
+       if(task.origin==='reader'){
+        const last=c.episodes.find(e=>e.id===ep).body.split('\n\n').length-1;
+        state=store.position(state,ep,Math.min(paragraph+1,last));
+       }
       }
      }
      feedback=result;
      save();
     }
+    const reason=q.options.find(o=>o.id===option)?.feedback;
+    if(reason)feedback.feedback=reason+' '+q.feedback;
     render();document.querySelector("#feedback")?.focus();
    }catch(err){storage.textContent=err.message}
   });
   else{
    showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);
-   if(task)button(task.origin==='reader'?'Продолжить чтение':'Назад',returnFromChoice,view,primary);
+   if(task){
+    const more=task.point.followUp&&!task.variation;
+    if(more)button('А что, если…?',()=>{task.variation=true;feedback=null;renderAtTop()},view,primary);
+    button(task.origin==='reader'?'Продолжить чтение':'Назад',returnFromChoice,view,more?quiet:primary);
+   }
    else{
     button("Повторить вопрос",()=>{feedback=null;renderAtTop()});
     button(questionIndex+1<qs.length?"Следующий вопрос":"К уроку",()=>{if(++questionIndex>=qs.length){go("lesson")}else{feedback=null;renderAtTop()}},view,primary)

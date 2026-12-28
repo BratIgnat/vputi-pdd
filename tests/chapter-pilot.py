@@ -1,5 +1,5 @@
 """Run separately from the reader suite, in fresh Chromium contexts."""
-import json
+import json, os
 from playwright.sync_api import sync_playwright
 from browser import ROOT, server
 
@@ -33,22 +33,33 @@ def check(browser, url, width, option, expected):
     assert json.loads(first)["positions"]["s01.ch01.ep01"]["paragraph"] == 1
     click("Глава 2")
     title("Вечерняя группа")
-    page.wait_for_function('document.querySelector("img")?.naturalWidth > 0')
-    click("Дальше")
-    click("Дальше")
+    assert not page.locator("main img").count()
+    def advance(stop):
+        page.evaluate("""stop => {
+            for(let i=0;i<150;i++){
+                if([...document.querySelectorAll('main h3')].some(h=>h.textContent===stop))return;
+                const next=[...document.querySelectorAll('main button')].find(b=>b.textContent==='Дальше');
+                if(!next)break;
+                next.click();
+            }
+            throw Error('Missing stop: '+stop);
+        }""",stop)
+
+    advance("Можно ли принять предложение Антона?")
     click(option)
     assert page.locator("output").inner_text().startswith(expected)
     before_exam = json.loads(read(second_key))
     assert len(before_exam["learning"]["events"]) == 1
-    assert before_exam["course"]["answers"]["s01.ch02.role0"]["first"] == (width == 390)
+    assert before_exam["course"]["answers"]["s01.ch02.start0"]["first"] == (width == 390)
     page.reload()
     title("Вечерняя группа")
     assert page.locator("output").inner_text().startswith(expected)
     assert json.loads(read(second_key)) == before_exam
-    click("Пешеход")
+    advance("Итоговая проверка")
+    click("Закрытая площадка, механика только с дополнительным тормозом")
     page.get_by_text("Повтори задание", exact=True).wait_for()
     click("Пройти заново")
-    click("Водитель")
+    click("Закрытая площадка, автомат с дополнительным тормозом")
     page.get_by_text("Проверка пройдена", exact=True).wait_for()
     second = read(second_key)
     course = json.loads(second)["course"]
@@ -62,7 +73,7 @@ def check(browser, url, width, option, expected):
     assert page.locator("main p").first.inner_text() == anchor
     click("Глава 2")
     title("Вечерняя группа")
-    assert page.locator("output").inner_text().startswith(expected)
+    page.get_by_text("Проверка пройдена", exact=True).wait_for()
     assert read(first_key) == first and read(second_key) == second
     assert read("vp_app_30") == "untouched"
     assert not errors, errors
@@ -75,9 +86,9 @@ if __name__ == "__main__":
     try:
         url = f"http://127.0.0.1:{site.server_address[1]}/tests/chapter-pilot.html"
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
-            check(browser, url, 390, "Для пешеходов", "Верно.")
-            check(browser, url, 320, "Для велосипедистов", "Ошибка.")
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+            check(browser, url, 390, "Отложить первое трогание до занятия на площадке", "Верно.")
+            check(browser, url, 320, "Дождаться, когда улица опустеет", "Ошибка.")
             browser.close()
     finally:
         site.shutdown()

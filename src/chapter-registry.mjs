@@ -39,7 +39,11 @@ export async function loadChapter(id, read=readJSON){
     if(task && (task.type!=='choice'||count!==1||!question||!episode.lessonIds.includes(question.lessonId))){
       throw Error('Invalid scene task '+sceneId);
     }
-    return {id:sceneId,ep,paragraph,before:!task,question};
+    const followUp = question?.followUpId && content.questions.find(q=>q.id===question.followUpId);
+    if(question?.followUpId && (!followUp || followUp===question || followUp.lessonId!==question.lessonId)){
+      throw Error('Invalid follow-up '+sceneId);
+    }
+    return {id:sceneId,ep,paragraph,before:!task,question,followUp};
   });
   const learning = createLearningEngine(content,entry.learning);
   const store = createAppState(content,simulations,story,learning,course);
