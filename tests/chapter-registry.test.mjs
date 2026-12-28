@@ -52,9 +52,11 @@ test('chapter two connects all seven decisions and illustration markers in manus
     assert.equal(store.resume(state).id,ep.id);
     const lines=ep.body.split('\n\n');
     for(const asset of content.assets.filter(a=>a.episodeId===ep.id)){
-      assert.equal(asset.status,'pending');
-      assert.equal(asset.src,null);
-      assert.ok(asset.placeholder);
+      assert.equal(asset.status,'ready');
+      assert.equal(asset.src,'assets/chapter-02/ch02-'+asset.id.slice(-2)+'.webp');
+      assert.ok(asset.alt.trim() && asset.zoomable);
+      const file=await readFile(new URL('../'+asset.src,import.meta.url));
+      assert.equal(file.toString('ascii',8,12),'WEBP');
       assert.equal(lines.filter(p=>p===asset.afterParagraph).length,1);
     }
     for(const point of points.filter(p=>p.ep===ep.id)){

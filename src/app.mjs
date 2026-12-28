@@ -75,6 +75,8 @@ try{
  function go(p){recordPosition();if(p==="settings"){settingsOrigin=page;settingsFromReader=page==="reader"}if(p==="transfer")transferOrigin=page;if(p==="final")finalOrigin=page==="exam"?"exam":"progress";if(p==="review"||p==="spaced")reviewOrigin=page==="practice"?"practice":"progress";page=p;selection=[];feedback=null;if(p==="review"){reviewItem=null;reviewFeedback=null}renderAtTop()}
  function renderAtTop(){render();window.scrollTo(0,0);view.focus({preventScroll:true})}
  function back(){
+  const detailView=document.querySelector('dialog.book-detail[open]');
+  if(detailView){detailView.close();return}
   const scene=document.querySelector("dialog.yard[open]");
   if(scene){
    const detail=scene.firstElementChild?.shadowRoot?.querySelector('dialog[open]');
@@ -260,8 +262,28 @@ try{
    node('figcaption',asset.placeholder,figure,'vp-meta');
    return;
   }
-  const img=node("img",undefined,figure,"vp-media");
-  img.alt=asset.alt;img.width=1280;img.height=720;img.loading=article.classList.contains('edition-cover')?'eager':'lazy';img.decoding="async";
+  const frame=asset.zoomable?node('button',undefined,figure,'book-zoom'):figure;
+  const img=node("img",undefined,frame,"vp-media");
+  img.alt=asset.alt;img.width=asset.width??1280;img.height=asset.height??720;
+  img.loading=article.classList.contains('edition-cover')?'eager':'lazy';img.decoding="async";
+  if(asset.zoomable){
+   frame.type='button';
+   frame.setAttribute('aria-haspopup','dialog');
+   frame.setAttribute('aria-label','Увеличить иллюстрацию. '+asset.alt);
+   frame.onclick=()=>{
+    const detail=node('dialog',undefined,document.body,'book-detail');
+    detail.setAttribute('aria-label','Увеличенная иллюстрация');
+    button('Закрыть',()=>detail.close(),detail,quiet);
+    const pane=node('div',undefined,detail,'book-pan');
+    pane.tabIndex=0;
+    const full=node('img',undefined,pane);
+    full.alt=img.alt;full.src=img.src;
+    full.width=asset.width;full.height=asset.height;
+    detail.onclose=()=>detail.remove();
+    detail.showModal();
+    pane.scrollLeft=(pane.scrollWidth-pane.clientWidth)/2;
+   };
+  }
   img.addEventListener("error",()=>figure.remove(),{once:true});
   img.src=asset.src;
  }

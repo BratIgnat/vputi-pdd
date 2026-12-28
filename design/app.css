@@ -53,6 +53,14 @@ body:has(dialog.yard[open]) { overflow:hidden }
 #view{flex:1;align-content:start;grid-template-columns:minmax(0,1fr)}
 .edition-cover figure{margin:0;position:relative}
 .edition-cover img{aspect-ratio:1.6;object-fit:cover}
+.book-zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.edition-cover .book-zoom img{aspect-ratio:auto;object-fit:contain}
+body:has(.book-detail[open]){overflow:hidden}
+.book-detail{padding:0;border:none;background:var(--vp-bg);color:var(--vp-ink);width:100%;max-width:100%;max-height:100dvh}
+.book-detail[open]{display:flex;flex-direction:column;align-items:flex-end}
+.book-detail::backdrop{background:rgba(0,0,0,.8)}
+.book-pan{width:100%;overflow:auto;overscroll-behavior:contain}
+.book-pan img{display:block;max-width:250vw;height:auto;margin:auto}
 .cover-title{display:grid;gap:8px;margin-bottom:20px}
 .next-step{display:grid;gap:12px}
 .next-step p{color:var(--vp-muted);font-size:16px}

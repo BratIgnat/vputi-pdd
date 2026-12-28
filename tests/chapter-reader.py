@@ -41,7 +41,36 @@ def check_reader(browser, base, width):
     home('Вечерняя группа')
     click('Начать главу')
     home('Второй стул')
-    assert p.locator('article figcaption').count() == 2 and not p.locator('article img').count()
+    def illustrations(*numbers):
+        images = p.locator('article figure img')
+        assert images.count() == len(numbers) and not p.locator('article figcaption').count()
+        for index, number in enumerate(numbers):
+            image = images.nth(index)
+            image.scroll_into_view_if_needed()
+            image.evaluate('img=>img.decode()')
+            asset = config['assets'][number-1]
+            assert image.get_attribute('src') == f'assets/chapter-02/ch02-{number:02}.webp'
+            assert image.evaluate('img=>img.closest("figure").previousElementSibling.textContent') == asset['afterParagraph']
+            assert image.evaluate('''img=>{
+                const r=img.getBoundingClientRect();
+                return r.left>=0 && r.right<=innerWidth+0.5 && r.width>0 &&
+                  Math.abs(r.height-r.width*img.naturalHeight/img.naturalWidth)<1 &&
+                  img.naturalWidth===+img.getAttribute("width") && img.naturalHeight===+img.getAttribute("height");
+            }''')
+            if number in (6, 7):
+                image.click()
+                pane = p.locator('dialog.book-detail[open] .book-pan')
+                pane.wait_for()
+                assert pane.evaluate('el=>el.scrollWidth>=2*innerWidth && el.scrollLeft>0')
+                if number == 6:
+                    p.keyboard.press('Escape')
+                else:
+                    click('Закрыть')
+                pane.wait_for(state='detached')
+                assert fits(p) and image.evaluate('img=>img.parentElement===document.activeElement')
+
+    config = json.loads((ROOT/'content/chapter-02-pilot.json').read_text(encoding='utf-8'))
+    illustrations(1, 2)
     after = 'Из кабинета вышла соседка. В одной руке она несла туфли, в другой — телефон.'
     assert not p.get_by_text(after, exact=True).count()
     p.locator('.yard-entry', has_text='Можно ли принять предложение Антона?').click()
@@ -89,7 +118,6 @@ def check_reader(browser, base, width):
     assert check_bookmark() == before
     # Monday was tested with and without the optional variation. Follow the
     # manuscript across the two double gates and check each saved return line.
-    config = json.loads((ROOT/'content/chapter-02-pilot.json').read_text(encoding='utf-8'))
     prompts = {q['id']: q for q in config['questions']}
     decisions = [
         (2, 40, 'documents', 'Банк сообщает о платеже'),
@@ -152,6 +180,8 @@ def check_reader(browser, base, width):
             y = line.bounding_box()['y'] - p.locator('#header').evaluate('el=>el.getBoundingClientRect().bottom')
             assert -1 <= y < 32, (scene,y)
         assert saved('s01.ch01') == first
+        if scene in ('belts', 'sobriety', 'wiper', 'fatigue'):
+            illustrations(*{2:(3,), 3:(4,5), 4:(6,), 5:(7,)}[episode])
     assert len(snapshot['course']['answers']) == 7
     assert len(snapshot['learning']['events']) == (14 if wrong else 7)
     click('Завершить главу')
