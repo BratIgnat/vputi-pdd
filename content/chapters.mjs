@@ -31,5 +31,7 @@ export const chapters = Object.freeze({
   's01.ch07': {title:'Лишние пять минут', file:'chapter-07.json', course:'course-07.mjs',
     localOnly:true, testProfile:'vp_reader_test_7_route_b:'},
   's01.ch08': {title:'У остановки', file:'chapter-08.json', course:'course-08.mjs',
-    localOnly:true, testProfile:'vp_reader_test_8_route_b:'}
+    localOnly:true, testProfile:'vp_reader_test_8_route_b:'},
+  's01.ch09': {title:'На минуту', file:'chapter-09.json', course:'course-09.mjs',
+    localOnly:true, testProfile:'vp_reader_test_9_route_b:'}
 });
