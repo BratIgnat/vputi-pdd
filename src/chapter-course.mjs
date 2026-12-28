@@ -125,7 +125,7 @@ export function createCourse(config){
   return true
  }
  if(new Set(keys).size!==keys.length)throw Error('Duplicate decision key '+chapterId)
- return {chapterId,size,scored,keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
+ return {chapterId,size,scored,keys,scenes,quiz,diagrams:config.diagrams,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
 }
 
 // Existing callers of the first chapter keep their synchronous API.
