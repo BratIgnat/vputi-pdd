@@ -1,9 +1,8 @@
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
-import {keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=scene-review1";
 import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
-const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
+const approach="Они остановились перед выездом из двора.";
 import {loadChapter,mainChapterId} from "./chapter-registry.mjs";
 import {practicePlan} from "./practice-plan.mjs?v=scene-review1";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
@@ -31,7 +30,9 @@ const tg=window.Telegram?.WebApp;
 function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bottom"])document.documentElement.style.setProperty("--tg-content-safe-area-inset-"+k,Math.max(0,Number(a?.[k])||0)+"px")}
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 try{
- const {content:c,simulations:d,story,learning,store}=await loadChapter(mainChapterId);
+ const {content:c,simulations:d,story,learning,store,course:rules,points}=await loadChapter(mainChapterId);
+ const {keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,
+  score,pass,choiceOrder,retryExam,size:examSize}=rules;
  const sim=createSimulationEngine(d,c);
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
  try{
@@ -128,7 +129,7 @@ try{
   owner:['Ремень пассажирки'],bike:['Роль прохожего','Путь через выезд']
  };
  const byScene=new Map(scenes.map(x=>[x[0],x]));
- const points=scenes.map(([id,,,,ep,prefix])=>({ep:c.episodes[ep].id,prefix,id,before:true}));
+ const yardEpisode=byScene.get('walk')[4];
  const hasScene=id=>state.sceneIds.includes(id)||(id==="walk"&&state.yardSeen);
  function recordMetro(role,ok){
   const first=state.metro?.[role]?.first??ok;
@@ -258,7 +259,7 @@ try{
  const dateText=at=>new Date(Math.ceil(at/60000)*60000).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
  const plural=(n,one,few,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many;
  const answered=()=>keys.filter(k=>state.course.answers[k]).length;
- const missingScene=()=>scenes.find(([id,,,,ep,,count])=>story.canRead(state.story,c.episodes[ep].id)&&Array.from({length:count},(_,i)=>id+i).some(key=>!state.course.answers[key]));
+ const missingScene=()=>scenes.find(([id,,,,ep,,count])=>story.canRead(state.story,ep)&&Array.from({length:count},(_,i)=>id+i).some(key=>!state.course.answers[key]));
  const repeatChapter=()=>{reread={done:new Set(),visited:new Set()};openEpisode(c.episodes[0].id)};
  function nextStep(){
   const next=store.resume(state),s=state.course;
@@ -271,7 +272,7 @@ try{
    const left=keys.length-answered();
    return ['Продолжить · '+missing[2],'Глава прочитана. Осталось '+left+' '+plural(left,'задание','задания','заданий')+'.',()=>launchScene(missing[0])]
   }
-  if(s.exam.length<6)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из 6.':'Глава прочитана. Впереди шесть вопросов.',()=>go('final')];
+  if(s.exam.length<examSize)return [s.exam.length?'Продолжить проверку':'Проверить себя',s.exam.length?'Следующий вопрос — '+(s.exam.length+1)+' из '+examSize+'.':'Глава прочитана. Впереди шесть вопросов.',()=>go('final')];
   if(!pass(s.exam))return ['Разобрать ошибки','Проверка главы завершена.',()=>go('final')];
   if(due(s)&&due(s)<=now())return [reviewLabel(),'Пора вспомнить дорожные ситуации из главы.',()=>go('spaced')];
   return ['Пройти главу заново','Глава прочитана, проверка пройдена. Результаты сохранятся.',repeatChapter]
@@ -295,7 +296,7 @@ try{
    const lines=next.body.split('\n\n');
    let at=state.positions[next.id]?.paragraph??0;
    // Never preview an unanswered scene or its manuscript-only outcome.
-   const gate=points.find(p=>p.ep===next.id&&lines[at].startsWith(p.prefix));
+   const gate=points.find(p=>p.ep===next.id&&p.paragraph===at);
    const substituted=['walk','owner'];
    if(at>0&&(lines[at]==='***'||(gate&&(!hasScene(gate.id)||substituted.includes(gate.id)))))at--;
    const excerpt=node('p',lines[at],cover,'edition-excerpt');
@@ -512,23 +513,23 @@ try{
   const missing=missingScene();
   if(missing&&p.read===p.episodes)button('К заданию · '+missing[2],()=>launchScene(missing[0]),block);
   if(!s.start){node("span","Проверка откроется после финала главы.",block,"vp-meta");return}
-  if(s.exam.length<6)node('span','Итоговая проверка · '+s.exam.length+' из 6',block,'vp-meta')
-  if(s.exam.length===6){
-   const first=s.firstExam?.length===6&&score(s.firstExam)!==score(s.exam)
-   node('strong',(pass(s.exam)?'Проверка пройдена':'Последняя попытка')+' · '+score(s.exam)+' из 6'+(first?' (с первой попытки — '+score(s.firstExam)+' из 6)':''),block);
+  if(s.exam.length<examSize)node('span','Итоговая проверка · '+s.exam.length+' из ' +examSize,block,'vp-meta')
+  if(s.exam.length===examSize){
+   const first=s.firstExam?.length===examSize&&score(s.firstExam)!==score(s.exam)
+   node('strong',(pass(s.exam)?'Проверка пройдена':'Последняя попытка')+' · '+score(s.exam)+' из ' +examSize+(first?' (с первой попытки — '+score(s.firstExam)+' из '+examSize+')':''),block);
    if(!pass(s.exam)&&s.passed)node('span','Предыдущий зачёт сохранён.',block,'vp-meta')
   }
-  button(s.exam.length===6?'Разобрать ответы':s.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),block);
+  button(s.exam.length===examSize?'Разобрать ответы':s.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),block);
  }
  function assessment(){
-  const s=state.course,later=page!=='final',a=later?s.later:s.exam,base=later?6:0
+  const s=state.course,later=page!=='final',a=later?s.later:s.exam,base=later?examSize:0
   if(page==='final'&&finalOrigin==='exam')backLink("Экзамен")
   else if(page==="spaced"&&reviewOrigin==="practice")backLink("Практика")
   else backLink("К прогрессу",()=>go("progress"))
-  const showResults=page==='history'||a.length===6||(later&&due(s)>now())
+  const showResults=page==='history'||a.length===examSize||(later&&due(s)>now())
   if(!showResults){
    const index=a.length,question=quiz[base+index]
-   head(question[0],(later?'Повторение':'Проверка главы')+' · '+(index+1)+' из 6')
+   head(question[0],(later?'Повторение':'Проверка главы')+' · '+(index+1)+' из ' +examSize)
    if(!later&&index===0)node("p","Разбор откроется после всех ответов. Для зачёта нужно не менее пяти правильных ответов, включая последние три задачи.",view,"vp-meta")
    const savedOrder=later?s.laterOrder:s.examOrder
    const order=choiceOrder(s,later)[index]
@@ -618,8 +619,8 @@ try{
   node('h2','Проверка главы',test);
   const course=state.course;
   if(course.start){
-   const done=course.exam.length===6;
-   node('p',done?'Результат проверки · '+score(course.exam)+' из 6':'Шесть вопросов по первой главе.',test,'vp-meta');
+   const done=course.exam.length===examSize;
+   node('p',done?'Результат проверки · '+score(course.exam)+' из ' +examSize:'Шесть вопросов по первой главе.',test,'vp-meta');
    button(done?'Разобрать ответы':course.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),test,primary)
   }else{
    node('p','Шесть вопросов откроются после финала «До субботы».',test);
@@ -663,7 +664,7 @@ try{
  node("h1",ep.title,a);
  const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&asset.status==="ready");
  for(const [i,p] of ep.body.split("\n\n").entries()){
-  const pivot=points.find(g=>g.ep===epId&&p.startsWith(g.prefix));
+  const pivot=points.find(g=>g.ep===epId&&g.paragraph===i);
   if(pivot?.before){
    if(pivot.id==="walk"){
     const entry=node("p",approach,a);entry.className="approach";

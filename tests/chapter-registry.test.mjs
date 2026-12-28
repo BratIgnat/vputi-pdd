@@ -55,6 +55,35 @@ test('pilot connects the episode, existing art, task and skill using the standar
   }
 });
 
+test('scene anchors must be unique and point to a real task in the episode',async()=>{
+  await assert.rejects(loadChapter(pilot,async url=>{
+    const config = await read(url);
+    const ep = config.episodes[0];
+    ep.body += '\n\n'+ep.body.split('\n\n').at(-1);
+    return config;
+  }),/Invalid scene anchor/);
+  await assert.rejects(loadChapter(pilot,async url=>{
+    const config = await read(url);
+    config.episodes[0].lessonIds = [];
+    return config;
+  }),/Invalid scene task/);
+});
+
+test('legacy saves and the one-question course cannot import each other’s results',async()=>{
+  const {course:first} = await loadChapter(mainChapterId,read);
+  const {course:second,points} = await loadChapter(pilot,read);
+  const original = first.restoreCourse({exam:[1],later:[3,2],start:now});
+  first.record(original,'yard',0,false);
+  assert.deepEqual(second.restoreCourse(original),second.restoreCourse());
+  const state = second.restoreCourse();
+  second.record(state,points[0].id,0,true);
+  assert.throws(()=>second.record(state,'yard',0,true),/Unknown decision/);
+  assert.ok(second.submit(state,1,false,now));
+  assert.equal(second.submit(state,1,true,now),false);
+  assert.deepEqual(second.restoreCourse(state),state);
+  assert.deepEqual(first.restoreCourse(state),first.restoreCourse());
+});
+
 test('restoring chapter one preserves bookmarks, mistakes, reviews and due dates',async()=>{
   const {store,learning,content} = await loadChapter(mainChapterId,read);
   const first = store.restore(null,null,now);

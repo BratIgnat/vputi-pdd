@@ -1,5 +1,4 @@
 import {chapters,loadChapter,mainChapterId} from '../src/chapter-registry.mjs';
-import {restoreCourse} from '../src/chapter-course.mjs';
 
 // Never fall back to a reader's real save.
 const prefix = 'vp_chapter_pilot_1:';
@@ -14,10 +13,10 @@ function add(tag,text,parent=main){
 }
 
 async function open(){
-  const {content,store} = await loadChapter(id);
+  const {content,store,course,points} = await loadChapter(id);
   const raw = JSON.parse(localStorage.getItem(prefix+id));
   let state = store.restore(raw,null,Date.now());
-  if(id===mainChapterId) state.course = restoreCourse(raw?.course);
+  state.course = course.restoreCourse(raw?.course);
   const episode = store.resume(state);
   for(const [index,chapter] of Object.keys(chapters).entries()){
     const button = add('button','Глава '+(index+1),document.querySelector('nav'));
@@ -29,7 +28,7 @@ async function open(){
   }
   if(!episode) return add('p','Глава прочитана.');
   const paragraphs = episode.body.split('\n\n');
-  const tasks = content.questions.filter(q=>episode.lessonIds.includes(q.lessonId));
+  const tasks = points.filter(point=>point.ep===episode.id && point.question);
   function save(next){
     localStorage.setItem(prefix+id,JSON.stringify(next));
     state = next;
@@ -48,11 +47,9 @@ async function open(){
       img.alt = asset.alt;
     }
     if(i>0) add('button','Назад').onclick = ()=>save(store.position(state,episode.id,i-1));
-    if(i<paragraphs.length-1){
-      add('button','Дальше').onclick = ()=>save(store.position(state,episode.id,i+1));
-      return;
-    }
-    for(const q of tasks){
+    const task = tasks.find(point=>point.paragraph===i);
+    if(task){
+      const q = task.question;
       add('h3',q.question);
       const selected = state.story.answers[q.id];
       if(selected){
@@ -61,10 +58,43 @@ async function open(){
       }else{
         for(const option of q.options){
           add('button',option.text).onclick = ()=>{
-            save(store.answer(state,q.id,option.id,Date.now(),'practice').state);
+            const result = store.answer(state,q.id,option.id,Date.now(),'practice');
+            course.record(result.state.course,task.id,0,result.correct);
+            save(result.state);
           };
         }
+        return;
       }
+    }
+    if(i<paragraphs.length-1){
+      add('button','Дальше').onclick = ()=>save(store.position(state,episode.id,i+1));
+    }else if(tasks.length && tasks.every(t=>state.story.answers[t.question.id])){
+      renderExam();
+    }
+  }
+  function renderExam(){
+    const s = state.course, index = s.exam.length;
+    add('h3','Итоговая проверка');
+    if(index===course.size){
+      add('p',course.pass(s.exam)?'Проверка пройдена':'Повтори задание');
+      for(const [i,n] of s.exam.entries()){
+        const row = course.quiz[i];
+        add('p','Ваш ответ — '+row[n]+'. '+row[4]);
+      }
+      add('button','Пройти заново').onclick = ()=>{
+        if(course.retryExam(s)) save(state);
+      };
+      return;
+    }
+    const row = course.quiz[index];
+    add('p',row[0]);
+    const savedOrder = s.examOrder;
+    const order = course.choiceOrder(s,false)[index];
+    if(!savedOrder) localStorage.setItem(prefix+id,JSON.stringify(state));
+    for(const n of order){
+      add('button',row[n]).onclick = ()=>{
+        if(s.exam.length===index && course.submit(s,n,false,Date.now())) save(state);
+      };
     }
   }
   render();

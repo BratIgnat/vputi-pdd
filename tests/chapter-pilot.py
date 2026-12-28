@@ -38,11 +38,23 @@ def check(browser, url, width, option, expected):
     click("Дальше")
     click(option)
     assert page.locator("output").inner_text().startswith(expected)
-    second = read(second_key)
-    assert len(json.loads(second)["learning"]["events"]) == 1
+    before_exam = json.loads(read(second_key))
+    assert len(before_exam["learning"]["events"]) == 1
+    assert before_exam["course"]["answers"]["s01.ch02.role0"]["first"] == (width == 390)
     page.reload()
     title("Вечерняя группа")
     assert page.locator("output").inner_text().startswith(expected)
+    assert json.loads(read(second_key)) == before_exam
+    click("Пешеход")
+    page.get_by_text("Повтори задание", exact=True).wait_for()
+    click("Пройти заново")
+    click("Водитель")
+    page.get_by_text("Проверка пройдена", exact=True).wait_for()
+    second = read(second_key)
+    course = json.loads(second)["course"]
+    assert course["firstExam"] == [2] and course["exam"] == [1] and course["passed"]
+    page.reload()
+    page.get_by_text("Проверка пройдена", exact=True).wait_for()
     click("Глава 1")
     title("До субботы")
     page.reload()
@@ -55,7 +67,7 @@ def check(browser, url, width, option, expected):
     assert read("vp_app_30") == "untouched"
     assert not errors, errors
     context.close()
-    print("PASS", width, expected, "chapter switch, reload, bookmark, isolated saves")
+    print("PASS", width, expected, "scene, exam retry, first answer, reload, bookmark, isolated saves")
 
 
 if __name__ == "__main__":

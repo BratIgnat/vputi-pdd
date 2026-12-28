@@ -1,11 +1,12 @@
 import {createContentEngine} from './content-engine.mjs';
 import {createLearningEngine} from './learning-engine.mjs?v=practice1';
 import {createAppState} from './app-state.mjs?v=80';
+import {createCourse} from './chapter-course.mjs';
 
 export const mainChapterId = 's01.ch01';
 export const chapters = Object.freeze({
-  [mainChapterId]: {file:'chapter-01.json?v=80rc2', simulations:'simulations-01.json?v=65'},
-  's01.ch02': {file:'chapter-02-pilot.json', pilot:true}
+  [mainChapterId]: {file:'chapter-01.json?v=80rc2', simulations:'simulations-01.json?v=65', course:'course-01.mjs'},
+  's01.ch02': {file:'chapter-02-pilot.json', pilot:true, course:'course-02-pilot.mjs'}
 });
 
 async function readJSON(url){
@@ -18,17 +19,32 @@ export async function loadChapter(id, read=readJSON){
   if(!Object.hasOwn(chapters,id)) throw Error('Unknown chapter '+id);
   const entry = chapters[id];
   const load = file => read(new URL('../content/'+file,import.meta.url));
-  const [content,simulations] = await Promise.all([
-    load(entry.file), entry.simulations ? load(entry.simulations) : {cases:[]}
+  const [content,simulations,definition] = await Promise.all([
+    load(entry.file), entry.simulations ? load(entry.simulations) : {cases:[]}, import('../content/'+entry.course)
   ]);
-  if(content.chapter?.id!==id) throw Error('Chapter ID mismatch '+id);
+  const course = createCourse(definition.default);
+  if(content.chapter?.id!==id||course.chapterId!==id) throw Error('Chapter ID mismatch '+id);
   const story = createContentEngine(content);
   for(const group of ['episodes','lessons','questions','messages','assets']){
     for(const item of content[group]){
       if(!item.id.startsWith(id+'.')) throw Error('Foreign ID '+item.id);
     }
   }
+  const occupied = new Set();
+  const points = course.scenes.map(([sceneId,,,,ep,prefix,count,task])=>{
+    const episode = content.episodes.find(e=>e.id===ep);
+    const lines = episode?.body.split('\n\n') ?? [];
+    const matches = lines.flatMap((line,i)=>line.startsWith(prefix)?[i]:[]);
+    const paragraph = matches[0], location = ep+':'+paragraph;
+    if(!prefix||matches.length!==1||occupied.has(location)) throw Error('Invalid scene anchor '+sceneId);
+    occupied.add(location);
+    const question = task && content.questions.find(q=>q.id===task.questionId);
+    if(task && (task.type!=='choice'||count!==1||!question||!episode.lessonIds.includes(question.lessonId))){
+      throw Error('Invalid scene task '+sceneId);
+    }
+    return {id:sceneId,ep,paragraph,before:!task,question};
+  });
   const learning = createLearningEngine(content);
   const store = createAppState(content,simulations,story,learning);
-  return {content,simulations,story,learning,store};
+  return {content,simulations,story,learning,store,course,points};
 }
