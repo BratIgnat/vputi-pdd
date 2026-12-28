@@ -63,8 +63,13 @@ def check_reader(browser, base, width):
         for index, number in enumerate(numbers):
             image = images.nth(index)
             image.scroll_into_view_if_needed()
-            image.evaluate('img=>img.decode()')
             asset = config['assets'][number-1]
+            # Chromium 134 can reject decode() before the lazy request starts.
+            p.wait_for_function(
+                'src => [...document.querySelectorAll("article figure img")].some(img => '
+                'img.getAttribute("src") === src && img.complete && img.naturalWidth > 0)',
+                arg=asset['src'])
+            image.evaluate('img=>img.decode()')
             assert image.get_attribute('src') == f'assets/chapter-02/ch02-{number:02}.webp'
             assert image.evaluate('img=>img.closest("figure").previousElementSibling.textContent') == asset['afterParagraph']
             assert image.evaluate('''img=>{
