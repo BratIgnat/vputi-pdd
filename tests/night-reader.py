@@ -6,7 +6,7 @@ from browser import ROOT, server, url, init, fits
 
 def check(browser, base, width, number):
     chapter = f's01.ch0{number}'
-    key = f'vp_reader_test_{number}:' + chapter
+    key = f'vp_reader_test_{number}_route_b:' + chapter
     content = json.loads((ROOT / f'content/chapter-0{number}.json').read_text(encoding='utf-8-sig'))
     questions = {q['id']: q for q in content['questions']}
     course = json.loads((ROOT / f'content/course-0{number}.mjs').read_text(encoding='utf-8-sig').split('export default ')[1].strip().rstrip(';'))
@@ -114,7 +114,7 @@ def check(browser, base, width, number):
             click('Практика')
             click('Повторить тему')
             heading('Повторение по темам')
-            for _ in range(10):
+            for _ in range(len(questions)):
                 q = next(q for q in questions.values() if page.get_by_text(q['question'],exact=True).count())
                 choose(q, 0)
                 if q.get('reviewDays') == day:
