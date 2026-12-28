@@ -4,12 +4,10 @@ import {ruleCard} from "./rules.mjs?v=80rc2";
 import {keys,scenes,quiz,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam} from "./chapter-course.mjs?v=scene-review1";
 import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
 const yardEpisode="s01.ch01.ep02",approach="Они остановились перед выездом из двора.";
-import {createContentEngine} from "./content-engine.mjs";
-import {createLearningEngine} from "./learning-engine.mjs?v=practice1";
+import {loadChapter,mainChapterId} from "./chapter-registry.mjs";
 import {practicePlan} from "./practice-plan.mjs?v=scene-review1";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
-import {createAppState} from "./app-state.mjs?v=80";
 const view=document.querySelector("#view"),nav=document.querySelector("#nav"),header=document.querySelector("#header"),storage=document.querySelector("#storage");
 const node=(tag,text,parent=view,cls="")=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
 const button=(text,fn,parent=view,kind="",disabled=false)=>{const b=node("button",text,parent,"vp-btn "+kind);b.type="button";b.disabled=disabled;b.onclick=fn;return b};
@@ -32,10 +30,9 @@ const skillLabels={new:'Ещё не изучено',repair:'Нужно потр�
 const tg=window.Telegram?.WebApp;
 function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bottom"])document.documentElement.style.setProperty("--tg-content-safe-area-inset-"+k,Math.max(0,Number(a?.[k])||0)+"px")}
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
-const load=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status+" · "+path);return r.json()};
 try{
- const [c,d]=await Promise.all([load("./content/chapter-01.json?v=80rc2"),load("./content/simulations-01.json?v=65")]);
- const story=createContentEngine(c),learning=createLearningEngine(c),sim=createSimulationEngine(d,c),store=createAppState(c,d,story,learning);
+ const {content:c,simulations:d,story,learning,store}=await loadChapter(mainChapterId);
+ const sim=createSimulationEngine(d,c);
  let state,storageBlocked=false,storageMessage="",raw=null,legacy=null;
  try{
   const saved=localStorage.getItem(key)

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "pilot.1",
+  "chapter": {"id":"s01.ch02","title":"Вечерняя группа","deadlineMinute":60},
+  "episodes": [{
+    "id":"s01.ch02.ep01","title":"До звонка","day":1,"atMinute":0,
+    "status":"draft","requires":[],"lessonIds":["s01.ch02.lesson01"],
+    "body":"Макс остановился у стеклянной двери автошколы. Из кабинета уже выносили лишние стулья.\n\n— Из вечерней группы? Заходи. Как раз успеешь на первый вопрос.\n\nНа доске преподаватель нарисовал велосипед и рядом с ним человечка."
+  }],
+  "assets": [{
+    "id":"s01.ch02.art01","episodeId":"s01.ch02.ep01","status":"ready",
+    "src":"assets/chapter-01/driving-school-hallway.webp",
+    "alt":"Макс с рюкзаком стоит в коридоре у стеклянной двери автошколы.",
+    "afterParagraph":"Макс остановился у стеклянной двери автошколы. Из кабинета уже выносили лишние стулья."
+  }],
+  "lessons": [{
+    "id":"s01.ch02.lesson01","title":"Когда велосипедист идёт пешком",
+    "requires":[],"clauses":"1.2","source":"https://base.garant.ru/1305770/",
+    "objective":"Определить роль человека, который ведёт велосипед.",
+    "explanation":"Человек, ведущий велосипед пешком, приравнивается к пешеходу.",
+    "reviewStatus":"needs-current-law-and-expert-review","status":"draft"
+  }],
+  "questions": [{
+    "id":"s01.ch02.q01","lessonId":"s01.ch02.lesson01","status":"draft",
+    "question":"Курьер спешился и ведёт велосипед по тротуару. Какие правила теперь относятся к нему?",
+    "options":[{"id":"opt1","text":"Для пешеходов"},{"id":"opt2","text":"Для велосипедистов"}],
+    "correctOptionId":"opt1","feedback":"Пока курьер идёт пешком и ведёт велосипед рядом, его приравнивают к пешеходу."
+  }],
+  "messages": [],
+  "legacy": {"read":[],"seen":[],"yard":[]}
+}

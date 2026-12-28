@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+import {chapters,loadChapter,mainChapterId} from '../src/chapter-registry.mjs';
+import {restoreCourse,record,recordSceneReview} from '../src/chapter-course.mjs';
+
+const read = async url => JSON.parse(await readFile(url,'utf8'));
+const pilot = 's01.ch02';
+const now = 1800000000000;
+
+test('registry loads the original chapter unchanged and keeps all content IDs distinct',async()=>{
+  const ids = new Set();
+  for(const id of Object.keys(chapters)){
+    const {content,simulations} = await loadChapter(id,read);
+    if(id===mainChapterId){
+      assert.deepEqual(content,await read(new URL('../content/chapter-01.json',import.meta.url)));
+      assert.deepEqual(simulations,await read(new URL('../content/simulations-01.json',import.meta.url)));
+    }
+    for(const entry of [content.chapter,...content.episodes,...content.lessons,...content.questions,...content.assets,...content.messages]){
+      assert.ok(!ids.has(entry.id),entry.id);
+      ids.add(entry.id);
+    }
+  }
+});
+
+test('unknown chapters, mismatched files and foreign IDs are rejected',async()=>{
+  await assert.rejects(loadChapter('s01.ch99',read),/Unknown chapter/);
+  await assert.rejects(loadChapter(pilot,()=>read(new URL('../content/chapter-01.json',import.meta.url))),/Chapter ID mismatch/);
+  await assert.rejects(loadChapter(pilot,async url=>{
+    const c = await read(url);
+    c.questions[0].id = mainChapterId+'.q01';
+    return c;
+  }),/Foreign ID/);
+});
+
+test('pilot connects the episode, existing art, task and skill using the standard engines',async()=>{
+  const {content,store,learning} = await loadChapter(pilot,read);
+  const start = store.restore(null,null,now);
+  const episode = store.resume(start);
+  const [asset] = content.assets;
+  assert.equal(episode.id,asset.episodeId);
+  await access(new URL('../'+asset.src,import.meta.url));
+  assert.equal(content.questions.length,1);
+  const [q] = content.questions;
+  assert.ok(episode.lessonIds.includes(q.lessonId));
+  for(const option of q.options){
+    const result = store.answer(start,q.id,option.id,now,'practice');
+    assert.equal(result.correct,option.id===q.correctOptionId);
+    const saved = store.restore(structuredClone(result.state),null,now);
+    assert.equal(saved.story.answers[q.id],option.id);
+    const [unit] = learning.derive(saved.learning,now).units;
+    assert.equal(unit.id,q.lessonId);
+    assert.equal(unit.attempts,1);
+    assert.equal(unit.wrong,result.correct?0:1);
+  }
+});
+
+test('restoring chapter one preserves bookmarks, mistakes, reviews and due dates',async()=>{
+  const {store,learning,content} = await loadChapter(mainChapterId,read);
+  const first = store.restore(null,null,now);
+  const episode = store.resume(first);
+  const q = content.questions[0];
+  const wrong = q.options.find(o=>o.id!==q.correctOptionId);
+  const saved = store.answer(store.position(first,episode.id,1),q.id,wrong.id,now,'practice').state;
+  saved.course = restoreCourse();
+  record(saved.course,'yard',0,false);
+  recordSceneReview(saved.course,'yard',0,true);
+  saved.course.later = [1,2];
+  saved.course.firstLater = [1,2];
+  const raw = JSON.parse(JSON.stringify(saved));
+  const restored = store.restore(raw,null,now);
+  restored.course = restoreCourse(raw.course);
+  assert.deepEqual(restored,saved);
+  assert.deepEqual(learning.derive(restored.learning,now),learning.derive(saved.learning,now));
+  assert.ok(learning.derive(restored.learning,now).units[0].dueAt>now);
+});
