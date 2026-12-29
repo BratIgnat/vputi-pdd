@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch14.ep01",
+      "bookmarkRevision": {"from": 3724995105, "to": 3980895224},
       "title": "Пауза",
       "day": 4,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch14.ep02",
+      "bookmarkRevision": {"from": 188238993, "to": 2386044723},
       "title": "На какой стороне",
       "day": 4,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch14.ep03",
+      "bookmarkRevision": {"from": 2951269322, "to": 2229480183},
       "title": "Очки",
       "day": 4,
       "atMinute": 2880,
@@ -49,6 +52,7 @@
     },
     {
       "id": "s01.ch14.ep04",
+      "bookmarkRevision": {"from": 2150863480, "to": 2937279748},
       "title": "Вторая запись",
       "day": 4,
       "atMinute": 4320,
@@ -63,6 +67,7 @@
     },
     {
       "id": "s01.ch14.ep05",
+      "bookmarkRevision": {"from": 199634912, "to": 2133745650},
       "title": "Дома",
       "day": 4,
       "atMinute": 5760,

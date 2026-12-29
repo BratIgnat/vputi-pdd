@@ -12,13 +12,25 @@ export function createAppState(content,simulations,storyEngine,learningEngine,co
  const revision63=[1070139052,187879426,304507562,1148747704,1399881840,843685183];
  // Same paragraphs as 7.2, with line edits only.
  const revision72=[39362872, 3034255876, 4124286003, 3597258762, 276391261, 1282979974];
+ function manuscriptHash(body){
+  let hash=2166136261;
+  for(const char of body)hash=Math.imul(hash^char.codePointAt(0),16777619)>>>0;
+  return hash;
+ }
  function paragraphFor(ep,p){
   if(typeof p?.body!=="string"||!Number.isInteger(p.paragraph)||p.paragraph<0||p.paragraph>=p.body.split("\n\n").length)return null;
   if(p.body===ep.body)return p.paragraph;
-  if(!entry.legacyKey)return null;
+  const revision=ep.bookmarkRevision;
+  if(!entry.legacyKey&&!revision)return null;
+  const hash=manuscriptHash(p.body);
+  if(revision){
+   // Only the reviewed pair of texts is eligible. Offsets refer to old paragraph numbers.
+   if(hash!==revision.from||manuscriptHash(ep.body)!==revision.to)return null;
+   let paragraph=p.paragraph;
+   for(const [at,count] of revision.insertions??[])if(p.paragraph>=at)paragraph+=count;
+   return paragraph;
+  }
   const i=content.episodes.indexOf(ep);
-  let hash=2166136261;
-  for(const char of p.body)hash=Math.imul(hash^char.codePointAt(0),16777619)>>>0;
   if(revision72[i]===hash)return p.paragraph;
   if(revision63[i]!==hash)return null;
   return p.paragraph+(i===5&&p.paragraph>35?7:0)

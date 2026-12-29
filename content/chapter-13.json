@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch13.ep01",
+      "bookmarkRevision": {"from": 138125901, "to": 95943216},
       "title": "Пятый",
       "day": 2,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch13.ep02",
+      "bookmarkRevision": {"from": 1444097936, "to": 3980238773},
       "title": "Место Варвары",
       "day": 2,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch13.ep03",
+      "bookmarkRevision": {"from": 4273400258, "to": 2329214009},
       "title": "Пара на пару",
       "day": 2,
       "atMinute": 2880,
@@ -49,6 +52,7 @@
     },
     {
       "id": "s01.ch13.ep04",
+      "bookmarkRevision": {"from": 1519251457, "to": 845438926},
       "title": "Длинный трос",
       "day": 2,
       "atMinute": 4320,
@@ -63,6 +67,7 @@
     },
     {
       "id": "s01.ch13.ep05",
+      "bookmarkRevision": {"from": 3134662303, "to": 25308351},
       "title": "До занавеса",
       "day": 2,
       "atMinute": 5760,

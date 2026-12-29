@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch06.ep01",
+      "bookmarkRevision": {"from": 3293649687, "to": 656448387},
       "title": "Домашний",
       "day": 4,
       "atMinute": 0,
@@ -35,6 +36,7 @@
     },
     {
       "id": "s01.ch06.ep03",
+      "bookmarkRevision": {"from": 3582836999, "to": 745878658, "insertions": [[18, 1]]},
       "title": "Деревянная ручка",
       "day": 4,
       "atMinute": 2880,
@@ -49,6 +51,7 @@
     },
     {
       "id": "s01.ch06.ep04",
+      "bookmarkRevision": {"from": 1436041011, "to": 240176548},
       "title": "Два адреса",
       "day": 5,
       "atMinute": 4320,
@@ -63,6 +66,7 @@
     },
     {
       "id": "s01.ch06.ep05",
+      "bookmarkRevision": {"from": 1482473622, "to": 4285266500},
       "title": "До восьми",
       "day": 5,
       "atMinute": 5760,

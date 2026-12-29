@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch16.ep01",
+      "bookmarkRevision": {"from": 4080879982, "to": 1835782497, "insertions": [[0, 5], [5, 3]]},
       "title": "По пути",
       "day": 5,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch16.ep02",
+      "bookmarkRevision": {"from": 2554998868, "to": 2506593942},
       "title": "С тыльной стороны",
       "day": 5,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch16.ep03",
+      "bookmarkRevision": {"from": 3608616749, "to": 3485035203},
       "title": "Вон он",
       "day": 5,
       "atMinute": 2880,
@@ -49,6 +52,7 @@
     },
     {
       "id": "s01.ch16.ep04",
+      "bookmarkRevision": {"from": 1560664719, "to": 3753942700},
       "title": "Полоса на воротах",
       "day": 5,
       "atMinute": 4320,
@@ -63,6 +67,7 @@
     },
     {
       "id": "s01.ch16.ep05",
+      "bookmarkRevision": {"from": 1909030264, "to": 1063894961},
       "title": "Когда",
       "day": 5,
       "atMinute": 5760,

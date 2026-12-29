@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch11.ep01",
+      "bookmarkRevision": {"from": 4115287176, "to": 512997989},
       "title": "Край дома",
       "day": 6,
       "atMinute": 0,
@@ -49,6 +50,7 @@
     },
     {
       "id": "s01.ch11.ep04",
+      "bookmarkRevision": {"from": 3102776570, "to": 1732201523},
       "title": "Девять минут",
       "day": 6,
       "atMinute": 4320,
@@ -63,6 +65,7 @@
     },
     {
       "id": "s01.ch11.ep05",
+      "bookmarkRevision": {"from": 628775887, "to": 840338708, "insertions": [[9, 3]]},
       "title": "Пока не высохло",
       "day": 7,
       "atMinute": 5760,

@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch03.ep01",
+      "bookmarkRevision": {"from": 1601593931, "to": 3383865348},
       "title": "Колесо",
       "day": 2,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch03.ep02",
+      "bookmarkRevision": {"from": 3146307971, "to": 3316378057},
       "title": "Карандашом",
       "day": 2,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch03.ep03",
+      "bookmarkRevision": {"from": 3122789967, "to": 3147681192},
       "title": "Откуда ехать",
       "day": 3,
       "atMinute": 2880,
@@ -50,6 +53,7 @@
     },
     {
       "id": "s01.ch03.ep04",
+      "bookmarkRevision": {"from": 745756206, "to": 1613110251},
       "title": "Своей ручкой",
       "day": 4,
       "atMinute": 4320,
@@ -64,6 +68,7 @@
     },
     {
       "id": "s01.ch03.ep05",
+      "bookmarkRevision": {"from": 894409360, "to": 1533323491},
       "title": "С внутренней стороны",
       "day": 5,
       "atMinute": 5760,

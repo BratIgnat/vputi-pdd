@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch12.ep01",
+      "bookmarkRevision": {"from": 568110793, "to": 3560599068},
       "title": "Покупатель",
       "day": 7,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch12.ep02",
+      "bookmarkRevision": {"from": 2681336439, "to": 2663873322},
       "title": "Четыре одинаковых",
       "day": 7,
       "atMinute": 1440,
@@ -49,6 +51,7 @@
     },
     {
       "id": "s01.ch12.ep04",
+      "bookmarkRevision": {"from": 3616312511, "to": 2617950554},
       "title": "Из бардачка",
       "day": 7,
       "atMinute": 4320,
@@ -63,6 +66,7 @@
     },
     {
       "id": "s01.ch12.ep05",
+      "bookmarkRevision": {"from": 3289884910, "to": 1993636552},
       "title": "Второе мнение",
       "day": 7,
       "atMinute": 5760,

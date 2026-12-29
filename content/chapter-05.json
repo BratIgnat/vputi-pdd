@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch05.ep01",
+      "bookmarkRevision": {"from": 3346829304, "to": 4144400760},
       "title": "До обеда",
       "day": 3,
       "atMinute": 0,
@@ -35,6 +36,7 @@
     },
     {
       "id": "s01.ch05.ep03",
+      "bookmarkRevision": {"from": 3427349364, "to": 480090976},
       "title": "Сняли",
       "day": 3,
       "atMinute": 2880,
@@ -49,6 +51,7 @@
     },
     {
       "id": "s01.ch05.ep04",
+      "bookmarkRevision": {"from": 1718412982, "to": 1866875002},
       "title": "На том же месте",
       "day": 3,
       "atMinute": 4320,
@@ -64,6 +67,7 @@
     },
     {
       "id": "s01.ch05.ep05",
+      "bookmarkRevision": {"from": 655687615, "to": 1497379363},
       "title": "Своя очередь",
       "day": 4,
       "atMinute": 5760,

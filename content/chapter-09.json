@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch09.ep01",
+      "bookmarkRevision": {"from": 4123433544, "to": 1422669113},
       "title": "Первая катушка",
       "day": 2,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch09.ep02",
+      "bookmarkRevision": {"from": 1154141334, "to": 519380800, "insertions": [[0, 2]]},
       "title": "Там, где буква Ф",
       "day": 2,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch09.ep03",
+      "bookmarkRevision": {"from": 2101336057, "to": 4020035467, "insertions": [[4, 1]]},
       "title": "Левая дверь",
       "day": 2,
       "atMinute": 2880,
@@ -63,6 +66,7 @@
     },
     {
       "id": "s01.ch09.ep05",
+      "bookmarkRevision": {"from": 4242521142, "to": 1940984742},
       "title": "Дача",
       "day": 2,
       "atMinute": 5760,

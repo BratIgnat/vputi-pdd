@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch08.ep01",
+      "bookmarkRevision": {"from": 3527709439, "to": 4289288579},
       "title": "Семь минут",
       "day": 7,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch08.ep02",
+      "bookmarkRevision": {"from": 943413703, "to": 2606230852},
       "title": "Справа от киоска",
       "day": 7,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch08.ep03",
+      "bookmarkRevision": {"from": 3265317083, "to": 2121574915},
       "title": "Одна остановка",
       "day": 7,
       "atMinute": 2880,
@@ -63,6 +66,7 @@
     },
     {
       "id": "s01.ch08.ep05",
+      "bookmarkRevision": {"from": 806366685, "to": 3995429314, "insertions": [[22, 2]]},
       "title": "До следующей субботы",
       "day": 7,
       "atMinute": 5760,

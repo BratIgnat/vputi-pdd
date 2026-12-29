@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch07.ep01",
+      "bookmarkRevision": {"from": 2504717006, "to": 648078293},
       "title": "Шесть ноль пять",
       "day": 6,
       "atMinute": 0,
@@ -35,6 +36,7 @@
     },
     {
       "id": "s01.ch07.ep03",
+      "bookmarkRevision": {"from": 4183373795, "to": 638803541},
       "title": "За дверью",
       "day": 6,
       "atMinute": 2880,
@@ -49,6 +51,7 @@
     },
     {
       "id": "s01.ch07.ep04",
+      "bookmarkRevision": {"from": 2278487929, "to": 3263112146},
       "title": "На двоих",
       "day": 6,
       "atMinute": 4320,
@@ -63,6 +66,7 @@
     },
     {
       "id": "s01.ch07.ep05",
+      "bookmarkRevision": {"from": 2058336129, "to": 799509407},
       "title": "Восемь минут",
       "day": 6,
       "atMinute": 5760,

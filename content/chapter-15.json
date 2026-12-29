@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch15.ep01",
+      "bookmarkRevision": {"from": 3864726756, "to": 971790953},
       "title": "Ничего",
       "day": 4,
       "atMinute": 0,
@@ -21,6 +22,7 @@
     },
     {
       "id": "s01.ch15.ep02",
+      "bookmarkRevision": {"from": 1752682791, "to": 3606705993},
       "title": "Копирка",
       "day": 4,
       "atMinute": 1440,
@@ -35,6 +37,7 @@
     },
     {
       "id": "s01.ch15.ep03",
+      "bookmarkRevision": {"from": 3996155194, "to": 315818465},
       "title": "Второй счёт",
       "day": 4,
       "atMinute": 2880,
@@ -49,6 +52,7 @@
     },
     {
       "id": "s01.ch15.ep04",
+      "bookmarkRevision": {"from": 2668507438, "to": 4269665990},
       "title": "Слово в справке",
       "day": 4,
       "atMinute": 4320,
@@ -63,6 +67,7 @@
     },
     {
       "id": "s01.ch15.ep05",
+      "bookmarkRevision": {"from": 3148345552, "to": 3978108435},
       "title": "Перезвоню",
       "day": 4,
       "atMinute": 5760,

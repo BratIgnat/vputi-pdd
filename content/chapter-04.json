@@ -9,6 +9,7 @@
   "episodes": [
     {
       "id": "s01.ch04.ep01",
+      "bookmarkRevision": {"from": 566344391, "to": 2177497609},
       "title": "Двадцать сантиметров",
       "day": 2,
       "atMinute": 0,
@@ -22,6 +23,7 @@
     },
     {
       "id": "s01.ch04.ep02",
+      "bookmarkRevision": {"from": 2231071329, "to": 4085006762},
       "title": "За стеклом",
       "day": 2,
       "atMinute": 1440,
@@ -37,6 +39,7 @@
     },
     {
       "id": "s01.ch04.ep03",
+      "bookmarkRevision": {"from": 1092001977, "to": 1526861329},
       "title": "Два поворотника",
       "day": 2,
       "atMinute": 2880,
@@ -66,6 +69,7 @@
     },
     {
       "id": "s01.ch04.ep05",
+      "bookmarkRevision": {"from": 2240604514, "to": 2410040942},
       "title": "На четверых",
       "day": 2,
       "atMinute": 5760,
