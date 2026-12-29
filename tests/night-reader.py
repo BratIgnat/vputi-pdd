@@ -80,7 +80,37 @@ def check(browser, base, width, number):
             click('Продолжить чтение')
             line.wait_for()
             assert save() == snapshot
-        markers += page.locator('article figcaption').count()
+        assets = [a for a in content['assets'] if a['episodeId'] == episode['id']]
+        figures = page.locator('article figure')
+        assert figures.count() == len(assets)
+        for index, asset in enumerate(assets):
+            figure = figures.nth(index)
+            if asset['status'] == 'pending':
+                assert figure.locator('figcaption').inner_text() == asset['placeholder']
+            else:
+                image = figure.locator('img')
+                image.scroll_into_view_if_needed()
+                page.wait_for_function(
+                    'src => Array.from(document.images).some(img => '
+                    'img.getAttribute("src") === src && img.complete && img.naturalWidth > 0)',
+                    arg=asset['src'])
+                assert image.get_attribute('src') == asset['src']
+                assert image.get_attribute('alt') == asset['alt']
+                assert figure.evaluate('f => f.previousElementSibling.textContent') == asset['afterParagraph']
+                assert image.evaluate('''img => {
+                    const r = img.getBoundingClientRect();
+                    return r.width > 0 && r.left >= 0 && r.right <= innerWidth &&
+                        Math.abs(r.height - r.width * img.naturalHeight / img.naturalWidth) < 1;
+                }''')
+                assert image.evaluate('img => [img.naturalWidth, img.naturalHeight]') == [asset['width'], asset['height']]
+                image.click()
+                enlarged = page.locator('dialog[open] img')
+                assert enlarged.evaluate('img => img.src') == image.evaluate('img => img.src')
+                enlarged.evaluate('img => img.decode()')
+                assert enlarged.bounding_box()['width'] > image.bounding_box()['width']
+                click('Закрыть')
+                assert not page.locator('dialog[open]').count()
+            markers += 1
     assert markers == len(content['assets'])
     click('Завершить главу')
     click('Проверить себя')
