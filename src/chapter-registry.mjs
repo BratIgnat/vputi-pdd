@@ -12,6 +12,20 @@ async function readJSON(url){
   return response.json();
 }
 
+// Tickets reuse questions, diagrams and scene IDs without reading another profile.
+async function loadTicket(chapterId,{id,items}){
+  const rows=await Promise.all(items.map(async ([number,index])=>{
+    const source=chapters['s01.ch'+String(number).padStart(2,'0')];
+    const {default: bank}=await import('../content/'+source.course);
+    const row=bank.exam[index-1], diagram=bank.diagrams[index-1];
+    if(!row||!diagram)throw Error('Missing ticket item '+number+'/'+index);
+    return {row,diagram,scene:bank.scenes.find(s=>s[0]===row[6])};
+  }));
+  const scenes=[...new Set(rows.map(x=>x.scene))];
+  return createCourse({chapterId:chapterId+'.'+id,scenes,exam:rows.map(x=>x.row),
+    diagrams:rows.map(x=>x.diagram),minimum:null,required:[],reviewDays:[],later:[]});
+}
+
 export async function loadChapter(id, read=readJSON){
   if(!Object.hasOwn(chapters,id)) throw Error('Unknown chapter '+id);
   const entry = chapters[id];
@@ -19,7 +33,8 @@ export async function loadChapter(id, read=readJSON){
   const [content,simulations,definition] = await Promise.all([
     load(entry.file), entry.simulations ? load(entry.simulations) : {cases:[]}, import('../content/'+entry.course)
   ]);
-  const course = createCourse(definition.default);
+  const tickets=await Promise.all((definition.default.tickets??[]).map(t=>loadTicket(id,t)));
+  const course = createCourse(definition.default,tickets);
   if(content.chapter?.id!==id||course.chapterId!==id) throw Error('Chapter ID mismatch '+id);
   const story = createContentEngine(content);
   for(const group of ['episodes','lessons','questions','messages','assets']){

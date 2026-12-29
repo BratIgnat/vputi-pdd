@@ -1,6 +1,6 @@
 import first from '../content/course-01.mjs'
 
-export function createCourse(config){
+export function createCourse(config,tickets=[]){
  const {chapterId,legacySave,scenes,exam,later:laterQuestions,minimum,required,reviewDays}=config
  const scored=minimum!==null
  const size=exam.length,quiz=[...exam,...laterQuestions]
@@ -82,6 +82,7 @@ export function createCourse(config){
   else if(exam.length)course.firstExam=exam.slice()
   const firstLater=valid(s.firstLater)
   if(later.length)course.firstLater=firstLater.length===later.length?firstLater:later.slice()
+  if(tickets.length)course.tickets=Object.fromEntries(tickets.map(t=>[t.chapterId,t.restoreCourse(s.tickets?.[t.chapterId])]))
   return course
  }
  function record(s,id,index,ok){
@@ -125,7 +126,7 @@ export function createCourse(config){
   return true
  }
  if(new Set(keys).size!==keys.length)throw Error('Duplicate decision key '+chapterId)
- return {chapterId,size,scored,keys,scenes,quiz,diagrams:config.diagrams,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
+ return {chapterId,size,scored,keys,scenes,quiz,tickets,diagrams:config.diagrams,restoreCourse,record,recordSceneReview,submit,due,reviewSchedule,score,pass,choiceOrder,retryExam}
 }
 
 // Existing callers of the first chapter keep their synchronous API.

@@ -132,6 +132,42 @@ def check(browser, base, width, number):
     click('Тест · Перейти к главе ' + str(number))
     heading(content['chapter']['title'])
     assert save() == saved_chapter
+    if course.get('tickets'):
+        click('Экзамен')
+        seen = set()
+        for index, ticket in enumerate(course['tickets'], 1):
+            name = f'Билет {index}'
+            tid = chapter + '.' + ticket['id']
+            click(name)
+            assert len(ticket['items']) == 20
+            for position, (bank, item) in enumerate(ticket['items']):
+                path = ROOT / f'content/course-{bank:02d}.mjs'
+                row = json.loads(path.read_text(encoding='utf-8-sig').split('export default ')[1].strip().rstrip(';'))['exam'][item-1]
+                assert row[0] not in seen
+                seen.add(row[0])
+                heading(row[0])
+                diagram()
+                assert not page.get_by_text('Правильный ответ ·', exact=False).count()
+                if position == 10:
+                    mid = save()
+                    page.reload()
+                    click('Экзамен')
+                    click(name)
+                    heading(row[0])
+                    assert save() == mid
+                click(row[2 if position == index else 1])
+            heading('19 из 20')
+            assert page.get_by_text('Правильный ответ ·', exact=False).count() == 20
+            click('К билетам')
+            state = save()
+            assert state['course']['tickets'][tid]['firstExam'][index] == 2
+        page.reload()
+        heading(content['chapter']['title'])
+        state = save()
+        for key_id, t in state['course'].pop('tickets').items():
+            assert len(t['firstExam']) == 20 and t['exam'] == t['firstExam']
+        saved_chapter['course'].pop('tickets')
+        assert state == saved_chapter
     assert not errors, errors
     page.context.close()
     print('PASS', number, width, len(course['scenes']), len(exam), markers, flush=True)

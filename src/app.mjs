@@ -40,8 +40,8 @@ try{
  const chapterLabel=firstChapter?'Глава первая':chapterNumber===2?'Глава вторая · Тестовая версия':'Глава '+chapterNumber+' · Тестовая версия';
  const {content:c,simulations:d,story,learning,store,course:rules,points,submitFinal}=await loadChapter(chapterId);
  const practiceQuestions=c.questions.filter(q=>!q.reviewDays);
- const {keys,scenes,quiz,record,recordSceneReview,submit,due,reviewSchedule,
-  score,pass,choiceOrder,retryExam,size:examSize}=rules;
+ const {keys,scenes,quiz,record,recordSceneReview,due,reviewSchedule,
+  score,pass,size:examSize}=rules;
  const sim=chapters[chapterId].simulations?createSimulationEngine(d,c):null;
  let state,storageBlocked=false,storageMessage="";
  try{
@@ -58,8 +58,9 @@ try{
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
  let page="story" ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
- const parents={ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
- const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
+ let ticketNumber=0;
+ const parents={ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
+ const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{store.save(localStorage,state,profile);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
  function apply(){const pref=state.preferences;if(pref.theme==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=pref.theme;document.documentElement.dataset.readingSize=pref.readingSize}
@@ -596,9 +597,12 @@ try{
   }
   button(s.exam.length===examSize?'Разобрать ответы':s.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),block);
  }
- function assessment(){
-  const s=state.course,later=page!=='final',a=later?s.later:s.exam,base=later?examSize:0
-  if(page==='final'&&finalOrigin==='exam')backLink("Экзамен")
+ function assessment(rulesForPage=rules){
+  const ticket=page==='ticket'
+  const {quiz,size:examSize,choiceOrder,submit,retryExam,score,pass,diagrams,scored}=rulesForPage
+  const s=ticket?state.course.tickets[rulesForPage.chapterId]:state.course
+  const later=!ticket&&page!=='final',a=later?s.later:s.exam,base=later?examSize:0
+  if(ticket||page==='final'&&finalOrigin==='exam')backLink("Экзамен")
   else if(page==="spaced"&&reviewOrigin==="practice")backLink("Практика")
   else backLink("К прогрессу",()=>go("progress"))
   if(!later&&s.needsBriefing){
@@ -615,9 +619,9 @@ try{
   const showResults=page==='history'||a.length===examSize||(later&&due(s)>now())
   if(!showResults){
    const index=a.length,question=quiz[base+index]
-   head(question[0],(later?'Повторение':'Проверка главы')+' · '+(index+1)+' из ' +examSize)
+   head(question[0],(ticket?'Билет '+(ticketNumber+1):later?'Повторение':'Проверка главы')+' · '+(index+1)+' из ' +examSize)
   if(firstChapter&&!later&&index===0)node("p","Разбор откроется после всех ответов. Для зачёта нужно не менее пяти правильных ответов, включая последние три задачи.",view,"vp-meta")
-   if(!later&&rules.diagrams?.[index])addDiagram(rules.diagrams[index])
+   if(!later&&diagrams?.[index])addDiagram(diagrams[index])
    const savedOrder=later?s.laterOrder:s.examOrder
    const order=choiceOrder(s,later)[index]
    if(!savedOrder)save()
@@ -626,16 +630,17 @@ try{
    for(const n of order)button(question[n],()=>{
     if(sent||a.length!==index)return
     sent=true
-    if(later?submit(s,n,true,now()):submitFinal(state,n,now()))save()
+    const recorded=(ticket||later)?submit(s,n,later,now()):submitFinal(state,n,now())
+    if(recorded)save()
     if(later&&a.length%2===0)page='history'
     renderAtTop()
    },row,'vp-btn--full')
-   button('Вернуться позже',()=>go('story'),view,quiet)
+   button('Вернуться позже',()=>go(ticket?'exam':'story'),view,quiet)
    return
   }
   head(score(a)+' из '+a.length,later?'Отложенные задания':pass(a)?'Проверка пройдена':'Разбор попытки')
   if(firstChapter&&!later&&!pass(a))node('p','Для зачёта нужны пять верных ответов из шести, включая задания 4, 5 и 6. Повтори сцены у вопросов, вызвавших трудности.')
-  if(!rules.scored&&s.firstExam?.length===examSize){
+  if(!scored&&s.firstExam?.length===examSize){
    node('p','Первая попытка · '+score(s.firstExam)+' из '+examSize,view,'vp-meta')
   }
   for(const [i,n] of a.entries()){
@@ -643,18 +648,19 @@ try{
    const b=section()
    b.append(answerStatus(n===1,(i+1)+' · '+(n===1?'Верно':'Неверно')))
    node('p',q,b)
-   if(rules.scored||n!==1)node('p','Твой ответ · '+quiz[base+i][n],b)
-   if(!rules.scored){
+   if(scored||n!==1)node('p','Твой ответ · '+quiz[base+i][n],b)
+   if(!scored){
     if(s.firstExam?.[i]&&s.firstExam[i]!==n)node('p','В первый раз · '+quiz[base+i][s.firstExam[i]],b,'vp-meta')
     node('strong','Правильный ответ · '+right,b)
    }else if(n!==1)node('strong',right,b)
    node('p',reason,b)
-   if(rules.diagrams)node('p',rule,b,'vp-meta')
+   if(diagrams)node('p',rule,b,'vp-meta')
    else b.insertAdjacentHTML('beforeend',ruleCard(rule,base+i===8?'belt':scene))
-   if(n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
+   if(!ticket&&n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
   }
   if(!later)button('Пройти заново',()=>{if(retryExam(s)){save();renderAtTop()}},view,quiet)
-  button('К прогрессу',()=>go('progress'),view,primary)
+  if(ticket)button('К билетам',()=>go('exam'),view,primary)
+  else button('К прогрессу',()=>go('progress'),view,primary)
  }
 
  function openContents(){
@@ -724,6 +730,22 @@ try{
    button(label,run,test,primary)
   }
   const future=section();
+  if(rules.tickets.length){
+   node('h3','Пробные билеты',future);
+   if(course.firstExam?.length!==examSize){
+    node('p','Сначала пройди проверку главы. Затем разбери ошибки и попробуй два билета.',future);
+    return
+   }
+   node('p','Повтори сложные темы в практике. В билетах собраны вопросы пройденных глав. Без таймера и дополнительных блоков. Результат только для тренировки.',future,'vp-meta');
+   button('К практике',()=>go('practice'),future,quiet);
+   rules.tickets.forEach((ticket,i)=>{
+    const {exam}=course.tickets[ticket.chapterId];
+    const done=exam.length===ticket.size;
+    node('p',done?'Верно · '+ticket.score(exam)+' из '+ticket.size:'Отвечено · '+exam.length+' из '+ticket.size,future,'vp-meta');
+    button('Билет '+(i+1),()=>{ticketNumber=i;go('ticket')},future)
+   });
+   return
+  }
   node('h3','Пробный экзамен по теории',future);
   node('p','Откроется после проверки вопросов преподавателем.',future,'vp-meta');
   node('h3','Вождение по Москве',future);
@@ -740,6 +762,7 @@ try{
   const [label,detail,run]=nextStep();node('p',detail,view,'vp-meta');button(label,run,view,primary);
   button("К оглавлению",()=>go("story"),view,quiet)
  }else if(page==="exam"){exam()
+ }else if(page==="ticket"){assessment(rules.tickets[ticketNumber])
  }else if(["final","spaced","history"].includes(page)){assessment()
  }else if(page==="scenes"){
  backLink("Практика");head("Дорожные сцены","До субботы · 8.0 RC3");
