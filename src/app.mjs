@@ -1,3 +1,4 @@
+import {prepare,testPrefix} from './shared-practice.mjs';
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
@@ -32,6 +33,7 @@ try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",
 try{
  const url=new URL(location.href);
  const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
+ const authorReview=testing&&url.searchParams.get('practiceReview')==='1';
  const requested=url.searchParams.get('chapter');
  const lastChapterKey='vp_last_chapter';
  const sceneLink=['#chapter','#scenes','#film',...chapters[mainChapterId].legacyScenes.map(id=>'#'+id)].includes(url.hash);
@@ -42,7 +44,7 @@ try{
  const selected=requested??remembered;
  const chapterId=Object.hasOwn(chapters,selected)?selected:mainChapterId;
  const firstChapter=chapterId===mainChapterId;
- const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
+ const profile=authorReview?'vp_p0_review_reader:':testing?testPrefix(chapterId):'';
  const chapterNumber=Object.keys(chapters).indexOf(chapterId)+1;
  const chapterLabel=firstChapter?'Глава первая':chapterNumber===2?'Глава вторая · Тестовая версия':'Глава '+chapterNumber+' · Тестовая версия';
  const {content:c,simulations:d,story,learning,store,course:rules,points,submitFinal}=await loadChapter(chapterId);
@@ -64,10 +66,10 @@ try{
  }
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
- let page="story" ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
+ let page=authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
  let ticketNumber=0;
- const parents={ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
- const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
+ const parents={training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
+ const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{store.save(localStorage,state,profile);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
  function apply(){const pref=state.preferences;if(pref.theme==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=pref.theme;document.documentElement.dataset.readingSize=pref.readingSize}
@@ -534,10 +536,90 @@ try{
     ()=>launchScene(id,correct?'preview':'review'),group,'topic-link')
   }
  }
+ let training;
+ const clockText='Проверьте дату и время устройства. Тренировка приостановлена, предыдущие ответы сохранены.';
+ const resultText=s=>'Верно самостоятельно · '+s.answers.filter(a=>a.correct&&!a.hinted).length+' из '+s.tasks.length+
+   ' · С подсказкой · '+s.answers.filter(a=>a.hinted).length;
+ function trainingAction(fn){
+  try{fn()}catch(err){
+   storage.textContent=err.message==='clock'?clockText:'Не удалось сохранить тренировку. Откройте «Практику» заново.';
+  }
+ }
+ async function trainingLead(){
+  const slot=node('section','Собираем ситуации…',view,'app-section');
+  slot.setAttribute('aria-live','polite');
+  try{
+   // Allow the reader to finish opening a new chapter profile first.
+   await Promise.resolve();
+   const next=await prepare(localStorage,{test:testing,review:authorReview},now());
+   if(!slot.isConnected)return;
+   training=next;
+   slot.replaceChildren();
+   if(next.blocked){slot.textContent=clockText;return}
+   const n=next.tasks.length;
+   node('h2',authorReview?'REVIEW · P0-01 и P0-02':'Общая тренировка',slot);
+   if(authorReview)node('p','Черновики без экспертной проверки. Ответы хранятся отдельно.',slot,'vp-meta');
+   if(next.previous?.finished)node('p',resultText(next.previous),slot,'vp-meta');
+   if(!n){node('p','Пока нет новых ситуаций. Вернитесь после следующего урока.',slot);return}
+   const due=next.tasks.filter(t=>t.kind==='review').length;
+   const mistakes=next.tasks.filter(t=>['mistake','retry'].includes(t.kind)).length;
+   const summary=[due&&'К повторению · '+due,mistakes&&'По ошибкам · '+mistakes].filter(Boolean);
+   node('p',summary.join('   /   ')|| (authorReview?'Только для проверки материалов':'Задачи по темам открытых глав'),slot,'vp-meta');
+   const label=next.pending?'Продолжить тренировку':'Начать · '+n+' '+plural(n,'ситуация','ситуации','ситуаций');
+   button(label,()=>trainingAction(()=>{next.start(now());go('training')}),slot,primary);
+  }catch{slot.textContent='Не удалось собрать тренировку. Сохранения глав не изменены.'}
+ }
+ function trainingPage(){
+  const s=training.session;
+  backLink('Практика');
+  if(s.finished){
+   head('Тренировка завершена',authorReview?'REVIEW · Без зачёта':'Общая практика');
+   node('p',resultText(s));
+   for(const a of s.answers){
+    const {q}=training.index.get(a.id);
+    const line=node('details',undefined,view,'app-section');
+    node('summary',q.question,line);
+    node('p','Ваш ответ · '+q.options.find(o=>o.id===a.option).text+(a.hinted?' · С подсказкой':''),line);
+    node('p',q.feedback,line)
+   }
+   if(!authorReview){
+    const target=state.lastEpisode||store.resume(state)?.id;
+    button(target?'Вернуться к чтению':'К оглавлению',()=>target?openEpisode(target):go('story'),view,primary);
+   }
+   button('К тренировкам',()=>go('practice'),view,quiet);
+   return
+  }
+  const task=s.tasks[s.position],{q,parent,chapter,hint}=training.index.get(task.id);
+  const a=s.answers[s.position];
+  const kind={review:'Повторение',mistake:'По ошибке',retry:'Ещё раз',practice:'Практика'}[task.kind];
+  node('p',(authorReview?'REVIEW · Без зачёта':kind)+'  ·  '+(s.position+1)+' из '+s.tasks.length,view,'vp-kicker');
+  node('p',authorReview?q.id:chapters[chapter].title,view,'vp-meta').style.overflowWrap='anywhere';
+  if(parent?.context)node('p',parent.context);
+  if(q.context)node('p',q.context);
+  if(q.diagram)addDiagram(q.diagram);
+  node('h3',q.question);
+  if(a){
+   const option=q.options.find(o=>o.id===a.option);
+   node('p','Ваш ответ · '+option.text+(a.hinted?' · С подсказкой':''),view,'vp-meta');
+   showFeedback({correct:a.correct,feedback:[option.feedback,q.feedback,q.debrief].filter(Boolean).join(' ')},
+     q.options.find(o=>o.id===q.correctOptionId).text);
+   if(authorReview)node('p','ПДД · '+q.clauses+' · Требует экспертизы',view,'vp-meta');
+   button(s.position+1===s.tasks.length?'Завершить тренировку':'Дальше',()=>trainingAction(()=>{
+    training.advance(now());renderAtTop()
+   }),view,primary);
+  }else{
+   if(s.hint)node('p',hint,view,'vp-feedback');
+   choiceUI(q.options,false,([id])=>trainingAction(()=>{training.answer(id,now());renderAtTop()}));
+   if(!s.hint)button('Подсказка · без зачёта',()=>trainingAction(()=>{training.hint(now());renderAtTop()}),view,quiet)
+  }
+ }
+
  function practice(){
   const plan=practiceState();
   const fresh=!plan.report.attempts&&!Object.keys(state.course.answers).length&&!state.course.start;
+  if(authorReview){head('Проверка материалов','Локальный профиль');trainingLead();return}
   titleBlock('Практика',fresh?'Первая тренировка':'Сегодня  ·  Личная подборка',firstChapter?'scenes/metro-wheel':null);
+  trainingLead();
   recommendation(plan);
   mistakes(plan);
   if(firstChapter){
@@ -764,7 +846,7 @@ try{
  }
  function render(){
   view.style.removeProperty('padding-bottom');
- apply();view.replaceChildren();header.replaceChildren();nav.replaceChildren();nav.hidden=page==="reader";nav.classList.add("app-tabs");
+ apply();view.replaceChildren();header.replaceChildren();nav.replaceChildren();nav.hidden=authorReview||page==="reader";header.hidden=authorReview;nav.classList.add("app-tabs");
  navigation();
  try{parents[page]?tg?.BackButton?.show():tg?.BackButton?.hide()}catch{}
  if(page==="ending"){
@@ -861,6 +943,7 @@ try{
    view.insertAdjacentHTML("beforeend",ruleCard("14.1–14.2"));
    button("К прогрессу",()=>go("progress"),view,primary)
   }
+ }else if(page==="training"){trainingPage()
  }else if(page==="practice"){
  practice();
  }else if(page==="lesson"){
@@ -969,7 +1052,8 @@ try{
  backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Локальная версия для проверки интерфейса",view,"vp-meta");
  }
  }
- if(location.hash==="#chapter"){page="story";render()}
+ if(authorReview)render();
+ else if(location.hash==="#chapter"){page="story";render()}
  else if(firstChapter&&byScene.has(location.hash.slice(1))){page="scenes";render();launchScene(location.hash.slice(1),'preview')}
  else if(firstChapter&&(location.hash==="#scenes"||location.hash==="#film")){page="scenes";render();if(location.hash==="#film")launchScene("film",'preview')}
  else if(remembered===chapterId&&state.positions[state.lastEpisode]){

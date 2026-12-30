@@ -1,0 +1,103 @@
+"""Shared training in disposable browser contexts only."""
+import os
+from playwright.sync_api import sync_playwright
+from browser import ROOT, server, url, init, fits, settled
+
+
+def run(browser, base, width):
+    p = init(browser, width)
+    p.set_default_timeout(3500)
+    p.set_viewport_size(dict(width=width, height=568 if width == 320 else 844))
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+
+    def click(name):
+        p.get_by_role('button', name=name, exact=True).click()
+
+    def profiles():
+        return p.evaluate("""Object.fromEntries(Object.entries(localStorage)
+            .filter(([k])=>k.includes(':s01.') || k.startsWith('vp_app') || k==='vp_last_chapter'))""")
+
+    def answer():
+        p.locator('.vp-label').first.click()
+        click('Проверить')
+        p.locator('#feedback').wait_for()
+        assert fits(p)
+
+    p.goto(base+'?readerTest=1&shared=1')
+    p.get_by_role('button', name='Начать · 3 ситуации').wait_for()
+    assert fits(p)
+    p.goto(base+'?readerTest=1&chapter=s01.ch02')
+    settled(p)
+    p.evaluate("""async ()=>{
+        const {loadChapter}=await import('./src/chapter-registry.mjs');
+        const {testPrefix}=await import('./src/shared-practice.mjs');
+        const t=Date.now()-10000;
+        for(const id of ['s01.ch01','s01.ch03']){
+            const ch=await loadChapter(id);
+            let s=ch.store.restore(null,null,t);
+            if(id==='s01.ch01')s.course.start=t-2*86400000;
+            else{
+                const point=ch.points[0],q=point.question;
+                s=ch.store.answer(s,q.id,q.options.find(o=>o.id!==q.correctOptionId).id,t,'practice').state;
+                ch.course.record(s.course,point.id,0,false);
+            }
+            ch.store.save(localStorage,s,testPrefix(id));
+        }
+    }""")
+    click('Начать главу')
+    p.locator('.yard-entry').first.click()
+    p.get_by_text('Сесть за руль, пока Антон рядом', exact=True).click()
+    click('Проверить')
+    click('Продолжить чтение')
+    line=p.locator('article [data-paragraph]:focus')
+    bookmark=line.inner_text()
+    click('Разделы')
+    click('Практика')
+    original=profiles()
+    click('Начать · 3 ситуации')
+    tasks=p.evaluate("JSON.parse(localStorage.vp_reader_test_shared).sessions[0].tasks")
+    assert [t['kind'] for t in tasks]==['review','mistake','mistake'], tasks
+    assert len({t['chapter'] for t in tasks})==3
+    answer()
+    click('Дальше')
+    click('Подсказка · без зачёта')
+    answer()
+    p.reload()
+    settled(p)
+    click('Практика')
+    click('Продолжить тренировку')
+    p.locator('#feedback').wait_for()
+    click('Дальше')
+    answer()
+    click('Завершить тренировку')
+    assert fits(p)
+    assert profiles()==original
+    shared=p.evaluate('localStorage.vp_reader_test_shared')
+    click('Вернуться к чтению')
+    assert line.inner_text()==bookmark
+    p.goto(base+'?readerTest=1&practiceReview=1')
+    click('Начать · 3 ситуации')
+    answer()
+    click('Дальше')
+    assert 'yellow-limit' in p.locator('#view').inner_text()
+    answer()
+    assert p.evaluate('localStorage.vp_reader_test_shared')==shared
+    assert p.evaluate('!!localStorage.vp_p0_review_sessions && !localStorage.vp_shared_practice_1')
+    assert all(profiles()[k]==v for k,v in original.items())
+    assert not errors, errors
+    p.context.close()
+    print(width, 'OK')
+
+
+if __name__ == '__main__':
+    site=server(ROOT)
+    try:
+        with sync_playwright() as pw:
+            b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+            for width in (320,390):
+                run(b,url(site),width)
+            b.close()
+    finally:
+        site.shutdown()
+        site.server_close()
