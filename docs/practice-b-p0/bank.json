@@ -1,0 +1,1136 @@
+{
+  "id": "practice.b.p0",
+  "status": "draft",
+  "reviewStatus": "pending",
+  "sourceRevision": "f12961e",
+  "policy": {
+    "transfer": [
+      "practice.b.town.transfer",
+      "practice.b.zones.transfer",
+      "practice.b.trailer.transfer",
+      "practice.b.tow.transfer",
+      "practice.b.brake.transfer",
+      "practice.b.rail-clear.transfer",
+      "practice.b.rail-signal.transfer",
+      "practice.b.space.transfer",
+      "practice.b.overtaken.transfer",
+      "practice.b.junction.transfer",
+      "practice.b.crosswalk.transfer",
+      "practice.b.structures.transfer"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "practice.b.town",
+      "title": "Скорость в населённом пункте",
+      "objective": "Скорость в населённом пункте",
+      "explanation": "На обычной улице действует общий предел 60 км/ч. По решению властей региона на отдельных участках или полосах безопасный повышенный предел для определённых видов транспорта обозначают знаками в пределах установленного для автомагистралей максимума. Число на знаке не гарантирует, что с такой скоростью сейчас безопасно.",
+      "requires": [],
+      "matrixId": "B125",
+      "relatedLessonId": "s01.ch10.lesson01",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.zones",
+      "title": "Двор, жилая и велосипедная зоны",
+      "objective": "Двор, жилая и велосипедная зоны",
+      "explanation": "Для двора, жилой и велосипедной зон установлен предел 20 км/ч. На дворовой территории он действует и без знака жилой зоны. Обзор и люди на пути могут потребовать ещё меньшей скорости.",
+      "requires": [],
+      "matrixId": "B126",
+      "relatedLessonId": "s01.ch08.lesson04",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.trailer",
+      "title": "Легковой автомобиль с прицепом",
+      "objective": "Легковой автомобиль с прицепом",
+      "explanation": "Вне населённых пунктов для легковой машины с прицепом общие пределы составляют 90 км/ч на автомагистрали и 70 на остальных дорогах. Пустой прицеп тоже учитывается. Проверяйте и более строгие ограничения.",
+      "requires": [],
+      "matrixId": "B128",
+      "relatedLessonId": "s01.ch10.lesson01",
+      "clauses": "10.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.tow",
+      "title": "Буксировка неисправной машины",
+      "objective": "Буксировка неисправной машины",
+      "explanation": "Если автомобиль тянет другое механическое транспортное средство, предел составляет 50 км/ч. Действующий меньший предел обязателен. Сначала отдельно проверьте допустимость самой буксировки.",
+      "requires": [],
+      "matrixId": "B129",
+      "relatedLessonId": "s01.ch13.lesson04",
+      "clauses": "10.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.brake",
+      "title": "Когда оправдано резкое торможение",
+      "objective": "Когда оправдано резкое торможение",
+      "explanation": "Резко тормозить допустимо при необходимости предотвратить ДТП. Если есть время для плавного снижения скорости, используйте его. Пропущенный поворот сам по себе не создаёт такой необходимости.",
+      "requires": [],
+      "matrixId": "B130",
+      "relatedLessonId": "s01.ch07.lesson01",
+      "clauses": "10.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-clear",
+      "title": "Машина остановилась на переезде",
+      "objective": "Машина остановилась на переезде",
+      "explanation": "Немедленно высадите людей и примите меры к освобождению переезда. Одновременно при возможности направьте двух помощников вдоль путей в противоположных направлениях на 1000 м, объяснив сигнал остановки. Если помощник один, его направляют туда, где путь виден хуже.",
+      "requires": [],
+      "matrixId": "B174",
+      "relatedLessonId": "s01.ch10.lesson03",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-signal",
+      "title": "Общая тревога и сигнал машинисту",
+      "objective": "Общая тревога и сигнал машинисту",
+      "explanation": "Водитель остаётся у машины и повторяет звуковую серию из одного длинного и трёх коротких сигналов. С появлением поезда он бежит ему навстречу, подавая сигнал остановки круговыми движениями руки. Днём нужен яркий лоскут или другой заметный предмет, ночью — фонарь либо факел. Не выходите на траекторию поезда.",
+      "requires": [],
+      "matrixId": "B174",
+      "relatedLessonId": "s01.ch10.lesson03",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.space",
+      "title": "Проверка до выезда на встречную",
+      "objective": "Проверка до выезда на встречную",
+      "explanation": "До обгона оцените весь путь, включая возвращение. Встречной полосы должно хватать без помех другим. Манёвр исключён, если впереди уже обгоняют или объезжают препятствие, впереди в вашей полосе показали левый поворот, едущий сзади начал обгон или для возврата придётся кого-то вынудить тормозить.",
+      "requires": [],
+      "matrixId": "B135",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.1,11.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.overtaken",
+      "title": "Как вести себя, когда обгоняют вас",
+      "objective": "Как вести себя, когда обгоняют вас",
+      "explanation": "Обгоняемому нельзя мешать повышением скорости или иным действием. Даже свободный запас до предела скорости не даёт права закрыть другому путь назад. Сама по себе ситуация обгона не требует от каждого обгоняемого обязательной остановки.",
+      "requires": [],
+      "matrixId": "B139",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.junction",
+      "title": "Обгон в границах перекрёстка",
+      "objective": "Обгон в границах перекрёстка",
+      "explanation": "На регулируемом перекрёстке обгон запрещён. На нерегулируемом он запрещён при движении по дороге, которая не является главной. Статус главной снимает только этот конкретный запрет. Другие ограничения и безопасность манёвра проверяют отдельно.",
+      "requires": [],
+      "matrixId": "B136",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.crosswalk",
+      "title": "Переход и выезд на встречную",
+      "objective": "Переход и выезд на встречную",
+      "explanation": "Обгон с выездом на встречную на пешеходном переходе запрещён независимо от присутствия людей. Опережение в соседней попутной полосе требует отдельной оценки, в частности реакции на замедлившийся перед переходом транспорт.",
+      "requires": [],
+      "matrixId": "B137",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.structures",
+      "title": "Переезд, мост и границы запрета обгона",
+      "objective": "Переезд, мост и границы запрета обгона",
+      "explanation": "Нельзя обгонять на самом железнодорожном переезде и ближе 100 м перед ним. За переездом симметричного стометрового запрета по этому основанию нет. На мостах, путепроводах, эстакадах и под ними, а также в тоннелях обгон запрещён.",
+      "requires": [],
+      "matrixId": "B138",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    }
+  ],
+  "questions": [
+    {
+      "id": "practice.b.town.initial",
+      "lessonId": "practice.b.town",
+      "role": "initial",
+      "question": "На въезде в посёлок вы проехали белый знак с его названием. Дальше идёт обычная улица без знаков скорости. Какой максимум у легковой машины?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "50 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "60 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "90 км/ч"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Белый знак ввёл режим населённого пункта. Загородные 90 здесь уже не действуют.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.town.transfer",
+      "lessonId": "practice.b.town",
+      "role": "transfer",
+      "question": "На городской магистрали для легковых автомобилей установлен повышенный предел. Над вашей полосой действует круглый знак 3.24 «80». Какой верхний предел действует при свободной сухой дороге и полной видимости?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "80 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "60 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "90 км/ч"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Разрешённое повышение относится именно к вашей полосе и машине. Ограничение для неё задаёт знак 80.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 1, знак 3.24"
+    },
+    {
+      "id": "practice.b.town.review",
+      "lessonId": "practice.b.town",
+      "role": "review",
+      "question": "Навигатор считает участок объездной дорогой. Вы всё ещё в границах города, по три полосы в каждую сторону, посередине отбойник. Знаков скорости нет. Какой предел действует для легковой машины?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "110 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "60 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "90 км/ч"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Число полос и разделитель сами по себе не повышают городской предел.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.zones.initial",
+      "lessonId": "practice.b.zones",
+      "role": "initial",
+      "question": "Вы уже во дворе многоквартирного дома. Знака «Жилая зона» на въезде нет. Какой верхний предел действует на проезде между подъездами?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "20 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "40 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "60 км/ч"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Вы движетесь по дворовой территории. Для неё отдельный знак жилой зоны не требуется.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.zones.transfer",
+      "lessonId": "practice.b.zones",
+      "role": "transfer",
+      "question": "Вы въехали за знаком «Велосипедная зона». На длинной прямой автомобиль идёт 25 км/ч. Велосипедистов пока нет. Что со скоростью?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Допустима до первого велосипедиста"
+        },
+        {
+          "id": "opt2",
+          "text": "Допустима до 40 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "Превышает предел на 5 км/ч"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "В обозначенной велосипедной зоне максимум 20 км/ч даже на пустой дороге.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.zones.review",
+      "lessonId": "practice.b.zones",
+      "role": "review",
+      "question": "За знаком «Жилая зона» начинается широкая улица частного сектора. На спидометре 30 км/ч. До какого значения как минимум нужно снизить скорость, чтобы уложиться в предел?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "До 25 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "Можно оставить 30 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "До 20 км/ч"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Зона уже началась. Ширина улицы и тип застройки не отменяют предел 20.",
+      "clauses": "10.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.trailer.initial",
+      "lessonId": "practice.b.trailer",
+      "role": "initial",
+      "question": "Вы везёте лодку на прицепе за легковой машиной по обычной загородной дороге. Знаков ограничения скорости нет. Каков общий максимум?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "50 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "90 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "70 км/ч"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Это поездка с прицепом вне автомагистрали. Предел 50 относится к буксировке механического транспортного средства.",
+      "clauses": "10.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.trailer.transfer",
+      "lessonId": "practice.b.trailer",
+      "role": "transfer",
+      "question": "Возвращаетесь с пустым легковым прицепом. За городом начинается автомагистраль со знаком 5.1. Особых ограничений нет. Какой максимум теперь?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "90 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "70 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "110 км/ч"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Прицеп остался на сцепке. На автомагистрали для такого состава общий предел 90.",
+      "clauses": "10.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.trailer.review",
+      "lessonId": "practice.b.trailer",
+      "role": "review",
+      "question": "За городом легковая машина с прицепом выезжает на дорогу, обозначенную только знаком 5.3 «Дорога для автомобилей». Знаков скорости нет. Какой предел выбрать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "90 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "70 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "110 км/ч"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Знак 5.3 не превращает дорогу в автомагистраль. Для легковой машины с прицепом остаются 70.",
+      "clauses": "10.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3,
+      "relatedClauses": "16.3, Приложение 1, знак 5.3"
+    },
+    {
+      "id": "practice.b.tow.initial",
+      "lessonId": "practice.b.tow",
+      "role": "initial",
+      "question": "Легковой автомобиль буксирует другой автомобиль на гибкой сцепке. Городская улица сухая, знаков скорости нет, условия буксировки соблюдены. Какой максимум?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "60 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "50 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "40 км/ч"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Хотя обычный городской предел выше, сцепка с автомобилем ограничивает скорость до 50.",
+      "clauses": "10.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.tow.transfer",
+      "lessonId": "practice.b.tow",
+      "role": "transfer",
+      "question": "За городом вы тянете неисправную машину на жёсткой сцепке. Начинается участок с действующим знаком 3.24 «40». Какой максимум на нём?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "70 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "50 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "40 км/ч"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Оба ограничения действуют одновременно. При 50 вы нарушите требование знака 40.",
+      "clauses": "10.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 1, знак 3.24"
+    },
+    {
+      "id": "practice.b.tow.review",
+      "lessonId": "practice.b.tow",
+      "role": "review",
+      "question": "После буксировки легкового автомобиля водитель вспоминает, что шёл за городом 65 км/ч на участке с пределом 90. На сколько он превысил допустимую при буксировке скорость?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "На 5 км/ч"
+        },
+        {
+          "id": "opt2",
+          "text": "На 15 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "Превышения не было"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Для буксирующего автомобиля предел 50. Разница между 65 и 50 составляет 15 км/ч.",
+      "clauses": "10.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.brake.initial",
+      "lessonId": "practice.b.brake",
+      "role": "initial",
+      "question": "Пассажир узнал нужный съезд у самого поворота. Чтобы попасть туда, придётся резко тормозить. Прямо путь свободен. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Резко затормозить с поворотником"
+        },
+        {
+          "id": "opt2",
+          "text": "Затормозить резко, если сзади пусто"
+        },
+        {
+          "id": "opt3",
+          "text": "Проехать дальше и изменить маршрут"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Отказ от съезда устраняет спешку. Предотвращать столкновение резким торможением здесь не требуется.",
+      "clauses": "10.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.brake.transfer",
+      "lessonId": "practice.b.brake",
+      "role": "transfer",
+      "question": "С кузова впереди упал тяжёлый ящик. Путь перекрыт, плавно остановиться не успеете, безопасного объезда нет. Что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Немедленно тормозить вплоть до остановки"
+        },
+        {
+          "id": "opt2",
+          "text": "Сначала дождаться реакции водителя сзади"
+        },
+        {
+          "id": "opt3",
+          "text": "Ограничиться плавным снижением скорости"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Столкновение реально, времени на плавную остановку нет. Здесь резкое торможение необходимо для предотвращения ДТП.",
+      "clauses": "10.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "10.1"
+    },
+    {
+      "id": "practice.b.brake.review",
+      "lessonId": "practice.b.brake",
+      "role": "review",
+      "question": "Водитель сзади держится вплотную. Впереди свободно. Можно ли коротко и резко нажать на тормоз, чтобы заставить его отстать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Можно после включения аварийки"
+        },
+        {
+          "id": "opt2",
+          "text": "Нельзя, причины для резкого торможения нет"
+        },
+        {
+          "id": "opt3",
+          "text": "Можно без полной остановки"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Попытка проучить другого водителя сама создаёт риск столкновения. Краткость торможения исключения не даёт.",
+      "clauses": "10.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/803907f6876a655f77995888208488d4bfccf247/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.rail-clear.initial",
+      "lessonId": "practice.b.rail-clear",
+      "role": "initial",
+      "question": "Машина заглохла на рельсах. В салоне двое пассажиров. Поезда пока не видно. Какое действие нельзя откладывать ради поиска неисправности?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Высадить людей и начать освобождать переезд"
+        },
+        {
+          "id": "opt2",
+          "text": "Проверить питание двигателя при пассажирах"
+        },
+        {
+          "id": "opt3",
+          "text": "Выяснить у дежурного расписание поездов"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Неизвестно, когда появится поезд. Пассажиры должны покинуть машину сразу, а водитель обязан принять меры к освобождению переезда.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-clear.transfer",
+      "lessonId": "practice.b.rail-clear",
+      "role": "transfer",
+      "question": "Люди вышли, машину пока убрать не удалось. Есть один помощник. Слева путь скрывается за поворотом, справа просматривается далеко. Куда направить помощника, объяснив сигнал машинисту?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Влево на 1000 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Вправо на 1000 м"
+        },
+        {
+          "id": "opt3",
+          "text": "Влево на 100 м"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Из-за поворота поезд будет замечен позднее. Единственного помощника направляют в сторону худшей видимости на 1000 м.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-clear.review",
+      "lessonId": "practice.b.rail-clear",
+      "role": "review",
+      "question": "Фургон застрял на переезде. Пассажиры в безопасности. Два взрослых могут предупредить машинистов. Сигнал им объяснили. Как распределить людей?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Обоих туда, где хуже обзор"
+        },
+        {
+          "id": "opt2",
+          "text": "В разные стороны по 1000 м"
+        },
+        {
+          "id": "opt3",
+          "text": "В разные стороны по 100 м"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "При двух помощниках предупреждают поезда с обеих сторон. Каждый направляется вдоль пути на 1000 м.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.rail-signal.initial",
+      "lessonId": "practice.b.rail-signal",
+      "role": "initial",
+      "question": "Людей высадили, помощники ушли предупреждать о препятствии. Вы у машины на переезде, поезд пока не виден. Как повторять сигнал общей тревоги?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Три длинных и один короткий"
+        },
+        {
+          "id": "opt2",
+          "text": "Один длинный и три коротких"
+        },
+        {
+          "id": "opt3",
+          "text": "Два длинных и два коротких"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Общая тревога подаётся сериями. В каждой сначала один длинный звук, затем три коротких.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-signal.transfer",
+      "lessonId": "practice.b.rail-signal",
+      "role": "transfer",
+      "question": "Уже темно. Автомобиль всё ещё на переезде, показался поезд. У водителя есть фонарь. Как предупредить машиниста?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Оставаться в салоне и мигать дальним"
+        },
+        {
+          "id": "opt2",
+          "text": "Бежать навстречу вдоль пути, держа свет неподвижно"
+        },
+        {
+          "id": "opt3",
+          "text": "Бежать навстречу вдоль пути, описывая фонарём круги"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "При появлении поезда требуется сигнал остановки. В темноте машинисту показывают круговое движение руки с фонарём, оставаясь вне габарита поезда.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.rail-signal.review",
+      "lessonId": "practice.b.rail-signal",
+      "role": "review",
+      "question": "Днём вас направили предупредить поезд об оставшейся на переезде машине. В руке яркая куртка. Как показать требование остановиться?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Описывать рукой с курткой круги"
+        },
+        {
+          "id": "opt2",
+          "text": "Держать куртку над головой неподвижно"
+        },
+        {
+          "id": "opt3",
+          "text": "Попеременно поднимать и опускать куртку"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Заметная ткань помогает различить круговое движение. Неподвижная поднятая рука не передаёт установленный сигнал.",
+      "clauses": "15.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/30652b56dc31f25e043cecc891a1b6c6d342b564/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.space.initial",
+      "lessonId": "practice.b.space",
+      "role": "initial",
+      "question": "За грузовиком видна длинная свободная встречная полоса. Перед ним впритык едет второй грузовик. Вернуться между ними получится только если первый затормозит. Можно ли начинать обгон с таким планом?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, если подать сигнал светом"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если встречные пока далеко"
+        },
+        {
+          "id": "opt3",
+          "text": "Нет, места для безопасного возврата нет"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Обгоняемый не обязан освобождать вам промежуток. Безопасное возвращение нужно предусмотреть ещё до выезда.",
+      "clauses": "11.1,11.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.space.transfer",
+      "lessonId": "practice.b.space",
+      "role": "transfer",
+      "question": "Вы включили левый указатель, но ещё не смещались. В зеркале видно, что ехавший сзади мотоциклист уже вышел на встречную и обгоняет вас. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Отказаться от начала обгона, пропустить мотоциклиста"
+        },
+        {
+          "id": "opt2",
+          "text": "Выезжать, если указатель включили раньше него"
+        },
+        {
+          "id": "opt3",
+          "text": "Начать обгон одновременно, сохраняя скорость"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Ваш указатель не даёт приоритета. Водитель сзади уже начал обгон, поэтому начинать свой нельзя.",
+      "clauses": "11.1,11.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.space.review",
+      "lessonId": "practice.b.space",
+      "role": "review",
+      "question": "Вы собирались обогнать фургон. Он уже выехал на встречную для объезда упавшей ветки. Встречных машин не видно. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Поехать следом, пока свободно"
+        },
+        {
+          "id": "opt2",
+          "text": "Дождаться завершения объезда и оценить условия заново"
+        },
+        {
+          "id": "opt3",
+          "text": "Начать обгон, если водитель фургона вас видит"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Пока передний автомобиль объезжает препятствие, начинать его обгон запрещено. После этого нужна новая проверка всей траектории.",
+      "clauses": "11.1,11.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 7
+    },
+    {
+      "id": "practice.b.overtaken.initial",
+      "lessonId": "practice.b.overtaken",
+      "role": "initial",
+      "question": "Вы едете 65 км/ч при пределе 90. Слева уже обгоняет седан. При разгоне до 85 он не успеет вернуться в свою полосу. Что выбрать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Сохранить ровную безопасную скорость"
+        },
+        {
+          "id": "opt2",
+          "text": "Разогнаться до 85, пока нет превышения"
+        },
+        {
+          "id": "opt3",
+          "text": "Ускориться, если седан ещё не поравнялся"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Разгон помешает завершить начатый обгон. То, что 85 меньше предельных 90, этого не меняет.",
+      "clauses": "11.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.overtaken.transfer",
+      "lessonId": "practice.b.overtaken",
+      "role": "transfer",
+      "question": "Вас обгоняют. Вы не ускоряетесь, но решили сместиться к осевой, чтобы заставить другого водителя прервать манёвр. Как это оценить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Допустимо в границах своей полосы"
+        },
+        {
+          "id": "opt2",
+          "text": "Запрещено мешать обгону и таким способом"
+        },
+        {
+          "id": "opt3",
+          "text": "Допустимо при включённом указателе"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Запрет распространяется и на намеренное создание боковой помехи. Одного постоянства скорости недостаточно.",
+      "clauses": "11.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.overtaken.review",
+      "lessonId": "practice.b.overtaken",
+      "role": "review",
+      "question": "Обычный легковой автомобиль едет за городом со скоростью 75 км/ч. Его безопасно обгоняют. Новых опасностей нет. Какое требование возникает именно из-за обгона?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Прижаться к обочине и остановиться"
+        },
+        {
+          "id": "opt2",
+          "text": "Снизить скорость ровно на 20 км/ч"
+        },
+        {
+          "id": "opt3",
+          "text": "Не мешать завершить манёвр"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Условия не требуют остановки или снижения на фиксированную величину. Важно не создавать препятствий обгоняющему.",
+      "clauses": "11.3",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.junction.initial",
+      "lessonId": "practice.b.junction",
+      "role": "initial",
+      "question": "Вы едете прямо на зелёный. Перед перекрёстком установлен знак главной дороги. Можно ли в пределах перекрёстка обогнать трактор с выездом на встречную?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Можно, если трактор не поворачивает"
+        },
+        {
+          "id": "opt2",
+          "text": "Можно, поскольку вы на главной"
+        },
+        {
+          "id": "opt3",
+          "text": "Нельзя, перекрёсток регулируемый"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Зелёный разрешает движение, но не отменяет запрета обгона на регулируемом перекрёстке.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.junction.transfer",
+      "lessonId": "practice.b.junction",
+      "role": "transfer",
+      "question": "На перекрёстке мигает жёлтый, регулировщика нет. Вы движетесь по обозначенной главной дороге. Создаёт ли сам этот перекрёсток запрет обгона по пункту 11.4?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, раз светофор включён"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, даже на главной дороге"
+        },
+        {
+          "id": "opt3",
+          "text": "Нет, остальные условия нужно проверить отдельно"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Мигающий жёлтый оставляет перекрёсток нерегулируемым. На главной дороге одного этого признака для запрета недостаточно.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.2,13.3"
+    },
+    {
+      "id": "practice.b.junction.review",
+      "lessonId": "practice.b.junction",
+      "role": "review",
+      "question": "Две равнозначные дороги, светофора и регулировщика нет. Справа и слева машин нет. Можно ли здесь выйти на встречную для обгона?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, ваша дорога не главная"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если нет помехи справа"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если оба едут прямо"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "На равнозначном пересечении ни одна дорога не главная. Свободные боковые направления запрет не отменяют.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 7
+    },
+    {
+      "id": "practice.b.crosswalk.initial",
+      "lessonId": "practice.b.crosswalk",
+      "role": "initial",
+      "question": "Перед пустой зеброй тихоходная машина идёт 15 км/ч. Чтобы пройти её, надо выехать на встречную прямо на переходе. Допустимо ли это?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, если пешеходов нет"
+        },
+        {
+          "id": "opt2",
+          "text": "Нет, обгон здесь запрещён"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если у машины знак тихохода"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Ни малая скорость машины, ни отсутствие людей не отменяют запрет в границах перехода.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.crosswalk.transfer",
+      "lessonId": "practice.b.crosswalk",
+      "role": "transfer",
+      "question": "В городе две попутные полосы. Вы едете быстрее соседнего седана, на встречную не выезжаете. Перед нерегулируемой зеброй седан замедлился. Как назвать ваш манёвр и что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Опережение, тоже замедлиться или остановиться"
+        },
+        {
+          "id": "opt2",
+          "text": "Обгон, можно продолжать при пустой зебре"
+        },
+        {
+          "id": "opt3",
+          "text": "Опережение, можно ехать с прежней скоростью"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Встречной полосы в манёвре нет. Сосед мог закрыть пешехода, поэтому у нерегулируемого перехода нужно снизить скорость или остановиться и убедиться, что можно продолжить путь.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2,14.2"
+    },
+    {
+      "id": "practice.b.crosswalk.review",
+      "lessonId": "practice.b.crosswalk",
+      "role": "review",
+      "question": "Водитель рассчитал обгон так, что выйдет на встречную до зебры и вернётся сразу за ней. Пока людей не видно. Как оценить план?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Допустим, начало до перехода"
+        },
+        {
+          "id": "opt2",
+          "text": "Допустим, возврат после перехода"
+        },
+        {
+          "id": "opt3",
+          "text": "Недопустим, часть обгона на переходе"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "На зебре машина ещё будет выполнять обгон. Место начала манёвра этого не меняет.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.structures.initial",
+      "lessonId": "practice.b.structures",
+      "role": "initial",
+      "question": "До железнодорожного переезда 80 м. Шлагбаум открыт, поезда не видно. Можно ли сейчас начать обгон, если вернётесь в свою полосу до рельсов?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, до переезда меньше 100 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, пока открыт шлагбаум"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если закончить до рельсов"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Уже действует запрет перед переездом. Открытый шлагбаум влияет на проезд путей, а не на разрешение обгона.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.structures.transfer",
+      "lessonId": "practice.b.structures",
+      "role": "transfer",
+      "question": "Вы проехали переезд 60 м назад. Дорога сейчас проходит под мостом. Что именно запрещает здесь выезд на встречную для обгона?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Запрет на протяжении 100 м после путей"
+        },
+        {
+          "id": "opt2",
+          "text": "Оба запрета действуют одновременно"
+        },
+        {
+          "id": "opt3",
+          "text": "Место под мостом"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Стометровый участок расположен до переезда. Под мостом действует самостоятельный запрет.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.structures.review",
+      "lessonId": "practice.b.structures",
+      "role": "review",
+      "question": "До переезда ещё полкилометра, но обгон с выездом на встречную придётся выполнить на путепроводе. Встречных нет. Можно начинать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, если до путей больше 100 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Нет, обгон на путепроводе запрещён"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если есть прерывистая линия"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Достаточное расстояние до переезда не снимает отдельного запрета на самом путепроводе.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 7
+    }
+  ]
+}
