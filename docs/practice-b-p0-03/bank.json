@@ -1,0 +1,529 @@
+{
+  "id": "practice.b.p0-03",
+  "status": "draft",
+  "reviewStatus": "pending",
+  "stage": "REVIEW",
+  "sourceRevision": "f12961e",
+  "policy": {
+    "transfer": [
+      "practice.b.lane-yield.transfer",
+      "practice.b.lane-together.transfer",
+      "practice.b.side-room.transfer",
+      "practice.b.following-gap.transfer"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "practice.b.lane-yield",
+      "title": "Уступить при смене полосы",
+      "objective": "Уступить при смене полосы",
+      "explanation": "Если сосед едет прямо в своей полосе, уступает тот, кто хочет её занять. Сигнал предупреждает о манёвре. Перед смещением проверьте, что соседу не придётся менять скорость или направление.",
+      "requires": [],
+      "matrixId": "B082",
+      "relatedLessonId": "s01.ch04.lesson02",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2"
+    },
+    {
+      "id": "practice.b.lane-together",
+      "title": "Одновременное перестроение",
+      "objective": "Одновременное перестроение",
+      "explanation": "При одновременной смене полос попутными машинами уступает водитель, у которого другая машина справа. Если один уже занял полосу и движется по ней прямо, уступает тот, кто только собирается в неё войти.",
+      "requires": [],
+      "matrixId": "B083",
+      "relatedLessonId": "s01.ch04.lesson03",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2"
+    },
+    {
+      "id": "practice.b.side-room",
+      "title": "Боковой интервал",
+      "objective": "Боковой интервал",
+      "explanation": "Оценивайте свободное место между ближайшими выступающими частями машин. Учитывайте возможное смещение в движении. Если безопасно разъехаться нельзя, подождите. Пункт 9.10 не устанавливает единого числа для всех ситуаций.",
+      "requires": [],
+      "matrixId": "B099",
+      "relatedLessonId": "s01.ch04.lesson05",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.following-gap",
+      "title": "Дистанция до попутного автомобиля",
+      "objective": "Дистанция до попутного автомобиля",
+      "explanation": "Оставьте впереди столько места, чтобы при торможении попутной машины избежать столкновения. Учитывайте скорость, время реакции и состояние дороги. При уменьшении запаса плавно отстаньте. Единого расстояния в метрах для любых условий нет.",
+      "requires": [],
+      "matrixId": "B131",
+      "relatedLessonId": "s01.ch07.lesson02",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    }
+  ],
+  "questions": [
+    {
+      "id": "practice.b.lane-yield.initial",
+      "lessonId": "practice.b.lane-yield",
+      "role": "initial",
+      "question": "Он хочет перестроиться вправо. Белая машина справа сохраняет полосу и идёт рядом. Между полосами прерывистая. Что делать Антону?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Пропустить белую машину"
+        },
+        {
+          "id": "opt2",
+          "text": "Сразу перестроиться с сигналом",
+          "feedback": "Указатель предупреждает о манёвре, но преимущества не даёт."
+        },
+        {
+          "id": "opt3",
+          "text": "Сместиться ближе к белой, чтобы она затормозила",
+          "feedback": "Нельзя вынуждать другого водителя тормозить."
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Антон сохраняет полосу, пока белая не проедет. Затем он проверяет, свободно ли место.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "sourceQuestionId": "s01.ch04.q02",
+      "diagram": "assets/chapter-04/q2.svg",
+      "debrief": "При перестроении уступают попутному транспорту, который не меняет направления. Перед смещением проверьте слепую зону со стороны новой полосы. Если времени до съезда уже мало, продолжайте по своей полосе."
+    },
+    {
+      "id": "practice.b.lane-yield.transfer",
+      "lessonId": "practice.b.lane-yield",
+      "role": "transfer",
+      "question": "На подходе к путепроводу вы едете справа и хотите перестроиться в левую полосу. В ней чуть позади вас идёт фургон. Если вы перестроитесь сейчас, ему придётся тормозить. Фургон держит свою полосу. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Фургон, потому что он слева"
+        },
+        {
+          "id": "opt2",
+          "text": "Вы, потому что меняете полосу"
+        },
+        {
+          "id": "opt3",
+          "text": "Тот, кто позже включил указатель"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Фургон продолжает движение в своей полосе. Вы уступаете ему, хотя находитесь справа. Правило о правой стороне относится к одновременному перестроению.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2"
+    },
+    {
+      "id": "practice.b.lane-yield.review",
+      "lessonId": "practice.b.lane-yield",
+      "role": "review",
+      "question": "Ваша машина справа, вы хотите влево. Слева автомобиль идёт прямо. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Я"
+        },
+        {
+          "id": "opt2",
+          "text": "Машина слева"
+        },
+        {
+          "id": "opt3",
+          "text": "Кто позже включил сигнал"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Машина слева сохраняет полосу.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "reviewDays": 7,
+      "sourceQuestionId": "s01.ch04.review06"
+    },
+    {
+      "id": "practice.b.lane-together.initial",
+      "lessonId": "practice.b.lane-together",
+      "role": "initial",
+      "question": "Водители слева и справа одновременно перестраиваются в свободную среднюю полосу. Их пути пересекутся. Антон справа. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Серый универсал слева"
+        },
+        {
+          "id": "opt2",
+          "text": "Антон справа",
+          "feedback": "При одновременном перестроении уступает тот, у кого другой справа."
+        },
+        {
+          "id": "opt3",
+          "text": "Тот, кто позже включил сигнал",
+          "feedback": "Время включения сигнала не определяет преимущество."
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Серый пропускает Антона, который находится справа. Антон всё равно проверяет, безопасно ли перестраиваться.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "sourceQuestionId": "s01.ch04.q03",
+      "diagram": "assets/chapter-04/q3.svg",
+      "debrief": "Сначала выясни, кто меняет полосу. Правило о машине справа действует здесь при одновременном перестроении."
+    },
+    {
+      "id": "practice.b.lane-together.transfer",
+      "lessonId": "practice.b.lane-together",
+      "role": "transfer",
+      "question": "На трёхполосном проспекте две машины идут в крайних полосах. Вы слева, легковая справа. Чуть дальше обе крайние полосы заняты дорожной техникой. До неё есть место для манёвра. Оба водителя наметили один и тот же просвет в среднем ряду. Оба начинаете перестраиваться одновременно. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Водитель справа"
+        },
+        {
+          "id": "opt2",
+          "text": "Тот, кто едет медленнее"
+        },
+        {
+          "id": "opt3",
+          "text": "Вы"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Оба меняют полосы, и другая машина находится справа от вас. Дайте ей занять среднюю полосу первой.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2"
+    },
+    {
+      "id": "practice.b.lane-together.review",
+      "lessonId": "practice.b.lane-together",
+      "role": "review",
+      "question": "Два автомобиля одновременно перестраиваются к центру. Вы справа. Кто уступит?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Водитель слева"
+        },
+        {
+          "id": "opt2",
+          "text": "Я"
+        },
+        {
+          "id": "opt3",
+          "text": "Кто позже включил сигнал"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "При одновременном перестроении уступают тому, кто справа.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "reviewDays": 3,
+      "sourceQuestionId": "s01.ch04.review03"
+    },
+    {
+      "id": "practice.b.side-room.initial",
+      "lessonId": "practice.b.side-room",
+      "role": "initial",
+      "question": "Справа пешеход ведёт велосипед, навстречу едет машина. Одновременно проехать с безопасным боковым интервалом нельзя. Достаточно места и времени, чтобы остановиться. Как разъехаться?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Замедлиться и остановиться до узкого места"
+        },
+        {
+          "id": "opt2",
+          "text": "Проехать между ними медленно",
+          "feedback": "Низкая скорость сама по себе не создаёт интервал."
+        },
+        {
+          "id": "opt3",
+          "text": "Прижаться к пешеходу",
+          "feedback": "Пешеходу тоже требуется место."
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Вера ждёт, пока пешеход пройдёт. Свободного пространства станет больше.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "sourceQuestionId": "s01.ch04.q05",
+      "diagram": "assets/chapter-04/q5.svg",
+      "debrief": "Боковой интервал нужен для безопасного движения рядом. Дистанция до машины впереди должна позволить избежать столкновения."
+    },
+    {
+      "id": "practice.b.side-room.transfer",
+      "lessonId": "practice.b.side-room",
+      "role": "transfer",
+      "question": "У края узкой улицы стоит машина техпомощи. Дальше путь свободен. При проезде между её кузовом и вашей машиной останется безопасный запас. Боковая площадка техпомощи в выдвинутом положении перекрывает этот промежуток. Площадка выдвинута. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Проехать, сохраняя безопасный боковой интервал"
+        },
+        {
+          "id": "opt2",
+          "text": "Подождать, пока освободится место сбоку"
+        },
+        {
+          "id": "opt3",
+          "text": "Подать сигнал и проехать вплотную на малой скорости"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Считать нужно от выступающей части. Снижение скорости не устраняет помеху сбоку. Подождите, пока появится безопасный проход.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.side-room.review",
+      "lessonId": "practice.b.side-room",
+      "role": "review",
+      "question": "У школы рядом с машиной велосипедист. Бокового расстояния для безопасного проезда нет. Что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Подождать, пока появится место"
+        },
+        {
+          "id": "opt2",
+          "text": "Проехать ближе на малой скорости"
+        },
+        {
+          "id": "opt3",
+          "text": "Подать сигнал и проехать"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Сохранить безопасный боковой интервал.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 7,
+      "sourceQuestionId": "s01.ch04.review05"
+    },
+    {
+      "id": "practice.b.following-gap.initial",
+      "lessonId": "practice.b.following-gap",
+      "role": "initial",
+      "question": "У пропускного пункта машины трогаются одна за другой. Вы ускорились, а машина впереди всё ещё ползёт к шлагбауму. Промежуток быстро сокращается. Если она остановится, запаса уже не хватит. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Сохранить темп до включения стоп-сигналов"
+        },
+        {
+          "id": "opt2",
+          "text": "Сместиться ближе к осевой линии"
+        },
+        {
+          "id": "opt3",
+          "text": "Снизить скорость и восстановить дистанцию"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Промежуток сокращается. Снизьте скорость сейчас, чтобы успеть остановиться за машиной впереди. Смещение вбок запас по длине не вернёт.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.following-gap.transfer",
+      "lessonId": "practice.b.following-gap",
+      "role": "transfer",
+      "question": "В учебной модели две машины едут с одинаковой скоростью. Если передняя затормозит, задняя до остановки пройдёт на 12 м больше. Между бамперами 9 м. Хватит ли промежутка в этой модели?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, надо увеличить дистанцию"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, поскольку у машин одинаковая скорость"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, потому что запас превышает расчётную разницу"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Задняя машина сократит промежуток на 12 м, а свободно только 9 м. До остановки возникнет риск столкновения. Числа относятся только к условиям задачи.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.following-gap.review",
+      "lessonId": "practice.b.following-gap",
+      "role": "review",
+      "question": "За городом вы следуете за легковой. Начался дождь, дорога стала скользкой. На прежней скорости имеющегося промежутка хватало только на сухом покрытии. Что изменить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Оставить прежний промежуток, раз скорость не изменилась"
+        },
+        {
+          "id": "opt2",
+          "text": "Плавно отстать и увеличить дистанцию"
+        },
+        {
+          "id": "opt3",
+          "text": "Ехать ближе, чтобы раньше заметить стоп-сигналы"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "На скользком покрытии остановка может потребовать больше места. Увеличьте запас до машины впереди и подберите скорость по условиям.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    }
+  ],
+  "contrasts": [
+    {
+      "id": "practice.b.lane-yield.contrast",
+      "lessonId": "practice.b.lane-yield",
+      "role": "contrast",
+      "question": "На подходе к путепроводу вы едете справа и хотите перестроиться в левую полосу. В ней чуть позади вас идёт фургон. Если вы перестроитесь сейчас, ему придётся тормозить. В этот раз фургон одновременно с вами начинает перестраиваться вправо. Пути пересекаются. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Фургон, потому что он слева"
+        },
+        {
+          "id": "opt2",
+          "text": "Вы, потому что меняете полосу"
+        },
+        {
+          "id": "opt3",
+          "text": "Тот, кто позже включил указатель"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Вы справа от фургона. При взаимном перестроении уступает его водитель. Если он не уступает, сохраните свою полосу до безопасного момента.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "after": "practice.b.lane-yield.transfer",
+      "mode": "hinted"
+    },
+    {
+      "id": "practice.b.lane-together.contrast",
+      "lessonId": "practice.b.lane-together",
+      "role": "contrast",
+      "question": "На трёхполосном проспекте две машины идут в крайних полосах. Вы слева, легковая справа. Чуть дальше обе крайние полосы заняты дорожной техникой. До неё есть место для манёвра. Оба водителя наметили один и тот же просвет в среднем ряду. Вы уже заняли среднюю полосу и едете прямо. Только теперь водитель справа начинает смещаться в неё. Кто уступает?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Водитель справа"
+        },
+        {
+          "id": "opt2",
+          "text": "Тот, кто едет медленнее"
+        },
+        {
+          "id": "opt3",
+          "text": "Вы"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Момент начала манёвра изменился. Теперь вы сохраняете полосу. Водитель справа уступает при перестроении.",
+      "clauses": "8.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/2fdfa8559de67744dab415a31c1f987bc016016b/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.2",
+      "after": "practice.b.lane-together.transfer",
+      "mode": "hinted"
+    },
+    {
+      "id": "practice.b.side-room.contrast",
+      "lessonId": "practice.b.side-room",
+      "role": "contrast",
+      "question": "У края узкой улицы стоит машина техпомощи. Дальше путь свободен. При проезде между её кузовом и вашей машиной останется безопасный запас. Боковая площадка техпомощи в выдвинутом положении перекрывает этот промежуток. Площадка убрана. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Проехать, сохраняя безопасный боковой интервал"
+        },
+        {
+          "id": "opt2",
+          "text": "Подождать, пока освободится место сбоку"
+        },
+        {
+          "id": "opt3",
+          "text": "Подать сигнал и проехать вплотную на малой скорости"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Площадка больше не выступает. Контролируйте свободное расстояние до конца проезда.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "after": "practice.b.side-room.transfer",
+      "mode": "hinted"
+    },
+    {
+      "id": "practice.b.following-gap.contrast",
+      "lessonId": "practice.b.following-gap",
+      "role": "contrast",
+      "question": "В учебной модели две машины едут с одинаковой скоростью. Если передняя затормозит, задняя до остановки пройдёт на 12 м больше. Между бамперами 18 м. Хватит ли промежутка в этой модели?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, надо увеличить дистанцию"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, поскольку у машин одинаковая скорость"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, потому что запас превышает расчётную разницу"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "При тех же условиях после остановки останется 6 м. Это результат учебного расчёта, а не рекомендуемая дистанция на дороге.",
+      "clauses": "9.10",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/d08dbb6ef3956314fd36b1d54a9393598f057acf/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "after": "practice.b.following-gap.transfer",
+      "mode": "hinted"
+    }
+  ]
+}
