@@ -1,3 +1,4 @@
+import {contrasts} from './practice-contrasts.mjs';
 import {crossingDriver,pilotSkills,sharedSkills} from './shared-skills.mjs';
 import {chapters,loadChapter,mainChapterId} from './chapter-registry.mjs?v=book-16-1';
 import {practicePlan} from './practice-plan.mjs?v=scene-review1';
@@ -122,7 +123,7 @@ export function selectSession(sources,history,at,skills=[]){
     if(src.blocked)continue;
     for(const d of src.due)offer(index.get(d.id),'review',d.id,d.at);
     for(const [id,failedAt] of src.errors){
-      const resolved=history.some(e=>e.origin===id&&e.correct&&!e.hinted&&
+      const resolved=history.some(e=>e.origin===id&&e.correct&&!e.hinted&&!e.guided&&
         (failedAt===null||e.at>=failedAt));
       if(resolved)continue;
       const base=index.get(id);
@@ -134,7 +135,7 @@ export function selectSession(sources,history,at,skills=[]){
       else if(id===crossingDriver)offer(index.get('s01.ch08.q01'),'retry',id,0,failedAt);
     }
   }
-  for(const e of last.values())if(!e.correct||e.hinted)offer(index.get(e.id),'retry',e.origin,e.at+day);
+  for(const e of last.values())if(!e.guided&&(!e.correct||e.hinted))offer(index.get(e.id),'retry',e.origin,e.at+day);
   for(const item of all)if(!item.onlyForErrors&&!item.parent&&!seen.has(item.q.id))offer(item,'practice',item.q.id);
   const transfers=new Set(skills.map(s=>s.next));
   candidates.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||
@@ -188,6 +189,22 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
   }
   const index=new Map(sources.flatMap(s=>s.items.map(item=>[item.q.id,item])));
   const previous=book.sessions.at(-1);
+  const seenInChapters=new Set(sources.flatMap(s=>[...s.seen]));
+  function coaching(){
+    const session=book.sessions.at(-1);
+    const answer=session?.answers[session.position];
+    if(review||!answer||answer.correct||answer.hinted||answer.guided)return null;
+    const contrast=contrasts[answer.id];
+    const reason=contrast?.reasons[answer.option];
+    if(!reason)return null;
+    const next=index.get(contrast.next);
+    const used=book.sessions.some(s=>s.answers.some(a=>a.id===contrast.next)||
+      s.tasks.some(t=>t.id===contrast.next));
+    const prior=book.sessions.slice(0,-1).some(s=>s.answers.some(a=>a.id===answer.id));
+    const first=!prior&&session.answers.find(a=>a.id===answer.id)===answer;
+    const available=first&&!used&&!seenInChapters.has(contrast.next)&&next?.parent?.id===answer.id;
+    return {reason,change:contrast.change,next:available?contrast.next:null};
+  }
   const blocked=sources.some(s=>s.blocked)||book.lastAt>at;
   const pending=previous&&!previous.finished;
   const skills=review||blocked?[]:sharedSkills(sources,book.sessions,at);
@@ -212,6 +229,7 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
   }
   return {blocked,tasks,pending,previous,index,skills,
     get session(){return book.sessions.at(-1)},
+    get coaching(){return coaching()},
     start(time){
       if(!pending&&tasks.length&&book.sessions.at(-1)===previous)change(time,b=>b.sessions.push({tasks,answers:[],position:0,hint:false}));
     },
@@ -220,11 +238,18 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
       update(time,(s,t)=>{
         const q=index.get(t.id).q;
         if(s.answers[s.position]||!q.options.some(o=>o.id===option))throw Error('invalid');
-        s.answers.push({id:t.id,origin:t.origin,option,correct:option===q.correctOptionId,hinted:s.hint,at:time});
+        const answer={id:t.id,origin:t.origin,option,correct:option===q.correctOptionId,hinted:s.hint,at:time};
+        if(t.kind==='contrast')answer.guided=true;
+        s.answers.push(answer);
       });
     },
-    advance(time){update(time,s=>{
+    advance(time,withContrast=false){update(time,(s,task)=>{
       if(!s.answers[s.position])throw Error('missing');
+      if(withContrast){
+        const next=coaching()?.next;
+        if(!next)throw Error('Unavailable contrast');
+        s.tasks.splice(s.position+1,0,{...task,id:next,origin:task.id,kind:'contrast',deadline:0});
+      }
       s.hint=false;
       if(++s.position===s.tasks.length)s.finished=true;
     })}

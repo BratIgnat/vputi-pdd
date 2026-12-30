@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {contrasts} from '../src/practice-contrasts.mjs';
 import {pilotSkills,crossingDriver} from '../src/shared-skills.mjs';
 import {loadChapter,chapters} from '../src/chapter-registry.mjs';
 import {prepare,collect,selectSession,testPrefix,profileKey} from '../src/shared-practice.mjs';
@@ -366,4 +367,66 @@ test('each new skill needs distinct chapters and an eligible review, with no dou
     await answerChapter(db,second,deadline+1,'practice',false);
     assert.equal((await read(deadline+1)).status,'repair',skill.id);
   }
+});
+
+test('each wrong option leads to the existing contrast without replacing the first answer',async()=>{
+  for(const [id,rule] of Object.entries(contrasts)){
+    const c=await load(id.slice(0,8));
+    const q=c.content.questions.find(x=>x.id===id);
+    const variation=c.content.questions.find(x=>x.id===rule.next);
+    assert.equal(q.followUpId,variation.id);
+    for(const option of q.options.filter(o=>o.id!==q.correctOptionId)){
+      const db=profiles(),state=c.store.restore(null,null,t);
+      c.store.save(db,state,testPrefix(id.slice(0,8)));
+      const task={id,origin:id,kind:'practice',chapter:id.slice(0,8),deadline:0,
+        skill:pilotSkills.find(s=>s.cases.includes(id)).id};
+      db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[{tasks:[task],answers:[],position:0,hint:false}]}));
+      const session=await open(db);
+      assert.equal(session.coaching,null);
+      session.answer(option.id,t);
+      const first=structuredClone(session.session.answers[0]);
+      const resumed=await open(db,t+1);
+      assert.equal(resumed.coaching.reason,rule.reasons[option.id]);
+      assert.equal(resumed.coaching.next,variation.id);
+      resumed.advance(t+1,true);
+      assert.equal(resumed.session.tasks[1].id,variation.id);
+      assert.equal(resumed.session.tasks[1].kind,'contrast');
+      resumed.answer(variation.correctOptionId,t+2);
+      assert.equal(resumed.session.answers[1].guided,true);
+      assert.equal(resumed.coaching,null);
+      resumed.advance(t+3);
+      const after=await open(db,t+3);
+      assert.deepEqual(after.previous.answers[0],first);
+      const skill=after.skills.find(x=>x.id===task.skill);
+      assert.equal(skill.status,'repair');
+      assert.equal(skill.count,1);
+      assert.equal(skill.transfer,false);
+      assert.ok(!after.tasks.some(x=>x.id===variation.id));
+      const retry=await open(db,t+day+3);
+      assert.ok(retry.tasks.some(x=>x.id===id&&x.kind==='retry'));
+      assert.ok(!retry.tasks.some(x=>x.id===variation.id));
+    }
+  }
+});
+
+test('a hint and previously seen variations cannot earn or repeat a diagnostic task',async()=>{
+  const id='s01.ch16.q02',c=await load('s01.ch16'),db=profiles();
+  const task={id,origin:id,kind:'practice',deadline:0,skill:'B118',chapter:'s01.ch16'};
+  const start=()=>db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[{tasks:[task],answers:[],position:0,hint:false}]}));
+  c.store.save(db,c.store.restore(null,null,t),testPrefix('s01.ch16'));
+  start();
+  const hinted=await open(db);
+  hinted.hint(t);
+  hinted.answer('opt2',t+1);
+  assert.equal(hinted.coaching,null);
+  assert.equal((await open(db,t+1)).skills.find(x=>x.id==='B118').status,'new');
+  start();
+  await answerChapter(db,'s01.ch16.q02.change',t,'hinted');
+  const used=await open(db,t+1);
+  used.answer('opt3',t+1);
+  assert.equal(used.coaching.next,null);
+  assert.throws(()=>used.advance(t+2,true),/Unavailable/);
+  assert.equal(used.session.answers.length,1);
+  used.advance(t+2);
+  assert.equal((await open(db,t+2)).skills.find(x=>x.id==='B118').status,'repair');
 });

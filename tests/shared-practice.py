@@ -96,11 +96,68 @@ def run(browser, base, width):
     print(width, 'OK')
 
 
+def diagnostic(browser, base):
+    p = init(browser, 390)
+    p.set_default_timeout(4500)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+
+    def click(text):
+        p.get_by_role('button', name=text, exact=True).click()
+
+    def saved():
+        return p.evaluate("localStorage['vp_reader_test_16_route_b:s01.ch16']")
+
+    p.goto(base+'?readerTest=1&chapter=s01.ch16')
+    settled(p)
+    click('Начать главу')
+    p.locator('.yard-entry').first.click()
+    p.get_by_text('Остаться на месте до устранения отказа или сменить машину',exact=True).click()
+    click('Проверить')
+    click('Продолжить чтение')
+    line=p.locator('article [data-paragraph]:focus')
+    bookmark=line.inner_text()
+    click('Разделы')
+    click('Практика')
+    original=saved()
+    assert original
+    click('Начать · 3 ситуации')
+    p.get_by_text('Максу, его улица шире',exact=True).click()
+    click('Проверить')
+    assert 'Ширина улицы' in p.locator('#feedback').inner_text()
+    first=p.evaluate("JSON.parse(localStorage.vp_reader_test_shared).sessions[0].answers[0]")
+    click('Попробовать другой случай')
+    assert 'Справа вместо улицы' in p.locator('#view').inner_text()
+    assert fits(p)
+    p.reload()
+    settled(p)
+    click('Практика')
+    click('Продолжить тренировку')
+    p.get_by_text('Водитель со стоянки',exact=True).click()
+    click('Проверить')
+    assert 'Без зачёта' in p.locator('#view').text_content()
+    click('Дальше')
+    for i in range(2):
+        p.locator('.vp-label').first.click()
+        click('Проверить')
+        click('Дальше' if i==0 else 'Завершить тренировку')
+    assert 'После разбора · 1' in p.locator('#view').inner_text()
+    session=p.evaluate("JSON.parse(localStorage.vp_reader_test_shared).sessions[0]")
+    assert session['answers'][0]==first and session['answers'][1]['guided']
+    assert saved()==original
+    click('Вернуться к чтению')
+    assert line.inner_text()==bookmark
+    assert not errors, errors
+    p.context.close()
+    print('390 diagnostic OK')
+
+
 if __name__ == '__main__':
     site=server(ROOT)
     try:
         with sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+            diagnostic(b,url(site))
             for width in (320,390):
                 run(b,url(site),width)
             b.close()

@@ -52,7 +52,7 @@ export function sharedSkills(sources,sessions,at){
   for(const session of sessions){
     for(const [index,answer] of session.answers.entries()){
       const task=session.tasks[index];
-      if(!task||task.id!==answer.id)continue;
+      if(!task||task.id!==answer.id||task.kind==='contrast'||answer.guided)continue;
       attempts.push({id:answer.id,at:answer.at,correct:answer.correct,hinted:answer.hinted,
         review:task.kind==='review'&&Number.isFinite(task.deadline)&&
           task.deadline>0&&answer.at>=task.deadline});

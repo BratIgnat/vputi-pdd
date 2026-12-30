@@ -538,8 +538,14 @@ try{
  }
  let training;
  const clockText='Проверьте дату и время устройства. Тренировка приостановлена, предыдущие ответы сохранены.';
- const resultText=s=>'Верно самостоятельно · '+s.answers.filter(a=>a.correct&&!a.hinted).length+' из '+s.tasks.length+
-   ' · С подсказкой · '+s.answers.filter(a=>a.hinted).length;
+ function resultText(s){
+  const count=s.tasks.filter(t=>t.kind!=='contrast').length;
+  const correct=s.answers.filter(a=>a.correct&&!a.hinted&&!a.guided).length;
+  const guided=s.answers.filter(a=>a.guided).length;
+  return 'Верно самостоятельно · '+correct+' из '+count+
+   ' · С подсказкой · '+s.answers.filter(a=>a.hinted&&!a.guided).length+
+   (guided?' · После разбора · '+guided:'');
+ }
  function trainingAction(fn){
   try{fn()}catch(err){
    storage.textContent=err.message==='clock'?clockText:'Не удалось сохранить тренировку. Откройте «Практику» заново.';
@@ -583,6 +589,7 @@ try{
     const line=node('details',undefined,view,'app-section');
     node('summary',q.question,line);
     node('p','Ваш ответ · '+q.options.find(o=>o.id===a.option).text+(a.hinted?' · С подсказкой':''),line);
+    if(a.guided)node('p','После разбора · Без зачёта',line,'vp-meta');
     node('p',q.feedback,line)
    }
    if(!authorReview){
@@ -594,7 +601,7 @@ try{
   }
   const task=s.tasks[s.position],{q,parent,chapter,hint}=training.index.get(task.id);
   const a=s.answers[s.position];
-  const kind={review:'Повторение',mistake:'По ошибке',retry:'Ещё раз',practice:'Практика'}[task.kind];
+  const kind={review:'Повторение',mistake:'По ошибке',retry:'Ещё раз',practice:'Практика',contrast:'После разбора · Без зачёта'}[task.kind];
   node('p',(authorReview?'REVIEW · Без зачёта':kind)+'  ·  '+(s.position+1)+' из '+s.tasks.length,view,'vp-kicker');
   node('p',authorReview?q.id:chapters[chapter].title,view,'vp-meta').style.overflowWrap='anywhere';
   if(parent?.context)node('p',parent.context);
@@ -604,9 +611,16 @@ try{
   if(a){
    const option=q.options.find(o=>o.id===a.option);
    node('p','Ваш ответ · '+option.text+(a.hinted?' · С подсказкой':''),view,'vp-meta');
-   showFeedback({correct:a.correct,feedback:[option.feedback,q.feedback,q.debrief].filter(Boolean).join(' ')},
+   const coaching=training.coaching;
+   showFeedback({correct:a.correct,feedback:[coaching?.reason,option.feedback,q.feedback,q.debrief].filter(Boolean).join(' ')},
      q.options.find(o=>o.id===q.correctOptionId).text);
    if(authorReview)node('p','ПДД · '+q.clauses+' · Требует экспертизы',view,'vp-meta');
+   if(coaching?.next){
+    node('p',coaching.change+' · Без зачёта',view,'vp-meta');
+    button('Попробовать другой случай',()=>trainingAction(()=>{
+     training.advance(now(),true);renderAtTop()
+    }),view,quiet);
+   }
    button(s.position+1===s.tasks.length?'Завершить тренировку':'Дальше',()=>trainingAction(()=>{
     training.advance(now());renderAtTop()
    }),view,primary);
