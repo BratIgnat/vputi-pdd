@@ -27,7 +27,7 @@ export function collect(chapter,state,at){
   const own=learning.derive({...state.learning,events:events.filter(e=>e.mode!=='hinted')},at);
   const plan=practicePlan(content,own,state.course,at,course);
   const seen=new Set([...Object.keys(state.story.answers),...events.map(e=>e.questionId)]);
-  const errors=new Set(), due=[], items=[];
+  const errors=new Map(), due=[], items=[];
   const blocked=events.some(e=>e.at>at)||reviewPlan?.at>at||state.course.start>at;
   const variations=new Map(points.filter(p=>p.followUp).map(p=>[p.followUp.id,p.question]));
   for(const q of content.questions){
@@ -36,14 +36,19 @@ export function collect(chapter,state,at){
     items.push({q,parent,chapter:id,unit:parent?.id??q.id,
       hint:content.lessons.find(l=>l.id===q.lessonId)?.explanation});
   }
-  for(const e of plan.errors)if(!e.correct)errors.add(e.question.id);
+  // Only the learning log dates individual attempts. Legacy scene and exam
+  // summaries can identify an error, but cannot establish a later attempt.
+  for(const e of plan.errors)if(!e.correct)errors.set(e.question.id,e.at);
+  function markUndated(id){
+    if(!errors.has(id))errors.set(id,null);
+  }
   for(const e of plan.sceneErrors){
     const point=points.find(p=>p.id===e.id);
     const topic=id===mainChapterId&&sceneTopics[e.id]?.[e.i];
     const target=point?.question?.id??(topic&&(topic.includes('.')?'s01.ch'+topic:id+'.'+topic));
     if(!target)continue;
     if(e.correct)errors.delete(target);
-    else errors.add(target);
+    else markUndated(target);
     if(point?.question)seen.add(target);
   }
   const s=state.course;
@@ -51,10 +56,10 @@ export function collect(chapter,state,at){
     if(value===1)return;
     const scene=course.quiz[i][6];
     const target=points.find(p=>p.id===scene)?.question?.id;
-    if(target)errors.add(target);
+    if(target)markUndated(target);
     else if(id===mainChapterId){
       const q=['q20','q06','q07','q10','q13',null][i];
-      errors.add(q?id+'.'+q:'s01.ch08.q01');
+      markUndated(q?id+'.'+q:'s01.ch08.q01');
     }
   });
   for(const u of report.units)if(u.reviewQuestion)
@@ -78,25 +83,28 @@ export function selectSession(sources,history,at){
   const index=new Map(all.map(x=>[x.q.id,x]));
   const seen=new Set([...sources.flatMap(x=>[...x.seen]),...history.map(e=>e.id)]);
   const candidates=[],last=new Map(history.map(e=>[e.id,e]));
-  function offer(item,kind,origin,deadline=0){
+  function offer(item,kind,origin,deadline=0,failedAt=null){
     if(!item||!Number.isFinite(deadline)||deadline>at)return;
     const previous=last.get(item.q.id);
     if(previous&&(previous.at+day>at||previous.correct&&!previous.hinted&&
-      !(kind==='review'&&deadline>previous.at)))return;
+      !(kind==='review'&&deadline>previous.at)&&
+      !(failedAt!==null&&failedAt>previous.at)))return;
     if(!item.author&&kind!=='review'&&(item.q.reviewDays||item.scheduled))return;
     candidates.push({id:item.q.id,chapter:item.chapter,skill:skill(item.unit),kind,origin,deadline});
   }
   for(const src of sources){
     if(src.blocked)continue;
     for(const d of src.due)offer(index.get(d.id),'review',d.id,d.at);
-    for(const id of src.errors){
-      if(history.some(e=>e.origin===id&&e.correct&&!e.hinted))continue;
+    for(const [id,failedAt] of src.errors){
+      const resolved=history.some(e=>e.origin===id&&e.correct&&!e.hinted&&
+        (failedAt===null||e.at>=failedAt));
+      if(resolved)continue;
       const base=index.get(id);
       if(!base)continue;
       const options=[...(bySkill(id)?.ids??[]),base.q.followUpId,id];
       const fresh=options.map(x=>index.get(x)).find(x=>x&&!seen.has(x.q.id)&&!x.q.reviewDays);
       if(fresh)offer(fresh,'mistake',id);
-      else offer(base,'retry',id);
+      else offer(base,'retry',id,0,failedAt);
     }
   }
   for(const e of last.values())if(!e.correct||e.hinted)offer(index.get(e.id),'retry',e.origin,e.at+day);
@@ -138,7 +146,7 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
     })));
     // Two standalone crossing problems also fit the first chapter's legacy scenes.
     const extra='s01.ch08';
-    if(!ids.includes(extra)&&sources.some(s=>[...s.errors].some(id=>id.startsWith(extra+'.')))){
+    if(!ids.includes(extra)&&sources.some(s=>[...s.errors.keys()].some(id=>id.startsWith(extra+'.')))){
       const chapter=await loader(extra);
       const data=collect(chapter,chapter.store.restore(null,null,at),at);
       data.items=data.items.filter(x=>['s01.ch08.q01','s01.ch08.q02'].includes(x.q.id));

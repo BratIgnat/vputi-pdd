@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loadChapter,chapters} from '../src/chapter-registry.mjs';
-import {prepare,collect,testPrefix,profileKey} from '../src/shared-practice.mjs';
+import {prepare,collect,selectSession,testPrefix,profileKey} from '../src/shared-practice.mjs';
 
 const load=id=>loadChapter(id,async url=>JSON.parse(await readFile(url,'utf8')));
 const t=1800000000000,day=86400000;
@@ -60,4 +60,45 @@ test('hinted failure alone never creates an independent mistake',async()=>{
   const s=c.store.answer(c.store.restore(null,null,t),q.id,
     q.options.find(o=>o.id!==q.correctOptionId).id,t,'hinted').state;
   assert.equal(collect(c,s,t).errors.size,0);
+});
+
+async function repeatedMistake(){
+  const c=await load('s01.ch02'),point=c.points[0],q=point.question;
+  const wrong=q.options.find(o=>o.id!==q.correctOptionId).id;
+  let state=c.store.restore(null,null,t);
+  const miss=at=>{
+    state=c.store.answer(state,q.id,wrong,at,'practice').state;
+    c.course.record(state.course,point.id,0,false);
+    return collect(c,state,at);
+  };
+  const first=miss(t);
+  const [task]=selectSession([first],[],t);
+  assert.equal(task.origin,q.id);
+  const success={...task,correct:true,hinted:false,at:t+day};
+  return {first,miss,success};
+}
+
+test('a later chapter mistake reopens the origin after an independent success',async()=>{
+  const {miss,success}=await repeatedMistake();
+  const at=t+2*day;
+  const source=miss(at);
+  const tasks=selectSession([source],[success],at).filter(x=>x.origin===success.origin);
+  assert.equal(tasks.length,1);
+  assert.equal(tasks[0].kind,'retry');
+  assert.equal(tasks[0].id,success.origin);
+
+  // The original question itself may have been answered correctly before.
+  const earlierRetry={...success,id:success.origin,at:at-1};
+  const history=[success,earlierRetry];
+  assert.ok(!selectSession([source],history,at).some(x=>x.origin===success.origin));
+  assert.ok(selectSession([source],history,at+day).some(x=>x.origin===success.origin));
+});
+
+test('one independent success closes only the existing mistake, without duplicates',async()=>{
+  const {first,success}=await repeatedMistake();
+  const at=t+2*day;
+  const count=answer=>selectSession([first],[answer],at).filter(x=>x.origin===success.origin).length;
+  assert.equal(count(success),0);
+  assert.equal(count({...success,at:t}),0);
+  assert.equal(count({...success,hinted:true}),1);
 });
