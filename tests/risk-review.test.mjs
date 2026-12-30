@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {riskReview,riskKey} from '../src/risk-review.mjs';
+import {riskReview,riskKey,assessZone} from '../src/risk-review.mjs';
 
 function storage(){
   const data=new Map();
@@ -37,4 +37,11 @@ test('a stale tab cannot replace the first mark',()=>{
   a.mark('front');
   assert.throws(()=>b.mark('left'),/stale/);
   assert.equal(riskReview(db).current.zone,'front');
+});
+
+test('both van corners are defensible before the pedestrian is visible',()=>{
+  for(const zone of ['front','rear'])assert.match(assessZone('first',zone),/^Верно/);
+  assert.doesNotMatch(assessZone('first','left'),/^Верно/);
+  assert.match(assessZone('repeat','front'),/^Верно/);
+  assert.doesNotMatch(assessZone('repeat','rear'),/^Верно/);
 });

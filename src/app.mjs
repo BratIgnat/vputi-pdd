@@ -1,4 +1,4 @@
-import {riskReview,zones,actions} from './risk-review.mjs';
+import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
 import {prepare,testPrefix} from './shared-practice.mjs';
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
@@ -662,9 +662,9 @@ try{
    return;
   }
   node('p','Ваш ответ · '+options.find(x=>x.id===action).text,view,'vp-meta');
-  const location=zone==='front'?'Место отмечено верно.':'Опасность у дальнего угла фургона, в точке Б.';
+  const location=assessZone(risk.round,zone);
   const reason=repeat?'Человек уже выходит на полосу. Снижайте скорость сразу, вплоть до остановки.':
-   'Фургон закрывает обзор у дальнего угла. Чем выше скорость, тем больше пути машина проходит за время реакции и торможения. Заранее снизьте скорость, чтобы успеть остановиться, если человек выйдет на полосу.';
+   'Фургон ограничивает обзор вдоль тротуара. Чем выше скорость, тем больше пути машина проходит за время реакции и торможения. Заранее снизьте скорость, чтобы успеть остановиться, если человек выйдет на полосу.';
   node('p',location,view,'vp-meta');
   showFeedback({correct:action==='slow',feedback:reason},options.find(x=>x.id==='slow').text);
   node('p','ПДД · 10.1 · Редакция 08.09.2026 · Требует экспертизы',view,'vp-meta');

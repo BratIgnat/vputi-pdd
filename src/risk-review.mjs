@@ -11,6 +11,14 @@ export const actions=[
   {id:'pass',text:'Ускориться, чтобы быстрее проехать мимо фургона'}
 ];
 
+export function assessZone(round,zone){
+  if(round==='repeat')return zone==='front'
+    ?'Верно. Человек виден у дальнего угла фургона.'
+    :'Человек виден у дальнего угла фургона, в точке Б.';
+  if(zone==='rear'||zone==='front')return 'Верно. У обоих углов фургона человек может выйти на полосу. Проверьте и второй угол.';
+  return 'Фургон справа закрывает обзор. Человек может выйти на полосу у любого из его углов.';
+}
+
 export function riskReview(storage){
   let raw=storage.getItem(riskKey);
   let record=raw===null?{first:{}}:JSON.parse(raw);
