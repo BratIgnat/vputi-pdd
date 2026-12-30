@@ -1,3 +1,4 @@
+import {riskReview,zones,actions} from './risk-review.mjs';
 import {prepare,testPrefix} from './shared-practice.mjs';
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
@@ -66,9 +67,9 @@ try{
  }
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
- let page=authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
+ let page=authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
  let ticketNumber=0;
- const parents={training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
+ const parents={risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
  const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{store.save(localStorage,state,profile);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
@@ -631,10 +632,61 @@ try{
   }
  }
 
+ function riskPage(){
+  backLink('Проверка материалов');
+  const risk=riskReview(localStorage);
+  const repeat=risk.round==='repeat';
+  const {zone,action}=risk.current;
+  head('Предвидеть опасность','REVIEW · '+(repeat?'После объяснения':'Первая попытка'));
+  node('p','Вы едете прямо. Справа у края дороги припаркован фургон.');
+  if(repeat)node('p','Теперь из-за фургона виден человек, который шагает на вашу полосу.');
+  if(!zone)node('h3',repeat?'Где теперь виден человек?':'Откуда человек может внезапно выйти на вашу полосу?');
+  const road=node('div');
+  road.style.position='relative';
+  const image=node('img',undefined,road,'vp-media');
+  image.src='docs/practice-risk-review/road.svg'+(repeat?'#visible':'');
+  image.alt='Вид сверху. Вы движетесь вверх по схеме. Фургон стоит у правого края.';
+  for(const z of zones){
+   const pin=button(z.letter,()=>trainingAction(()=>{risk.mark(z.id);renderAtTop()}),road,
+    z.id===zone?'vp-btn--primary':'',!!zone);
+   pin.setAttribute('aria-label',z.letter+' · '+z.label);
+   pin.setAttribute('aria-pressed',String(z.id===zone));
+   pin.style.cssText='position:absolute;left:'+z.x+'%;top:'+z.y+'%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;opacity:1';
+  }
+  if(!zone)return;
+  node('p','Отметка · '+zones.find(z=>z.id===zone).label,view,'vp-meta');
+  node('h3','Как поступить за рулём?');
+  const options=actions;
+  if(!action){
+   choiceUI(options,false,([id])=>trainingAction(()=>{risk.choose(id);renderAtTop()}));
+   return;
+  }
+  node('p','Ваш ответ · '+options.find(x=>x.id===action).text,view,'vp-meta');
+  const location=zone==='front'?'Место отмечено верно.':'Опасность у дальнего угла фургона, в точке Б.';
+  const reason=repeat?'Человек уже выходит на полосу. Снижайте скорость сразу, вплоть до остановки.':
+   'Фургон закрывает обзор у дальнего угла. Чем выше скорость, тем больше пути машина проходит за время реакции и торможения. Заранее снизьте скорость, чтобы успеть остановиться, если человек выйдет на полосу.';
+  node('p',location,view,'vp-meta');
+  showFeedback({correct:action==='slow',feedback:reason},options.find(x=>x.id==='slow').text);
+  node('p','ПДД · 10.1 · Редакция 08.09.2026 · Требует экспертизы',view,'vp-meta');
+  if(!repeat){
+   button('Повторить с другим обзором',()=>trainingAction(()=>{risk.repeat();renderAtTop()}),view,primary);
+  }else{
+   const first=node('details',undefined,view,'app-section');
+   node('summary','Первая попытка',first);
+   node('p','Отметка · '+zones.find(z=>z.id===risk.first.zone).label,first);
+   node('p','Ваш ответ · '+options.find(x=>x.id===risk.first.action).text,first);
+   button('К проверке материалов',()=>go('practice'),view,primary);
+  }
+ }
  function practice(){
   const plan=practiceState();
   const fresh=!plan.report.attempts&&!Object.keys(state.course.answers).length&&!state.course.start;
-  if(authorReview){head('Проверка материалов','Локальный профиль');trainingLead();return}
+  if(authorReview){
+   head('Проверка материалов','Локальный профиль');
+   button('Предвидеть опасность · REVIEW',()=>go('risk'),view,quiet);
+   trainingLead();
+   return;
+  }
   titleBlock('Практика',fresh?'Первая тренировка':'Сегодня  ·  Личная подборка',firstChapter?'scenes/metro-wheel':null);
   trainingLead();
   recommendation(plan);
@@ -985,6 +1037,7 @@ try{
    view.insertAdjacentHTML("beforeend",ruleCard("14.1–14.2"));
    button("К прогрессу",()=>go("progress"),view,primary)
   }
+ }else if(page==="risk"&&authorReview){riskPage()
  }else if(page==="training"){trainingPage()
  }else if(page==="practice"){
  practice();

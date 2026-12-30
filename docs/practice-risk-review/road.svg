@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250">
+  <title>Вид сверху. Легковой автомобиль движется вверх по схеме, справа припаркован фургон.</title>
+  <rect width="360" height="250" fill="#d9d4c7"/>
+  <rect width="302" height="250" fill="#606970"/>
+  <path d="M37 0V250" stroke="#f4f1e8" stroke-dasharray="20 14" stroke-width="3"/>
+  <path d="M302 0V250" stroke="#f4f1e8" stroke-width="4"/>
+  <path d="M303 51H360M303 101H360M303 151H360M303 201H360" stroke="#b1ada3"/>
+  <g stroke="#293b45" stroke-width="2">
+    <rect x="232" y="77" width="60" height="112" rx="8" fill="#efece2"/>
+    <path d="M236 87Q262 81 288 87V101H236Z" fill="#8b9ba0"/>
+    <path d="M236 108H288V184H236Z" fill="#dbd6ca"/>
+    <path d="M262 173V184" stroke="#929993"/>
+    <rect x="116" y="158" width="50" height="81" rx="12" fill="#437492"/>
+    <path d="M121 173Q141 168 161 173L158 185H124Z M124 216H158L161 227H121Z" fill="#c6d6d9"/>
+    <path d="M119 164H131M151 164H163" stroke="#f8efd6" stroke-width="4"/>
+  </g>
+  <path d="M141 146V98M129 110L141 98L153 110" fill="none" stroke="#f4f1e8" stroke-width="4"/>
+  <g font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">
+    <text x="262" y="142" fill="#263742">Фургон</text>
+    <text x="141" y="206" fill="#fff">Вы</text>
+  </g>
+  <style>#visible { display: none; } #visible:target { display: inline; }</style>
+  <g id="visible" fill="#f7ead6" stroke="#293b45" stroke-width="1.5">
+    <ellipse cx="243" cy="50" rx="8" ry="15"/>
+    <circle cx="242" cy="50" r="6"/>
+    <path d="M239 41L230 35M241 59L233 65" stroke="#f7ead6" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

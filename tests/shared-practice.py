@@ -152,11 +152,58 @@ def diagnostic(browser, base):
     print('390 diagnostic OK')
 
 
+def risk_review(browser, base):
+    p = init(browser, 390)
+    p.set_default_timeout(4500)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+
+    def click(text):
+        p.get_by_role('button', name=text, exact=True).click()
+
+    def record():
+        return p.evaluate('JSON.parse(localStorage.vp_risk_review_v1)')
+
+    p.goto(base+'?readerTest=1&practiceReview=1&risk=1')
+    settled(p)
+    p.get_by_role('heading', name='Предвидеть опасность').wait_for()
+    p.wait_for_function("document.querySelector('#view img')?.naturalWidth>0")
+    assert not p.locator('.vp-label,#feedback').count()
+    assert not p.get_by_text('Подсказка',exact=False).count()
+    assert fits(p)
+    click('В · У ближнего угла фургона')
+    assert record()=={'first':{'zone':'rear'}}
+    assert not p.locator('#feedback').count()
+    p.reload()
+    settled(p)
+    p.get_by_text('Сохранить скорость, пока полоса свободна',exact=True).click()
+    click('Проверить')
+    assert 'время реакции' in p.locator('#feedback').inner_text()
+    first=record()['first']
+    assert first=={'zone':'rear','action':'wait'}
+    click('Повторить с другим обзором')
+    assert p.locator('#view img').get_attribute('src').endswith('#visible')
+    assert not p.locator('.vp-label,#feedback').count()
+    click('Б · У дальнего угла фургона')
+    p.get_by_text('Снизить скорость сейчас и при необходимости остановиться',exact=True).click()
+    click('Проверить')
+    assert record()=={'first':first,'repeat':{'zone':'front','action':'slow'}}
+    assert fits(p)
+    assert p.evaluate("!localStorage.vp_reader_test_shared && !localStorage.vp_shared_practice_1 && !localStorage.vp_p0_review_sessions")
+    click('К проверке материалов')
+    click('Предвидеть опасность · REVIEW')
+    assert record()['first']==first
+    assert not errors, errors
+    p.context.close()
+    print('390 risk REVIEW OK')
+
+
 if __name__ == '__main__':
     site=server(ROOT)
     try:
         with sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+            risk_review(b,url(site))
             diagnostic(b,url(site))
             for width in (320,390):
                 run(b,url(site),width)
