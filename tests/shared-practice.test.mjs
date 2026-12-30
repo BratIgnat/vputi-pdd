@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {pilotSkills,crossingDriver} from '../src/shared-skills.mjs';
 import {loadChapter,chapters} from '../src/chapter-registry.mjs';
 import {prepare,collect,selectSession,testPrefix,profileKey} from '../src/shared-practice.mjs';
 
@@ -272,4 +273,97 @@ test('B142 offers the chapter 8 driver case and confirms only on a due independe
   assert.equal((await map(due)).status,'confirmed');
   await answerChapter(db,task.id,due+1,'practice',false);
   assert.equal((await map(due+1)).status,'repair');
+});
+
+const expanded=pilotSkills.filter(s=>s.matrix);
+test('shared skills have distinct primary IDs, usable reviews and unique matrix rows',async()=>{
+  const owners=new Map(),rows=new Set(),cache=new Map();
+  const chapter=async id=>{
+    const key=id.slice(0,8);
+    if(!cache.has(key))cache.set(key,await load(key));
+    return cache.get(key);
+  };
+  assert.equal(expanded.length,8);
+  for(const skill of pilotSkills){
+    assert.ok(new Set(skill.cases.map(id=>id.slice(0,8))).size>=2,skill.id);
+    assert.ok(skill.reviews.length);
+    if(skill.matrix){
+      assert.ok(skill.matrix.includes(skill.id)&&skill.basis&&skill.limit);
+      for(const row of skill.matrix){
+        assert.match(row,/^B\d{3}$/);
+        assert.ok(!rows.has(row),row);
+        rows.add(row);
+      }
+    }
+    for(const id of [...skill.cases,...skill.reviews,...(skill.queueOnly??[])]){
+      assert.ok(!owners.has(id),id);
+      owners.set(id,skill.id);
+      const c=await chapter(id);
+      if(id===crossingDriver){
+        assert.ok(c.course.keys.includes('metro1'));
+        continue;
+      }
+      const state=c.store.restore(null,null,t);
+      const later=id.match(/\.later\[(\d+)\]$/);
+      if(later){
+        assert.ok(skill.reviews.includes(id));
+        const i=Number(later[1]);
+        assert.ok(c.course.quiz[c.course.size+i],id);
+        state.course.start=t;
+        state.course.later=Array(i).fill(1);
+        const deadline=c.course.reviewSchedule(state.course,t)[Math.floor(i/2)].at;
+        assert.ok(collect(c,state,deadline).due.some(x=>x.id===id),id);
+        continue;
+      }
+      const q=c.content.questions.find(x=>x.id===id);
+      assert.ok(q,id);
+      assert.ok(!id.endsWith('.change'),id);
+      assert.equal(!!q.reviewDays,skill.reviews.includes(id),id);
+      if(!q.reviewDays)continue;
+      state.learning=c.learning.assignReviews(state.learning,t,[q.lessonId]);
+      const deadline=t+q.reviewDays*day;
+      assert.ok(!collect(c,state,deadline-1).due.some(x=>x.id===id),id);
+      // A lesson may schedule more than one case. Follow the actual queue.
+      for(let j=0;j<state.learning.reviewPlan.items.length;j++){
+        const next=c.learning.derive(state.learning,deadline).reviewQueue.find(x=>x.unitId===q.lessonId);
+        assert.ok(next,id);
+        if(next.questionId===id)break;
+        const earlier=c.content.questions.find(x=>x.id===next.questionId);
+        state.learning=c.learning.answer(state.learning,earlier.id,earlier.correctOptionId,next.dueAt,'review').state;
+      }
+      assert.ok(collect(c,state,deadline).due.some(x=>x.id===id),id);
+    }
+  }
+});
+
+test('each new skill needs distinct chapters and an eligible review, with no double credit',async()=>{
+  for(const skill of expanded){
+    const db=profiles(),first=skill.cases[0],second=skill.cases.find(id=>id.slice(0,8)!==first.slice(0,8));
+    const read=async at=>(await open(db,at)).skills.find(s=>s.id===skill.id);
+    await answerChapter(db,first,t);
+    assert.equal((await read(t)).transfer,false,skill.id);
+    await answerChapter(db,second,t+1);
+    const before=await read(t+1);
+    assert.equal(before.transfer,true,skill.id);
+    assert.equal(before.status,'studied',skill.id);
+    assert.equal(before.count,2,skill.id);
+    const id=skill.reviews[0],c=await load(id.slice(0,8));
+    const q=c.content.questions.find(x=>x.id===id);
+    const schedule=c.store.restore(null,null,t).course;
+    schedule.start=t+1;
+    const later=id.match(/\.later\[(\d+)\]$/);
+    const deadline=later?c.course.reviewSchedule(schedule,t)[Math.floor(Number(later[1])/2)].at
+      :t+1+q.reviewDays*day;
+    const task={id,origin:id,deadline,kind:'review'};
+    const answer={id,origin:id,correct:true,at:deadline,hinted:false};
+    const session={tasks:[task],answers:[answer],finished:true};
+    db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[session,session]}));
+    const result=await open(db,deadline);
+    const current=result.skills.find(s=>s.id===skill.id);
+    assert.equal(current.status,'confirmed',skill.id);
+    assert.equal(current.count,3,skill.id);
+    assert.equal(result.skills.reduce((sum,s)=>sum+s.count,0),3,skill.id);
+    await answerChapter(db,second,deadline+1,'practice',false);
+    assert.equal((await read(deadline+1)).status,'repair',skill.id);
+  }
 });

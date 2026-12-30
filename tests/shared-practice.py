@@ -57,7 +57,7 @@ def run(browser, base, width):
     shared_map=p.locator('.skill-map').first
     shared_map.get_by_text('Выезд с АЗС').wait_for()
     shared_map.get_by_text('Водитель у пешеходного перехода').wait_for()
-    assert shared_map.locator('li').count()==4
+    assert shared_map.locator('li').count()==12
     assert fits(p)
     click('Практика')
     original=profiles()

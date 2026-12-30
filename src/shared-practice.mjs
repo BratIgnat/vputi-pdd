@@ -8,16 +8,14 @@ export const profileKey=(id,test)=>test?testPrefix(id)+id:chapters[id].storageKe
 
 // Only standalone questions linked in the audit. Never borrow an unseen final or a scheduled case.
 const related=[
-  ['B001','01.q01','01.q02','01.q22'],['B006','01.q07','01.q08','01.q09'],
-  ['B007','01.q10','01.q11','01.q12'],['B008','01.q13','01.q23','06.q01'],
-  ['B010','01.q17','01.q18','16.q03']
+  ['B001','01.q01','01.q02','01.q22'],['B006','01.q07','01.q08','01.q09']
 ].map(([id,...cases])=>({id,cases:cases.map(x=>'s01.ch'+x)}));
 const topics=[...pilotSkills,...related];
 const sceneTopics={
   yard:['q01','q22'],photo:['q04'],belt:['q19','q21'],walk:['q04','q13'],
   car:['q10','q23'],metro:['08.q02'],blind:['08.q02','08.q01'],cafe:['q14','q13'],owner:['q24'],bike:['q22','q13']
 };
-const bySkill=id=>topics.find(s=>s.cases.includes(id)||s.reviews?.includes(id));
+const bySkill=id=>topics.find(s=>s.cases.includes(id)||s.reviews?.includes(id)||s.queueOnly?.includes(id));
 const skill=id=>bySkill(id)?.id??id;
 const order=['review','mistake','retry','practice'];
 
@@ -128,7 +126,8 @@ export function selectSession(sources,history,at,skills=[]){
         (failedAt===null||e.at>=failedAt));
       if(resolved)continue;
       const base=index.get(id);
-      const options=[...(bySkill(id)?.cases??[]),base?.q.followUpId,id];
+      const topic=bySkill(id);
+      const options=[...(topic?.cases??[]),...(topic?.queueOnly??[]),base?.q.followUpId,id];
       const fresh=options.map(x=>index.get(x)).find(x=>x&&!seen.has(x.q.id)&&!x.q.reviewDays);
       if(fresh)offer(fresh,'mistake',id);
       else if(base)offer(base,'retry',id,0,failedAt);
