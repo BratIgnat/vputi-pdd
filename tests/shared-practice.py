@@ -198,11 +198,62 @@ def risk_review(browser, base):
     print('390 risk REVIEW OK')
 
 
+def assessment_review(browser, base):
+    p = init(browser, 390)
+    p.set_default_timeout(4500)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+
+    def click(text):
+        p.get_by_role('button', name=text, exact=True).click()
+
+    def saved():
+        return p.evaluate('JSON.parse(localStorage.vp_assessment_review_v1)')
+
+    p.goto(base+'?readerTest=1&assessment=1')
+    settled(p)
+    assert not p.get_by_text('Независимая проверка',exact=False).count()
+    assert not p.evaluate('localStorage.vp_assessment_review_v1')
+    p.goto(base+'?readerTest=1&practiceReview=1&assessment=1')
+    settled(p)
+    click('Начать проверку')
+    questions=p.evaluate("async ()=> (await import('./docs/assessment-review/bank.mjs')).questions")
+    before=p.evaluate("Object.entries(localStorage).filter(([k])=>k!=='vp_assessment_review_v1')")
+    for i,question in enumerate(questions):
+        if i==2:
+            mid=saved()
+            p.reload()
+            settled(p)
+            click('Продолжить проверку')
+            assert saved()==mid
+        p.get_by_role('heading', name=question['question'],exact=True).wait_for()
+        assert fits(p)
+        assert not p.locator('#feedback').count()
+        page=p.locator('#view').inner_text()
+        assert 'Подсказка' not in page and 'Правильный ответ' not in page
+        assert all(q['explanation'] not in page for q in questions)
+        assert all(q['skill'] not in page for q in questions)
+        click(question['options'][1 if i==0 else 0])
+    assert saved()['firstExam']==[2]+[1]*(len(questions)-1)
+    results=p.locator('#view').inner_text()
+    assert all(q['explanation'] in results and q['rule'] in results for q in questions)
+    assert '6 из 7' in results
+    assert fits(p)
+    assert before==p.evaluate("Object.entries(localStorage).filter(([k])=>k!=='vp_assessment_review_v1')")
+    click('К проверке материалов')
+    click('Разобрать ответы')
+    assert saved()['firstExam'][0]==2
+    assert not errors, errors
+    p.context.close()
+    print('390 assessment REVIEW OK')
+
+
 if __name__ == '__main__':
     site=server(ROOT)
     try:
         with sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+            assessment_review(b,url(site))
             risk_review(b,url(site))
             diagnostic(b,url(site))
             for width in (320,390):

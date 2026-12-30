@@ -35,6 +35,7 @@ try{
  const url=new URL(location.href);
  const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
  const authorReview=testing&&url.searchParams.get('practiceReview')==='1';
+ const reviewAssessment=authorReview?await import('./assessment-review.mjs'):null;
  const requested=url.searchParams.get('chapter');
  const lastChapterKey='vp_last_chapter';
  const sceneLink=['#chapter','#scenes','#film',...chapters[mainChapterId].legacyScenes.map(id=>'#'+id)].includes(url.hash);
@@ -67,9 +68,9 @@ try{
  }
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
- let page=authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
+ let page=authorReview&&url.searchParams.get('assessment')==='1'?'exam':authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
  let ticketNumber=0;
- const parents={risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
+ const parents={reviewFinal:'exam',risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
  const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{store.save(localStorage,state,profile);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
@@ -684,6 +685,7 @@ try{
   if(authorReview){
    head('Проверка материалов','Локальный профиль');
    button('Предвидеть опасность · REVIEW',()=>go('risk'),view,quiet);
+   button('Экзамен · REVIEW',()=>go('exam'),view,quiet);
    trainingLead();
    return;
   }
@@ -785,11 +787,14 @@ try{
   button(s.exam.length===examSize?'Разобрать ответы':s.exam.length?'Продолжить проверку':'Проверить себя',()=>go('final'),block);
  }
  function assessment(rulesForPage=rules){
+  const independent=page==='reviewFinal'&&authorReview
   const ticket=page==='ticket'
   const {quiz,size:examSize,choiceOrder,submit,retryExam,score,pass,diagrams,scored}=rulesForPage
-  const s=ticket?state.course.tickets[rulesForPage.chapterId]:state.course
-  const later=!ticket&&page!=='final',a=later?s.later:s.exam,base=later?examSize:0
-  if(ticket||page==='final'&&finalOrigin==='exam')backLink("Экзамен")
+  const local=independent?reviewAssessment.openAssessment(localStorage):null
+  const s=local?local.state:ticket?state.course.tickets[rulesForPage.chapterId]:state.course
+  const persist=local?local.save:save
+  const later=!independent&&!ticket&&page!=='final',a=later?s.later:s.exam,base=later?examSize:0
+  if(independent||ticket||page==='final'&&finalOrigin==='exam')backLink("Экзамен")
   else if(page==="spaced"&&reviewOrigin==="practice")backLink("Практика")
   else backLink("К прогрессу",()=>go("progress"))
   if(!later&&s.needsBriefing){
@@ -806,28 +811,28 @@ try{
   const showResults=page==='history'||a.length===examSize||(later&&due(s)>now())
   if(!showResults){
    const index=a.length,question=quiz[base+index]
-   head(question[0],(ticket?'Билет '+(ticketNumber+1):later?'Повторение':'Проверка главы')+' · '+(index+1)+' из ' +examSize)
-  if(firstChapter&&!later&&index===0)node("p","Разбор откроется после всех ответов. Для зачёта нужно не менее пяти правильных ответов, включая последние три задачи.",view,"vp-meta")
+   head(question[0],(independent?'REVIEW':ticket?'Билет '+(ticketNumber+1):later?'Повторение':'Проверка главы')+' · '+(index+1)+' из ' +examSize)
+  if(!independent&&firstChapter&&!later&&index===0)node("p","Разбор откроется после всех ответов. Для зачёта нужно не менее пяти правильных ответов, включая последние три задачи.",view,"vp-meta")
    if(!later&&diagrams?.[index])addDiagram(diagrams[index])
    const savedOrder=later?s.laterOrder:s.examOrder
    const order=choiceOrder(s,later)[index]
-   if(!savedOrder)save()
+   if(!savedOrder)persist()
    const row=section()
    let sent=false
    for(const n of order)button(question[n],()=>{
     if(sent||a.length!==index)return
     sent=true
-    const recorded=(ticket||later)?submit(s,n,later,now()):submitFinal(state,n,now())
-    if(recorded)save()
+    const recorded=(independent||ticket||later)?submit(s,n,later,now()):submitFinal(state,n,now())
+    if(recorded)persist()
     if(later&&a.length%2===0)page='history'
     renderAtTop()
    },row,'vp-btn--full')
-   button('Вернуться позже',()=>go(ticket?'exam':'story'),view,quiet)
+   button('Вернуться позже',()=>go(independent||ticket?'exam':'story'),view,quiet)
    return
   }
-  head(score(a)+' из '+a.length,later?'Отложенные задания':pass(a)?'Проверка пройдена':'Разбор попытки')
-  if(firstChapter&&!later&&!pass(a))node('p','Для зачёта нужны пять верных ответов из шести, включая задания 4, 5 и 6. Повтори сцены у вопросов, вызвавших трудности.')
-  if(!scored&&s.firstExam?.length===examSize){
+  head(score(a)+' из '+a.length,independent?'REVIEW · Разбор ответов':later?'Отложенные задания':pass(a)?'Проверка пройдена':'Разбор попытки')
+  if(!independent&&firstChapter&&!later&&!pass(a))node('p','Для зачёта нужны пять верных ответов из шести, включая задания 4, 5 и 6. Повтори сцены у вопросов, вызвавших трудности.')
+  if(!independent&&!scored&&s.firstExam?.length===examSize){
    node('p','Первая попытка · '+score(s.firstExam)+' из '+examSize,view,'vp-meta')
   }
   for(const [i,n] of a.entries()){
@@ -841,12 +846,13 @@ try{
     node('strong','Правильный ответ · '+right,b)
    }else if(n!==1)node('strong',right,b)
    node('p',reason,b)
-   if(diagrams)node('p',rule,b,'vp-meta')
+   if(independent||diagrams)node('p',rule,b,'vp-meta')
    else b.insertAdjacentHTML('beforeend',ruleCard(rule,base+i===8?'belt':scene))
-   if(!ticket&&n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
+   if(!independent&&!ticket&&n!==1)button('Повторить · '+byScene.get(scene)[2],()=>launchScene(scene,'preview'),b)
   }
-  if(!later)button('Пройти заново',()=>{if(retryExam(s)){save();renderAtTop()}},view,quiet)
-  if(ticket)button('К билетам',()=>go('exam'),view,primary)
+  if(!independent&&!later)button('Пройти заново',()=>{if(retryExam(s)){save();renderAtTop()}},view,quiet)
+  if(independent)button('К проверке материалов',()=>go('exam'),view,primary)
+  else if(ticket)button('К билетам',()=>go('exam'),view,primary)
   else button('К прогрессу',()=>go('progress'),view,primary)
  }
 
@@ -903,6 +909,18 @@ try{
   }
  }
  function exam(){
+  if(authorReview){
+   backLink('Проверка материалов',()=>go('practice'));
+   titleBlock('Экзамен','REVIEW · Независимая проверка');
+   const {state:attempt}=reviewAssessment.openAssessment(localStorage);
+   const count=reviewAssessment.assessmentCourse.size;
+   const answered=attempt.exam.length;
+   node('p','Разбор откроется после всех ответов. Результат хранится отдельно от обучения.');
+   node('p','Отвечено · '+answered+' из '+count,view,'vp-meta');
+   button(answered===count?'Разобрать ответы':answered?'Продолжить проверку':'Начать проверку',
+     ()=>go('reviewFinal'),view,primary);
+   return;
+  }
   titleBlock('Экзамен','Самопроверка  ·  '+c.chapter.title,firstChapter?'chapter-01/key':null);
   const test=section();
   node('h2','Проверка главы',test);
@@ -948,6 +966,7 @@ try{
   if(firstChapter)node("p","Макс записался в автошколу. Что тебе запомнилось за эту неделю?")
   const [label,detail,run]=nextStep();node('p',detail,view,'vp-meta');button(label,run,view,primary);
   button("К оглавлению",()=>go("story"),view,quiet)
+ }else if(page==="reviewFinal"&&authorReview){assessment(reviewAssessment.assessmentCourse)
  }else if(page==="exam"){exam()
  }else if(page==="ticket"){assessment(rules.tickets[ticketNumber])
  }else if(["final","spaced","history"].includes(page)){assessment()
