@@ -160,8 +160,8 @@ def additional(b,srv,finished):
         p.wait_for_function("()=>{const s=JSON.parse(localStorage.vp_app_30);return s.positions[s.lastEpisode]?.paragraph===12}")
         prior=state(p)
         p.reload();settled(p)
-        check('one resume action after partial reading',single(p) and 'Продолжить чтение' in p.inner_text('#view'))
-        seq(p,'Продолжить чтение')
+        p.locator('[data-paragraph="12"]:focus').wait_for()
+        check('direct resume after partial reading',p.locator('article').is_visible() and fits(p))
         k=prior['lastEpisode']
         restored=state(p)
         check(f'paragraph 12 restored after reload at {width}',restored['lastEpisode']==k
@@ -462,8 +462,8 @@ def scene_review_checks(b,srv,width=390):
     check('successful review changes recommendation',fits(p) and 'Разобрать ситуацию' not in p.inner_text('.practice-lead')
           and 'Ошибки исправлены' in p.inner_text('.mistakes summary'))
     p.reload();settled(p)
-    p.locator('#nav button').nth(1).click()
-    seq(p,'Разбор ошибок')
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    seq(p,'Разделы|Практика|Разбор ошибок')
     check('resolved error remains in history after reload',
           'Исправлено' in p.inner_text('.mistakes') and 'Разобрать ситуацию' not in p.inner_text('.practice-lead'))
     after=state(p)
@@ -533,7 +533,7 @@ def telegram_story_checks(b,srv):
     restored=state(p)
     check('Telegram reopen retains failure and story position',restored['sceneIds']==['yard'] and restored['course']['answers']['yard0']==first
           and restored['positions'][ep]['paragraph']==at and restored['lastEpisode']==ep and p.evaluate("localStorage.vp_living_20")=='{broken')
-    p.get_by_role('button',name='Продолжить чтение').tap()
+    p.locator(f'[data-paragraph="{at}"]:focus').wait_for()
     p.wait_for_function("i=>Math.abs(document.querySelector('[data-paragraph=\"'+i+'\"]').getBoundingClientRect().top)<140",arg=at)
     check('Telegram resumes after the gate',fits(p) and p.get_by_role('button',name='Рассмотреть улицу').is_visible()
           and p.evaluate('Telegram.WebApp.BackButton.visible'))

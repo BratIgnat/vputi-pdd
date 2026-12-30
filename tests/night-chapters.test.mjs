@@ -11,7 +11,7 @@ test('Route B · текст, позиции и учебные материалы
   const profiles=new Set();
   for(let n=3;n<=16;n++){
     const entry=chapters[id(n)];
-    assert.equal(entry.localOnly,true);
+    assert.ok(!entry.localOnly);
     assert.ok(entry.testProfile && !profiles.has(entry.testProfile));
     profiles.add(entry.testProfile);
     const {content,course,points}=await loadChapter(id(n),read);

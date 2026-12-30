@@ -34,6 +34,25 @@ def check_reader(browser, base, width):
     click('Глава 2 · Вечерняя группа')
     home('Вечерняя группа')
     click('Начать главу')
+    p.locator('.yard-entry').first.click()
+    p.get_by_text('Сесть за руль, пока Антон рядом', exact=True).click()
+    click('Проверить')
+    click('Продолжить чтение')
+    line = p.locator('article [data-paragraph]:focus')
+    line.wait_for()
+    bookmark = line.inner_text()
+    click('Разделы')
+    click('Практика')
+    click('История')
+    click('Продолжить чтение')
+    line.wait_for()
+    assert line.inner_text() == bookmark
+    click('Оглавление')
+    before = p.evaluate("localStorage.getItem('vp_app_30:s01.ch02')")
+    assert json.loads(before)['course']['answers']['s01.ch02.start0']['first'] is False
+    p.goto(base)
+    line.wait_for()
+    assert line.inner_text() == bookmark and fits(p)
     click('Оглавление')
     click('Глава 1 · До субботы')
     home('До субботы')
@@ -42,7 +61,8 @@ def check_reader(browser, base, width):
     p.locator('[data-paragraph="1"]:focus').wait_for()
     assert json.loads(original)['course']['answers']['yard0']['first'] is False
     second_user = p.evaluate("localStorage.getItem('vp_app_30:s01.ch02')")
-    assert json.loads(second_user)['chapterId'] == 's01.ch02'
+    assert second_user == before and json.loads(second_user)['chapterId'] == 's01.ch02'
+    assert p.evaluate('localStorage.vp_last_chapter') == 's01.ch01'
     assert p.evaluate("Object.keys(localStorage).every(k=>!k.startsWith('vp_reader_test_'))")
     p.goto(base+'?readerTest=1')
     settled(p)
@@ -325,9 +345,60 @@ def check_reader(browser, base, width):
     p.locator('[data-paragraph="1"]:focus').wait_for()
     assert p.evaluate('localStorage.vp_app_30') == original
     assert p.evaluate("localStorage.getItem('vp_app_30:s01.ch02')") == second_user
+    assert p.evaluate('localStorage.vp_last_chapter') == 's01.ch01'
     assert not errors, errors
     p.context.close()
     print('PASS', width, '5 episodes, 7 choices, exact returns, reload, isolated saves, eight questions, interruption, first result')
+
+
+def check_book(browser, base, width):
+    p = init(browser, width)
+    p.set_default_timeout(5000)
+    p.set_viewport_size(dict(width=width, height=568 if width == 320 else 844))
+    def click(name):
+        p.get_by_role('button', name=name, exact=True).click()
+    def cover(name):
+        p.get_by_role('heading', name=name, exact=True).wait_for()
+        assert fits(p)
+
+    p.goto(base)
+    cover('До субботы')
+    for n in range(2, 17):
+        click('Оглавление')
+        links = p.locator('details.toc button:not(.toc-row)')
+        assert links.count() == 15 and fits(p)
+        item = links.filter(has_text=f'Глава {n} · ')
+        title = item.inner_text().split(' · ', 1)[1]
+        item.click()
+        cover(title)
+        assert p.evaluate('localStorage.vp_last_chapter') == f's01.ch{n:02}'
+    click('Начать главу')
+    p.locator('article .yard-entry').first.click()
+    p.locator('.vp-label').first.click()
+    click('Проверить')
+    click('Продолжить чтение')
+    line = p.locator('article [data-paragraph]:focus')
+    line.wait_for()
+    bookmark = line.inner_text()
+    key = 'vp_app_30:s01.ch16'
+    saved = p.evaluate('k=>localStorage[k]',key)
+    p.goto(base+'?readerTest=1&chapter=s01.ch03')
+    cover('До первого поворота')
+    p.goto(base)
+    line.wait_for()
+    assert line.inner_text() == bookmark and fits(p)
+    assert p.evaluate('k=>localStorage[k]',key) == saved
+    p.goto(base+'?chapter=s01.ch03')
+    cover('До первого поворота')
+    p.goto(base+'#chapter')
+    cover('До субботы')
+    p.goto(base)
+    cover('До первого поворота')
+    p.evaluate("localStorage.vp_last_chapter='unknown'")
+    p.reload()
+    cover('До субботы')
+    p.context.close()
+    print('PASS',width,'16 public chapters, direct links, isolated profiles, automatic bookmark')
 
 
 if __name__ == '__main__':
@@ -336,6 +407,7 @@ if __name__ == '__main__':
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
             for width in (320, 390):
+                check_book(browser, url(site), width)
                 check_reader(browser, url(site), width)
             browser.close()
     finally:

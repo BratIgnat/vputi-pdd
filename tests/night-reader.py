@@ -37,7 +37,8 @@ def check(browser, base, width, number):
         assert fits(page)
 
     page.goto(base + '?chapter=' + chapter)
-    heading('До субботы')
+    heading(content['chapter']['title'])
+    assert page.evaluate("localStorage.vp_last_chapter") == chapter
     page.goto(base + '?readerTest=1')
     heading('До субботы')
     click('Тест · Перейти к главе 2')

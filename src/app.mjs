@@ -3,7 +3,7 @@ import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
 import {renderScene,answerStatus} from "./chapter-scenes.mjs?v=80rc3-walk1";
 const approach="Они остановились перед выездом из двора.";
-import {chapters,loadChapter,mainChapterId} from "./chapter-registry.mjs?v=two-chapters-1";
+import {chapters,loadChapter,mainChapterId} from "./chapter-registry.mjs?v=book-16-1";
 import {practicePlan} from "./practice-plan.mjs?v=scene-review1";
 import {createSimulationEngine} from "./simulation-engine.mjs?v=65";
 import {sceneSVG} from "./simulation-renderer.mjs?v=65";
@@ -33,7 +33,14 @@ try{
  const url=new URL(location.href);
  const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
  const requested=url.searchParams.get('chapter');
- const chapterId=Object.hasOwn(chapters,requested)&&(testing||!chapters[requested].localOnly)?requested:mainChapterId;
+ const lastChapterKey='vp_last_chapter';
+ const sceneLink=['#chapter','#scenes','#film',...chapters[mainChapterId].legacyScenes.map(id=>'#'+id)].includes(url.hash);
+ let remembered=null;
+ if(!testing&&requested===null&&!sceneLink){
+  try{remembered=localStorage.getItem(lastChapterKey)}catch{}
+ }
+ const selected=requested??remembered;
+ const chapterId=Object.hasOwn(chapters,selected)?selected:mainChapterId;
  const firstChapter=chapterId===mainChapterId;
  const profile=testing?(chapters[chapterId].testProfile??'vp_reader_test_1:'):'';
  const chapterNumber=Object.keys(chapters).indexOf(chapterId)+1;
@@ -107,7 +114,12 @@ try{
   restoring=true;
   render();
   view.focus({preventScroll:true});
-  requestAnimationFrame(()=>{
+  requestAnimationFrame(async()=>{
+   // A cold start can lay out the bookmark with fallback fonts.
+   if(pos>0){
+    await document.fonts.ready;
+    if(page!=='reader'||epId!==id)return;
+   }
    const line=view.querySelector('[data-paragraph="'+pos+'"]')||view.querySelector(".yard-entry[data-paragraph]");
    if(pos>0&&line){
     if(!line.matches('button'))line.tabIndex=-1;
@@ -364,12 +376,11 @@ try{
   const list=node('details',undefined,view,'toc');
   node('summary','Оглавление',list);
   for(const [i,id] of Object.keys(chapters).entries()){
-   if(id===chapterId||(!testing&&chapters[id].localOnly))continue;
+   if(id===chapterId)continue;
    const label=testing?'Тест · Перейти к главе '+(i+1):'Глава '+(i+1)+' · '+chapters[id].title;
    button(label,()=>{
     url.hash='';
-    if(id===mainChapterId)url.searchParams.delete('chapter');
-    else url.searchParams.set('chapter',id);
+    url.searchParams.set('chapter',id);
     location.assign(url.href);
    },testing?view:list,quiet);
   }
@@ -961,7 +972,15 @@ try{
  if(location.hash==="#chapter"){page="story";render()}
  else if(firstChapter&&byScene.has(location.hash.slice(1))){page="scenes";render();launchScene(location.hash.slice(1),'preview')}
  else if(firstChapter&&(location.hash==="#scenes"||location.hash==="#film")){page="scenes";render();if(location.hash==="#film")launchScene("film",'preview')}
+ else if(remembered===chapterId&&state.positions[state.lastEpisode]){
+  history.scrollRestoration='manual';
+  openEpisode(state.lastEpisode)
+ }
  else render();
  save();
+ if(!testing&&!storageBlocked&&!storageMessage&&(!sceneLink||requested!==null)&&
+    (requested===null||requested===chapterId)){
+  try{localStorage.setItem(lastChapterKey,chapterId)}catch{}
+ }
  if(firstChapter&&state.roadSound)preloadAudio();
 }catch(err){view.replaceChildren();node("h2","Не удалось открыть учебник");node("p",err.message);button("Попробовать ещё раз",()=>location.reload());node("p","Существующее сохранение не удалено.",view,"vp-meta")}
