@@ -1,6 +1,6 @@
 import {pilotSkills} from './shared-skills.mjs';
 import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
-import {prepare,testPrefix} from './shared-practice.mjs';
+import {prepare,testPrefix,reviewBanks} from './shared-practice.mjs';
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
@@ -556,6 +556,10 @@ try{
  let training;
  const clockText='Проверьте дату и время устройства. Тренировка приостановлена, предыдущие ответы сохранены.';
  function resultText(s){
+  if(authorReview&&reviewBank==='P0-03'){
+   const guided=s.answers.filter(a=>a.guided).length;
+   return 'Проверено вопросов · '+(s.answers.length-guided)+' · Контрастов · '+guided;
+  }
   const count=s.tasks.filter(t=>t.kind!=='contrast').length;
   const correct=s.answers.filter(a=>a.correct&&!a.hinted&&!a.guided).length;
   const guided=s.answers.filter(a=>a.guided).length;
@@ -641,6 +645,7 @@ try{
   const kind={review:'Повторение',mistake:'По ошибке',retry:'Ещё раз',practice:'Практика',contrast:'После разбора · Без зачёта'}[task.kind];
   node('p',(authorReview?'REVIEW · Без зачёта':kind)+'  ·  '+(s.position+1)+' из '+s.tasks.length,view,'vp-kicker');
   node('p',authorReview?q.id:chapters[chapter].title,view,'vp-meta').style.overflowWrap='anywhere';
+  if(authorReview&&q.sourceQuestionId)node('p','Источник · '+q.sourceQuestionId,view,'vp-meta');
   if(parent?.context)node('p',parent.context);
   if(q.context)node('p',q.context);
   if(q.diagram)addDiagram(q.diagram);
@@ -720,7 +725,7 @@ try{
   if(authorReview){
    head('Проверка материалов','Локальный REVIEW');
    node('p','Черновики для авторской и экспертной проверки. Результаты отделены от обучения.',view,'vp-meta');
-   for(const bank of ['P0-01','P0-02']){
+   for(const bank of Object.keys(reviewBanks)){
     button(bank+' · REVIEW',()=>{reviewBank=bank;go('p0')},view,quiet);
    }
    button('Предвидеть опасность · REVIEW',()=>go('risk'),view,quiet);

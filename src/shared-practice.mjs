@@ -4,6 +4,11 @@ import {chapters,loadChapter,mainChapterId} from './chapter-registry.mjs?v=book-
 import {practicePlan} from './practice-plan.mjs?v=scene-review1';
 
 const day=86400000;
+export const reviewBanks=Object.freeze({
+  'P0-01':'practice-b-p0',
+  'P0-02':'practice-b-p0-02',
+  'P0-03':'practice-b-p0-03'
+});
 export const testPrefix=id=>chapters[id].testProfile??'vp_reader_test_1:';
 export const profileKey=(id,test)=>test?testPrefix(id)+id:chapters[id].storageKey??'vp_app_30:'+id;
 
@@ -156,7 +161,7 @@ export function selectSession(sources,history,at,skills=[]){
 }
 
 export async function prepare(storage,{test,review,localReview},at,loader=loadChapter){
-  const bank=review==='P0-01'?'practice-b-p0':review==='P0-02'?'practice-b-p0-02':null;
+  const bank=Object.hasOwn(reviewBanks,review)?reviewBanks[review]:null;
   const key=bank?'vp_review_'+bank:review?'vp_p0_review_sessions':test?'vp_reader_test_shared':'vp_shared_practice_1';
   let raw=storage.getItem(key);
   let book=raw===null?{sessions:[]}:JSON.parse(raw);
@@ -164,15 +169,23 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
   const previous=book.sessions.at(-1);
   const pending=previous&&!previous.finished;
   const sources=[];
+  const reviewContrasts=new Map();
   if(review){
     if(!test||!['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))throw Error('Local review only');
     for(const dir of bank?[bank]:['practice-b-p0','practice-b-p0-02']){
       const response=await fetch(new URL('../docs/'+dir+'/bank.json',import.meta.url));
       if(!response.ok)throw Error('REVIEW');
       const bank=await response.json();
-      sources.push({errors:[],due:[],seen:[],items:bank.questions.map(q=>({
+      const items=bank.questions.map(q=>({
         q,author:true,unit:q.lessonId,chapter:bank.id,hint:bank.lessons.find(l=>l.id===q.lessonId).explanation
-      }))});
+      }));
+      for(const q of bank.contrasts??[]){
+        const parent=items.find(item=>item.q.id===q.after);
+        if(!parent||q.mode!=='hinted')throw Error('Invalid REVIEW contrast');
+        reviewContrasts.set(q.after,q.id);
+        items.push({...parent,q,parent:parent.q,coachingOnly:true});
+      }
+      sources.push({errors:[],due:[],seen:[],items});
     }
   }else{
     const ids=Object.keys(chapters).filter(id=>storage.getItem(profileKey(id,test))!==null);
@@ -232,10 +245,13 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
   function coaching(){
     const session=book.sessions.at(-1);
     const answer=session?.answers[session.position];
-    if(review||!answer||answer.correct||answer.hinted||answer.guided)return null;
-    const contrast=contrasts[answer.id];
-    const reason=contrast?.reasons[answer.option];
-    if(!reason)return null;
+    if(!answer||answer.guided)return null;
+    const contrast=review
+      ?{next:reviewContrasts.get(answer.id),change:'Одно условие изменилось'}
+      :contrasts[answer.id];
+    if(!contrast?.next)return null;
+    const reason=review?null:contrast.reasons[answer.option];
+    if(!review&&(answer.correct||answer.hinted||!reason))return null;
     const next=index.get(contrast.next);
     const used=book.sessions.some(s=>s.answers.some(a=>a.id===contrast.next)||
       s.tasks.some(t=>t.id===contrast.next));
@@ -282,6 +298,7 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
         if(s.answers[s.position]||!q.options.some(o=>o.id===option))throw Error('invalid');
         const answer={id:t.id,origin:t.origin,option,correct:option===q.correctOptionId,hinted:s.hint,at:time};
         if(t.kind==='contrast')answer.guided=true;
+        if(review&&q.sourceQuestionId)answer.sourceQuestionId=q.sourceQuestionId;
         s.answers.push(answer);
       });
     },
