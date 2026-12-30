@@ -1,4 +1,5 @@
 // VPUTI-B-matrix.csv. Only named cases count, including the scheduled cases.
+export const crossingDriver='s01.ch01.metro1';
 export const pilotSkills=[
   {id:'B023',title:'Ремни водителя и пассажира',
     cases:['s01.ch01.q19','s01.ch01.q24','s01.ch02.q03'],
@@ -6,12 +7,15 @@ export const pilotSkills=[
   {id:'B029',title:'Щётка водителя в дождь или снег',
     cases:['s01.ch02.q06','s01.ch16.q01'],reviews:['s01.ch12.review05']},
   {id:'B086',title:'Выезд с АЗС',
-    cases:['s01.ch01.q15','s01.ch04.q07'],reviews:['s01.ch04.review08']}
+    cases:['s01.ch01.q15','s01.ch04.q07'],reviews:['s01.ch04.review08']},
+  {id:'B142',title:'Водитель у пешеходного перехода',
+    cases:[crossingDriver,'s01.ch08.q01'],reviews:['s01.ch08.review01']}
 ];
 
 // A chapter outcome and a submitted training answer are the primary records.
 // Scene summaries, error origins and the derived skill report are not attempts.
 export function sharedSkills(sources,sessions,at){
+  const undated=new Set(sources.flatMap(s=>[...(s.undated??[])]));
   const attempts=sources.flatMap(s=>s.attempts);
   for(const session of sessions){
     for(const [index,answer] of session.answers.entries()){
@@ -24,12 +28,15 @@ export function sharedSkills(sources,sessions,at){
   }
   attempts.sort((a,b)=>a.at-b.at);
   return pilotSkills.map(({id,title,cases,reviews})=>{
-    const seen=new Set(),chapters=new Set();
+    const seen=new Set(undated),chapters=new Set(),recorded=new Set();
     let count=0,repair=false,confirmed=false,lastAttempt=null;
     for(const attempt of attempts){
       const {id:question,correct,review}=attempt;
       if(!Number.isFinite(attempt.at)||attempt.at>at)continue;
       if(!cases.includes(question)&&!reviews.includes(question))continue;
+      const key=[question,attempt.at,correct,attempt.hinted].join('|');
+      if(recorded.has(key))continue;
+      recorded.add(key);
       const first=!seen.has(question)&&attempt.fresh!==false;
       seen.add(question);
       const previous=lastAttempt;

@@ -1,4 +1,4 @@
-import {pilotSkills,sharedSkills} from './shared-skills.mjs';
+import {crossingDriver,pilotSkills,sharedSkills} from './shared-skills.mjs';
 import {chapters,loadChapter,mainChapterId} from './chapter-registry.mjs?v=book-16-1';
 import {practicePlan} from './practice-plan.mjs?v=scene-review1';
 
@@ -15,7 +15,7 @@ const related=[
 const topics=[...pilotSkills,...related];
 const sceneTopics={
   yard:['q01','q22'],photo:['q04'],belt:['q19','q21'],walk:['q04','q13'],
-  car:['q10','q23'],metro:['08.q02','08.q01'],blind:['08.q02','08.q01'],cafe:['q14','q13'],owner:['q24'],bike:['q22','q13']
+  car:['q10','q23'],metro:['08.q02'],blind:['08.q02','08.q01'],cafe:['q14','q13'],owner:['q24'],bike:['q22','q13']
 };
 const bySkill=id=>topics.find(s=>s.cases.includes(id)||s.reviews?.includes(id));
 const skill=id=>bySkill(id)?.id??id;
@@ -27,9 +27,18 @@ export function collect(chapter,state,at){
   const report=learning.derive(state.learning,at);
   const own=learning.derive({...state.learning,events:events.filter(e=>e.mode!=='hinted')},at);
   const plan=practicePlan(content,own,state.course,at,course);
-  const seen=new Set([...Object.keys(state.story.answers),...events.map(e=>e.questionId)]);
+  const undated=new Set(Object.keys(state.story.answers));
+  for(const point of points){
+    if(point.question&&state.course.answers[point.id+'0'])undated.add(point.question.id);
+  }
+  // Current scene and story summaries mirror the dated log. Only unmatched
+  // summaries are evidence of earlier exposure.
+  for(const event of events)undated.delete(event.questionId);
+  for(const id of Object.keys(state.learning.legacyAnswers))undated.add(id);
+  const seen=new Set([...undated,...events.map(e=>e.questionId)]);
   const errors=new Map(), due=[], items=[];
-  const blocked=events.some(e=>e.at>at)||reviewPlan?.at>at||state.course.start>at;
+  const driver=id===mainChapterId?state.metro?.driver:null;
+  const blocked=driver?.at>at||events.some(e=>e.at>at)||reviewPlan?.at>at||state.course.start>at;
   const variations=new Map(points.filter(p=>p.followUp).map(p=>[p.followUp.id,p.question]));
   for(const q of content.questions){
     const parent=variations.get(q.id);
@@ -80,7 +89,21 @@ export function collect(chapter,state,at){
     id:outcome.questionId,at:outcome.at,correct:outcome.correct,
     hinted:outcome.mode==='hinted',fresh:outcome.fresh,review:outcome.reviewEligible
   }));
-  return {items,errors,seen,due,blocked,attempts};
+  // metro1 is the driver's choice. The scene summary has the attempt count,
+  // while metro.driver dates the last decision. A replay cannot be a first.
+  if(id===mainChapterId){
+    const summary=state.course.answers.metro1;
+    if(summary||driver)undated.add(crossingDriver);
+    if(driver?.at>0&&summary&&summary.first===driver.first&&summary.last===driver.last){
+      const first=summary.count===1&&driver.first===driver.last;
+      if(first)undated.delete(crossingDriver);
+      attempts.push({id:crossingDriver,at:driver.at,correct:driver.last,fresh:first,hinted:false});
+    }
+    if(summary?.last===false&&!state.course.sceneReviews?.metro1?.correct){
+      errors.set(crossingDriver,driver?.at??null);
+    }
+  }
+  return {items,errors,seen,due,blocked,attempts,undated};
 }
 
 export function selectSession(sources,history,at,skills=[]){
@@ -105,11 +128,11 @@ export function selectSession(sources,history,at,skills=[]){
         (failedAt===null||e.at>=failedAt));
       if(resolved)continue;
       const base=index.get(id);
-      if(!base)continue;
-      const options=[...(bySkill(id)?.cases??[]),base.q.followUpId,id];
+      const options=[...(bySkill(id)?.cases??[]),base?.q.followUpId,id];
       const fresh=options.map(x=>index.get(x)).find(x=>x&&!seen.has(x.q.id)&&!x.q.reviewDays);
       if(fresh)offer(fresh,'mistake',id);
-      else offer(base,'retry',id,0,failedAt);
+      else if(base)offer(base,'retry',id,0,failedAt);
+      else if(id===crossingDriver)offer(index.get('s01.ch08.q01'),'retry',id,0,failedAt);
     }
   }
   for(const e of last.values())if(!e.correct||e.hinted)offer(index.get(e.id),'retry',e.origin,e.at+day);
@@ -153,11 +176,14 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
     })));
     // Two standalone crossing problems also fit the first chapter's legacy scenes.
     const extra='s01.ch08';
-    if(!ids.includes(extra)&&sources.some(s=>[...s.errors.keys()].some(id=>id.startsWith(extra+'.')))){
+    const needsCrossing=history.some(a=>a.id==='s01.ch08.q01')||sources.some(s=>s.errors.has(crossingDriver)||
+      s.attempts.some(a=>a.id===crossingDriver&&a.fresh&&a.correct));
+    const extraError=sources.some(s=>[...s.errors.keys()].some(id=>id.startsWith(extra+'.')));
+    if(!ids.includes(extra)&&(needsCrossing||extraError)){
       const chapter=await loader(extra);
       const data=collect(chapter,chapter.store.restore(null,null,at),at);
       data.items=data.items.filter(x=>['s01.ch08.q01','s01.ch08.q02'].includes(x.q.id));
-      for(const item of data.items)item.onlyForErrors=true;
+      for(const item of data.items)item.onlyForErrors=!(needsCrossing&&item.q.id==='s01.ch08.q01');
       sources.push(data);
     }
   }

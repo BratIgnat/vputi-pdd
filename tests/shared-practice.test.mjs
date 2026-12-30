@@ -184,3 +184,92 @@ test('B029 needs a new context and a valid review deadline, even when the origin
   assert.equal((await map()).status,'confirmed');
   assert.equal((await map()).count,3);
 });
+
+test('B086 undated exposure cannot turn a shared retry into first transfer',async()=>{
+  const db=profiles(),c=await load('s01.ch01'),id='s01.ch01.q15';
+  const state=c.store.restore(null,null,t);
+  const option=c.content.questions.find(q=>q.id===id).correctOptionId;
+  state.learning.legacyAnswers[id]=option;
+  c.store.save(db,state,testPrefix('s01.ch01'));
+  await answerChapter(db,'s01.ch04.q07',t);
+  const retry={id,origin:id,kind:'retry',at:t+day,correct:true,hinted:false,option};
+  db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[{tasks:[retry],answers:[retry],finished:true}]}));
+  const skill=(await open(db,t+day)).skills.find(s=>s.id==='B086');
+  assert.equal(skill.transfer,false);
+  assert.equal(skill.count,2);
+  assert.equal(skill.next,undefined);
+});
+
+test('undated scene summaries block first credit, dated events and copied records count once',async()=>{
+  const db=profiles(),c=await load('s01.ch04'),id='s01.ch04.q07';
+  const state=c.store.restore(null,null,t);
+  const point=c.points.find(p=>p.question.id===id);
+  c.course.record(state.course,point.id,0,true);
+  c.store.save(db,state,testPrefix('s01.ch04'));
+  await answerChapter(db,'s01.ch01.q15',t);
+  const retry={id,origin:id,kind:'retry',at:t+day,correct:true,hinted:false};
+  const session={tasks:[retry],answers:[retry],finished:true};
+  db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[session,session]}));
+  const map=async()=>(await open(db,t+day)).skills.find(s=>s.id==='B086');
+  assert.equal((await map()).transfer,false);
+  assert.equal((await map()).count,2);
+  const modern=profiles();
+  await answerChapter(modern,'s01.ch01.q15',t);
+  const dated=await answerChapter(modern,id,t+1);
+  dated.learning.events.push({...dated.learning.events[0]});
+  c.store.save(modern,dated,testPrefix('s01.ch04'));
+  const skill=(await open(modern,t+day)).skills.find(s=>s.id==='B086');
+  assert.equal(skill.transfer,true);
+  assert.equal(skill.count,2);
+});
+
+test('B142 uses only the dated driver decision, not a pedestrian or an undated scene',async()=>{
+  const db=profiles(),c=await load('s01.ch01'),state=c.store.restore(null,null,t);
+  const save=()=>c.store.save(db,state,testPrefix('s01.ch01'));
+  const map=async()=>(await open(db,t+day)).skills.find(s=>s.id==='B142');
+  state.metro.foot={first:true,last:true,at:t};
+  c.course.record(state.course,'metro',0,true);
+  c.course.record(state.course,'metro',1,true);
+  save();
+  await answerChapter(db,'s01.ch08.q02',t+1);
+  assert.equal((await map()).count,0);
+  await answerChapter(db,'s01.ch08.q01',t+2);
+  assert.equal((await map()).transfer,false);
+  state.metro.driver={first:true,last:true,at:t+1};
+  save();
+  assert.equal((await map()).transfer,true);
+  assert.equal((await map()).count,2);
+  c.course.record(state.course,'metro',1,true);
+  state.metro.driver.at=t+3;
+  save();
+  assert.equal((await map()).transfer,false);
+  assert.equal((await map()).count,2);
+  c.course.record(state.course,'metro',1,false);
+  state.metro.driver={first:true,last:false,at:t+4};
+  save();
+  const next=await open(db,t+day);
+  assert.ok(next.tasks.some(x=>x.origin==='s01.ch01.metro1'&&x.id==='s01.ch08.q01'));
+  assert.equal((await map()).status,'repair');
+});
+
+test('B142 offers the chapter 8 driver case and confirms only on a due independent review',async()=>{
+  const db=profiles(),first=await load('s01.ch01'),state=first.store.restore(null,null,t);
+  state.metro.driver={first:true,last:true,at:t};
+  first.course.record(state.course,'metro',1,true);
+  first.store.save(db,state,testPrefix('s01.ch01'));
+  const session=await open(db,t);
+  const task=session.tasks.find(x=>x.skill==='B142');
+  assert.equal(task.id,'s01.ch08.q01');
+  assert.equal(db.getItem(profileKey('s01.ch08',true)),null);
+  const second=await load('s01.ch08');
+  const current=await answerChapter(db,task.id,t+1);
+  current.learning=second.learning.assignReviews(current.learning,t+1,['s01.ch08.lesson01']);
+  second.store.save(db,current,testPrefix('s01.ch08'));
+  const due=t+day+1;
+  const map=async at=>(await open(db,at)).skills.find(s=>s.id==='B142');
+  assert.equal((await map(due-1)).status,'studied');
+  await answerChapter(db,'s01.ch08.review01',due,'review');
+  assert.equal((await map(due)).status,'confirmed');
+  await answerChapter(db,task.id,due+1,'practice',false);
+  assert.equal((await map(due+1)).status,'repair');
+});
