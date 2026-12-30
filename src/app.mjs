@@ -1,4 +1,4 @@
-import {chapterLabel as guideChapterLabel,lessonIndex,searchLessons} from './lesson-guide.mjs';
+import {chapterLabel as guideChapterLabel,lessonIndex,searchLessons,referenceLabels} from './lesson-guide.mjs';
 import {pilotSkills} from './shared-skills.mjs';
 import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
 import {prepare,testPrefix,reviewBanks} from './shared-practice.mjs';
@@ -311,6 +311,7 @@ try{
     row.dataset.lesson=l.id;
     node('p',guideChapterLabel(l.id),row,'vp-meta');
     node('h3',l.title,row);
+    for(const label of referenceLabels(l,input.value))node('p',label,row,'vp-kicker');
     node('p',l.clauses,row,'vp-meta');
     node('p',l.explanation,row);
     const open=button('Открыть урок',()=>showLesson(l),row,quiet);

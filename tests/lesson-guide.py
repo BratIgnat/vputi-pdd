@@ -34,6 +34,15 @@ def run(browser, base):
     dialog=p.locator('dialog.lesson-guide')
     field=dialog.get_by_role('searchbox')
     dialog.locator('[data-lesson="s01.ch16.lesson02"]').wait_for()
+    field.fill('пункт 11.1')
+    assert dialog.locator('[data-lesson]').count()==2
+    field.fill('11.1')
+    assert dialog.locator('[data-lesson]').count()==5
+    assert dialog.get_by_text('Статья · 40-ФЗ · 11.1',exact=True).count()==2
+    field.fill('пункт 2.4')
+    assert dialog.locator('[data-lesson]').count()==0
+    field.fill('2.4')
+    assert 'приложение 1' in dialog.inner_text().lower()
     field.fill('8.4')
     assert dialog.locator('[data-lesson]').count()==5
     assert fits(p)
