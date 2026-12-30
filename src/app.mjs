@@ -1,3 +1,4 @@
+import {chapterLabel as guideChapterLabel,lessonIndex,searchLessons} from './lesson-guide.mjs';
 import {pilotSkills} from './shared-skills.mjs';
 import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
 import {prepare,testPrefix,reviewBanks} from './shared-practice.mjs';
@@ -255,6 +256,84 @@ try{
   return !done&&!optional
  }
 
+ function lessonBody(lesson,parent){
+  node('p',lesson.objective,parent);
+  node('p',lesson.explanation,parent);
+ }
+ function openGuide(lessonId){
+  if(authorReview||document.querySelector('dialog.lesson-guide[open]'))return;
+  const dialog=node('dialog',undefined,document.body,'book-detail lesson-guide');
+  dialog.setAttribute('aria-label','Справочник');
+  dialog.onclose=()=>dialog.remove();
+  button('Закрыть',()=>dialog.close(),dialog,quiet);
+  const pane=node('div',undefined,dialog,'book-pan vp-stack');
+  const search=node('div',undefined,pane,'vp-stack');
+  node('h2','Справочник',search);
+  const label=node('label','Пункт, тема или ключевое слово',search,'vp-meta');
+  const input=node('input',undefined,label);
+  input.type='search';
+  input.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dialog.close()}};
+  input.placeholder='8.4 или перестроение';
+  input.autocomplete='off';
+  input.autofocus=true;
+  const notice=node('p','Учебные объяснения. Экспертная проверка не завершена.',search,'app-draft');
+  const total=node('p','Загружаем уроки…',search,'vp-meta');
+  total.setAttribute('role','status');
+  const results=node('div',undefined,search);
+  let entries,limit=8;
+  function showLesson(l){
+   const scroll=pane.scrollTop;
+   const trigger=document.activeElement;
+   search.hidden=true;
+   const detail=node('section',undefined,pane,'vp-stack');
+   button('К результатам',()=>{
+    detail.remove();search.hidden=false;
+    trigger.focus({preventScroll:true});pane.scrollTop=scroll;
+   },detail,quiet);
+   node('p',guideChapterLabel(l.id),detail,'vp-kicker');
+   node('h2',l.title,detail);
+   node('p',l.clauses,detail,'vp-meta');
+   node('h3','Учебное объяснение',detail);
+   lessonBody(l,detail);
+   node('p',notice.textContent,detail,'app-draft');
+   const link=node('a','Текст нормы · '+(l.source.includes('garant.ru')?'Гарант':'КонсультантПлюс')+' ↗',detail,'app-link');
+   link.href=l.source;link.target='_blank';link.rel='noopener noreferrer';
+   detail.querySelector('button').focus();
+   pane.scrollTop=0;
+  }
+  function update(){
+   if(!entries)return;
+   results.replaceChildren();
+   const matches=searchLessons(entries,input.value);
+   total.textContent=matches.length?'Найдено уроков · '+matches.length:'Ничего не найдено. Попробуйте другое слово или пункт.';
+   for(const l of matches.slice(0,limit)){
+    const row=section(results);
+    row.dataset.lesson=l.id;
+    node('p',guideChapterLabel(l.id),row,'vp-meta');
+    node('h3',l.title,row);
+    node('p',l.clauses,row,'vp-meta');
+    node('p',l.explanation,row);
+    const open=button('Открыть урок',()=>showLesson(l),row,quiet);
+    open.setAttribute('aria-label','Открыть урок · '+l.title);
+   }
+   if(matches.length>limit)button('Показать ещё',()=>{limit+=8;update()},results,quiet);
+  }
+  input.oninput=()=>{limit=8;update()};
+  dialog.showModal();
+  lessonIndex().then(items=>{
+   if(!dialog.open)return;
+   entries=items;
+   const lesson=items.find(l=>l.id===lessonId);
+   if(lesson&&!input.value){
+    input.value=lesson.title;
+    entries=[lesson,...items.filter(l=>l!==lesson)];
+   }
+   update();
+  }).catch(()=>{total.textContent='Не удалось загрузить справочник. Закройте его и попробуйте ещё раз.'});
+ }
+ function guideLink(parent,id){
+  if(!authorReview&&id)button('В справочнике',()=>openGuide(id),parent,quiet);
+ }
  function openLesson(id){lessonOrigin=page;lessonId=id;questionIndex=0;go("lesson")}
  function labView(q){
   if(q.type!=='role'){
@@ -657,6 +736,7 @@ try{
    showFeedback({correct:a.correct,feedback:[coaching?.reason,option.feedback,q.feedback,q.debrief].filter(Boolean).join(' ')},
      q.options.find(o=>o.id===q.correctOptionId).text);
    if(authorReview)node('p','ПДД · '+q.clauses+' · Требует экспертизы',view,'vp-meta');
+   else guideLink(view,q.lessonId);
    if(coaching?.next){
     node('p',coaching.change+' · Без зачёта',view,'vp-meta');
     button('Попробовать другой случай',()=>trainingAction(()=>{
@@ -667,7 +747,7 @@ try{
     training.advance(now());renderAtTop()
    }),view,primary);
   }else{
-   if(s.hint)node('p',hint,view,'vp-feedback');
+   if(s.hint){node('p',hint,view,'vp-feedback');guideLink(view,q.lessonId)}
    choiceUI(q.options,false,([id])=>trainingAction(()=>{training.answer(id,now());renderAtTop()}));
    if(!s.hint)button('Подсказка · без зачёта',()=>trainingAction(()=>{training.hint(now());renderAtTop()}),view,quiet)
   }
@@ -748,6 +828,7 @@ try{
   }
   practiceLink(view,'Тренировка внимания','За фургоном · Заметь опасность','eye',()=>launchScene('blind','preview'));
   }
+  practiceLink(view,'Справочник','Поиск по пункту ПДД, теме или слову','story',()=>openGuide());
   const lessons=practiceGroup('Уроки по темам','Выбери тему и реши задания','story');
   for(const lesson of c.lessons){
    const n=practiceQuestions.filter(q=>q.lessonId===lesson.id).length;
@@ -1111,7 +1192,7 @@ try{
  }else if(page==="practice"){
  practice();
  }else if(page==="lesson"){
- backLink(lessonOrigin==="progress"?"Мой путь":"Практика");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"Урок");node("p",l.objective);node("p",l.explanation);if(rules.diagrams)node('p',l.clauses,view,'vp-meta');else view.insertAdjacentHTML("beforeend",ruleCard(l.clauses,['yard','photo','cafe','car'][c.lessons.indexOf(l)]));node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);if(sim)for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
+ backLink(lessonOrigin==="progress"?"Мой путь":"Практика");const l=c.lessons.find(x=>x.id===lessonId);head(l.title,"Урок");lessonBody(l,view);guideLink(view,l.id);if(rules.diagrams)node('p',l.clauses,view,'vp-meta');else view.insertAdjacentHTML("beforeend",ruleCard(l.clauses,['yard','photo','cafe','car'][c.lessons.indexOf(l)]));node("p","Учебный материал пока не прошёл независимую проверку.",view,"app-draft");button("К заданиям",()=>{try{state=store.readLesson(state,l.id,now());save();questionIndex=0;go("question")}catch(err){storage.textContent=err.message}},view,primary);if(sim)for(const lab of sim.labs.filter(x=>sim.lab(x.id).cases.some(s=>s.lessonId===l.id)))button(lab.title,()=>openLab(lab.id));
  }else if(page==="question"||page==="sceneQuestion"){
   const task=page==='sceneQuestion'?choice:null;
   const qs=task?[task.variation?task.point.followUp:task.point.question]:practiceQuestions.filter(q=>q.lessonId===lessonId);
@@ -1158,6 +1239,7 @@ try{
   else{
    const explanation=showFeedback(feedback,q.options.find(o=>o.id===q.correctOptionId).text);
    if(q.debrief)node('p',q.debrief,explanation);
+   guideLink(explanation,q.lessonId);
    if(task){
     const more=task.point.followUp&&!task.variation;
     if(more)button('А что, если…?',()=>{task.variation=true;feedback=null;renderAtTop()},view,primary);
@@ -1181,7 +1263,7 @@ try{
   if(next)button('Следующая тема · '+next.title,()=>openLab(next.id))
  }
  }else if(page==="review"){
- backLink(reviewOrigin==="practice"?"Практика":"Мой путь");head("Повторение по темам");if(reviewFeedback){showFeedback(reviewFeedback);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Тема вернётся через день.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
+ backLink(reviewOrigin==="practice"?"Практика":"Мой путь");head("Повторение по темам");if(reviewFeedback){showFeedback(reviewFeedback);guideLink(view,c.questions.find(q=>q.id===reviewItem?.questionId)?.lessonId);node("p",reviewFeedback.credited?"Отложенная проверка засчитана.":"Тема вернётся через день.",view,"vp-meta");button("Далее",()=>{reviewFeedback=null;reviewItem=null;renderAtTop()},view,primary)}
  else{reviewItem=report().reviewQueue[0]||null;if(reviewItem){const q=c.questions.find(x=>x.id===reviewItem.questionId);if(q.context)node('p',q.context);node("h3",q.question);choiceUI(q.options,false,p=>{try{const r=store.answer(state,q.id,p[0],now(),"review");state=firstChapter?r.state:{...state,learning:r.state.learning};reviewFeedback=r;save();render();document.querySelector("#feedback")?.focus()}catch(err){storage.textContent=err.message}})}else{node("p",firstChapter?"Сейчас нет заданий для повторения. Можно потренироваться в дорожных сценах.":"Сейчас нет заданий для повторения.");const dates=report().units.filter(u=>u.availableAt>now()).map(u=>u.availableAt);if(dates.length)node("p","Ближайшее повторение — "+dateText(Math.min(...dates)));button(firstChapter?"Тренироваться сейчас":"К практике",()=>go(firstChapter?"scenes":"practice"),view,primary)}}
  }else if(page==="progress"){
  titleBlock('Мой путь',chapterLabel+'  ·  '+c.chapter.title);

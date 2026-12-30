@@ -113,3 +113,9 @@ body:has(.book-detail[open]){overflow:hidden}
 .answer-status[data-result=wrong] {color:var(--vp-error);background:var(--vp-error-bg)}
 .answer-status svg {display:block;flex:none;width:1.2em;height:1.2em}
 .vp-feedback .answer-status {padding:0}
+
+.lesson-guide{max-width:620px;max-height:92dvh}
+.lesson-guide .book-pan{padding:0 18px 24px;overflow-wrap:anywhere}
+.lesson-guide .vp-stack[hidden]{display:none}
+.lesson-guide input{display:block;width:100%;margin-top:6px;padding:10px 12px;min-height:44px;background:var(--vp-surface);border:1px solid var(--vp-control);color:var(--vp-ink);font:16px/1.4 var(--vp-ui);border-radius:var(--vp-radius)}
+.lesson-guide .app-section .vp-btn{justify-self:start;padding-left:0}
