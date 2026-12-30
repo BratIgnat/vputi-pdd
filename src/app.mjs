@@ -565,6 +565,9 @@ try{
    const mistakes=next.tasks.filter(t=>['mistake','retry'].includes(t.kind)).length;
    const summary=[due&&'К повторению · '+due,mistakes&&'По ошибкам · '+mistakes].filter(Boolean);
    node('p',summary.join('   /   ')|| (authorReview?'Только для проверки материалов':'Задачи по темам открытых глав'),slot,'vp-meta');
+   const target=next.tasks[next.pending?next.previous.position:0];
+   const topic=next.skills.find(s=>s.id===target?.skill);
+   if(topic)node('p',topic.title+' · '+sharedLabel(topic),slot,'vp-meta');
    const label=next.pending?'Продолжить тренировку':'Начать · '+n+' '+plural(n,'ситуация','ситуации','ситуаций');
    button(label,()=>trainingAction(()=>{next.start(now());go('training')}),slot,primary);
   }catch{slot.textContent='Не удалось собрать тренировку. Сохранения глав не изменены.'}
@@ -643,6 +646,31 @@ try{
   if(firstChapter)practiceLink(view,'Дорожные сцены','Свободный просмотр без записи ответа','practice',()=>go('scenes'));
   if(sim)practiceLink(view,'Дорожные лаборатории','Задачи с разбором каждого решения','progress',()=>go('labs'));
   node('p','Материалы требуют проверки преподавателем ПДД.',view,'app-draft')
+ }
+ function sharedLabel(skill){
+  if(skill.status==='studied'&&skill.transfer)return 'Перенос проверен · Нужно повторение';
+  if(skill.status==='studied'&&skill.next)return 'Попробуйте в другой главе';
+  return skillLabels[skill.status];
+ }
+ async function sharedSkillMap(){
+  const slot=node('section',undefined,view,'skill-map');
+  node('h2','Навыки в разных главах',slot);
+  const list=node('ol',undefined,slot,'skill-list');
+  try{
+   const next=await prepare(localStorage,{test:testing,review:false},now());
+   if(!slot.isConnected)return;
+   if(next.blocked){node('p',clockText,slot);return}
+   for(const skill of next.skills){
+    const row=node('li',undefined,list);
+    row.dataset.status=skill.status;
+    const link=button('',()=>go('practice'),row,'skill-link');
+    const marker=node('span',({confirmed:'✓',repair:'!',studied:'•'})[skill.status]||'',link,'skill-node');
+    marker.setAttribute('aria-hidden','true');
+    const text=node('span',undefined,link);
+    node('strong',skill.title,text);
+    node('small',sharedLabel(skill),text);
+   }
+  }catch{node('p','Сейчас не удалось прочитать результаты глав.',slot)}
  }
  function skillMap(plan){
   const {skills,report:r}=plan;
@@ -1022,6 +1050,7 @@ try{
  }else if(page==="progress"){
  titleBlock('Мой путь',chapterLabel+'  ·  '+c.chapter.title);
  const plan=practiceState();
+ sharedSkillMap();
  skillMap(plan);
  chapterSummary();
  const log=node('details',undefined,view,'app-section');node('summary','Решения по сценам',log)

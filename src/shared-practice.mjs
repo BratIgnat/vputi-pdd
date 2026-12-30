@@ -1,3 +1,4 @@
+import {pilotSkills,sharedSkills} from './shared-skills.mjs';
 import {chapters,loadChapter,mainChapterId} from './chapter-registry.mjs?v=book-16-1';
 import {practicePlan} from './practice-plan.mjs?v=scene-review1';
 
@@ -9,15 +10,15 @@ export const profileKey=(id,test)=>test?testPrefix(id)+id:chapters[id].storageKe
 const related=[
   ['B001','01.q01','01.q02','01.q22'],['B006','01.q07','01.q08','01.q09'],
   ['B007','01.q10','01.q11','01.q12'],['B008','01.q13','01.q23','06.q01'],
-  ['B010','01.q17','01.q18','16.q03'],['B023','01.q19','01.q24','02.q03'],
-  ['B029','02.q06','16.q01'],['B086','01.q15','04.q07']
-].map(([skill,...ids])=>({skill,ids:ids.map(x=>'s01.ch'+x)}));
+  ['B010','01.q17','01.q18','16.q03']
+].map(([id,...cases])=>({id,cases:cases.map(x=>'s01.ch'+x)}));
+const topics=[...pilotSkills,...related];
 const sceneTopics={
   yard:['q01','q22'],photo:['q04'],belt:['q19','q21'],walk:['q04','q13'],
   car:['q10','q23'],metro:['08.q02','08.q01'],blind:['08.q02','08.q01'],cafe:['q14','q13'],owner:['q24'],bike:['q22','q13']
 };
-const bySkill=id=>related.find(x=>x.ids.includes(id));
-const skill=id=>bySkill(id)?.skill??id;
+const bySkill=id=>topics.find(s=>s.cases.includes(id)||s.reviews?.includes(id));
+const skill=id=>bySkill(id)?.id??id;
 const order=['review','mistake','retry','practice'];
 
 export function collect(chapter,state,at){
@@ -75,10 +76,14 @@ export function collect(chapter,state,at){
       if(pair&&i>=s.later.length&&i<s.later.length+2-pair.done)due.push({id:q.id,at:pair.at});
     }
   }
-  return {items,errors,seen,due,blocked};
+  const attempts=report.outcomes.map(outcome=>({
+    id:outcome.questionId,at:outcome.at,correct:outcome.correct,
+    hinted:outcome.mode==='hinted',fresh:outcome.fresh,review:outcome.reviewEligible
+  }));
+  return {items,errors,seen,due,blocked,attempts};
 }
 
-export function selectSession(sources,history,at){
+export function selectSession(sources,history,at,skills=[]){
   const all=sources.flatMap(x=>x.items);
   const index=new Map(all.map(x=>[x.q.id,x]));
   const seen=new Set([...sources.flatMap(x=>[...x.seen]),...history.map(e=>e.id)]);
@@ -101,7 +106,7 @@ export function selectSession(sources,history,at){
       if(resolved)continue;
       const base=index.get(id);
       if(!base)continue;
-      const options=[...(bySkill(id)?.ids??[]),base.q.followUpId,id];
+      const options=[...(bySkill(id)?.cases??[]),base.q.followUpId,id];
       const fresh=options.map(x=>index.get(x)).find(x=>x&&!seen.has(x.q.id)&&!x.q.reviewDays);
       if(fresh)offer(fresh,'mistake',id);
       else offer(base,'retry',id,0,failedAt);
@@ -109,7 +114,9 @@ export function selectSession(sources,history,at){
   }
   for(const e of last.values())if(!e.correct||e.hinted)offer(index.get(e.id),'retry',e.origin,e.at+day);
   for(const item of all)if(!item.onlyForErrors&&!item.parent&&!seen.has(item.q.id))offer(item,'practice',item.q.id);
-  candidates.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||a.deadline-b.deadline);
+  const transfers=new Set(skills.map(s=>s.next));
+  candidates.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||
+    a.deadline-b.deadline||Number(transfers.has(b.id))-Number(transfers.has(a.id)));
   const selected=[];
   for(const filler of [false,true])for(const distinct of [true,false]){
     for(const c of candidates){
@@ -158,7 +165,8 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
   const previous=book.sessions.at(-1);
   const blocked=sources.some(s=>s.blocked)||book.lastAt>at;
   const pending=previous&&!previous.finished;
-  const tasks=pending?previous.tasks:selectSession(sources,history,at);
+  const skills=review||blocked?[]:sharedSkills(sources,book.sessions,at);
+  const tasks=pending?previous.tasks:selectSession(sources,history,at,skills);
   if(tasks.some(x=>!index.has(x.id)))throw Error('Unknown task');
   function change(time,fn){
     if(!Number.isFinite(time)||blocked||time<at||time<book.lastAt)throw Error('clock');
@@ -177,7 +185,7 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
       fn(s,task);
     });
   }
-  return {blocked,tasks,pending,previous,index,
+  return {blocked,tasks,pending,previous,index,skills,
     get session(){return book.sessions.at(-1)},
     start(time){
       if(!pending&&tasks.length&&book.sessions.at(-1)===previous)change(time,b=>b.sessions.push({tasks,answers:[],position:0,hint:false}));

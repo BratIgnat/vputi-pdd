@@ -102,3 +102,85 @@ test('one independent success closes only the existing mistake, without duplicat
   assert.equal(count({...success,at:t}),0);
   assert.equal(count({...success,hinted:true}),1);
 });
+
+async function answerChapter(db,id,at,mode='practice',correct=true){
+  const chapterId=id.slice(0,8),c=await load(chapterId),prefix=testPrefix(chapterId);
+  const state=c.store.load(db,at,prefix);
+  const q=c.content.questions.find(x=>x.id===id);
+  const option=q.options.find(x=>(x.id===q.correctOptionId)===correct);
+  const result=c.store.answer(state,id,option.id,at,mode);
+  const point=c.points.find(p=>p.question?.id===id);
+  if(point)c.course.record(result.state.course,point.id,0,correct);
+  c.store.save(db,result.state,prefix);
+  return result.state;
+}
+
+test('B086 counts a scene once, requires two chapters and a due review, then reopens on error',async()=>{
+  const db=profiles(),first='s01.ch01.q15',second='s01.ch04.q07';
+  const map=async at=>(await open(db,at)).skills.find(s=>s.id==='B086');
+  await answerChapter(db,first,t);
+  assert.equal((await map(t)).next,second);
+  const state=await answerChapter(db,second,t+1);
+  assert.equal((await map(t+1)).count,2);
+  assert.equal((await map(t+1)).transfer,true);
+  assert.equal((await map(t+1)).status,'studied');
+  const c=await load('s01.ch04');
+  state.learning=c.learning.assignReviews(state.learning,t+1,['s01.ch04.lesson07']);
+  c.store.save(db,state,testPrefix('s01.ch04'));
+  const due=t+1+3*day;
+  assert.equal((await map(due-1)).status,'studied');
+  const session=await open(db,due);
+  const task=session.tasks.find(x=>x.id==='s01.ch04.review08');
+  assert.equal(task.skill,'B086');
+  session.start(due);
+  for(const item of session.tasks){
+    session.answer(session.index.get(item.id).q.correctOptionId,due);
+    if(item===task)break;
+    session.advance(due);
+  }
+  assert.equal((await map(due)).status,'confirmed');
+  assert.equal((await map(due)).count,3);
+  await answerChapter(db,second,due+1,'practice',false);
+  assert.equal((await map(due+1)).status,'repair');
+  assert.equal((await map(due+1)).count,4);
+});
+
+test('B023 separates REVIEW, hints, corrections and first attempts in the same chapter',async()=>{
+  const db=profiles();
+  await answerChapter(db,'s01.ch01.q19',t);
+  await answerChapter(db,'s01.ch01.q24',t+1);
+  await answerChapter(db,'s01.ch02.q03',t+2,'hinted');
+  const answer={id:'s01.ch02.q03',correct:true,at:t+3,hinted:false,origin:'s01.ch01.q19'};
+  db.setItem('vp_p0_review_sessions',JSON.stringify({sessions:[{tasks:[answer],answers:[answer]}]}));
+  const map=async()=>(await open(db,t+4)).skills.find(s=>s.id==='B023');
+  assert.equal((await map()).count,2);
+  assert.equal((await map()).transfer,false);
+  await answerChapter(db,'s01.ch02.q03',t+3);
+  assert.equal((await map()).transfer,false);
+  assert.equal((await map()).count,3);
+  const retry={...answer,id:'s01.ch01.q19',at:t+4};
+  db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[{tasks:[retry],answers:[retry],finished:true}]}));
+  assert.equal((await map()).transfer,false);
+  assert.equal((await map()).count,4);
+  assert.equal((await prepare(db,{test:false},t+4,load)).skills.every(s=>s.count===0),true);
+});
+
+test('B029 needs a new context and a valid review deadline, even when the origin differs',async()=>{
+  const db=profiles();
+  await answerChapter(db,'s01.ch02.q06',t);
+  await answerChapter(db,'s01.ch16.q01',t+1);
+  const id='s01.ch12.review05',deadline=t+7*day;
+  const task={id,origin:'s01.ch02.q06',kind:'review',deadline};
+  const save=(at,hinted=false)=>{
+    const answer={id,origin:task.origin,correct:true,at,hinted};
+    db.setItem('vp_reader_test_shared',JSON.stringify({sessions:[{tasks:[task],answers:[answer],finished:true}]}));
+  };
+  const map=async()=>(await open(db,deadline)).skills.find(s=>s.id==='B029');
+  save(deadline-1);
+  assert.equal((await map()).status,'studied');
+  save(deadline,true);
+  assert.equal((await map()).count,2);
+  save(deadline);
+  assert.equal((await map()).status,'confirmed');
+  assert.equal((await map()).count,3);
+});

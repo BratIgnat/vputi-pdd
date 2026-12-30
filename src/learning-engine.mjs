@@ -128,7 +128,7 @@ export function createLearningEngine(c,policy=chapters[c.chapter?.id]?.learning?
       u.seen.set(q.id,{at:ev.at,correct});u.lastAttempt=ev.at;u.lastResult=correct;
       // Feedback is displayed after every answer by the UI.
       u.lastExposure=ev.at;
-      outcomes.push({questionId:q.id,unitId:meta.unitId,at:ev.at,correct,fresh,reviewEligible,credited:correct&&reviewEligible});
+      outcomes.push({questionId:q.id,unitId:meta.unitId,mode:ev.mode,at:ev.at,correct,fresh,reviewEligible,credited:correct&&reviewEligible});
     }
     const result=[...stats.values()].map(u=>{
       const demonstrated=u.independentCorrect.size>=2;

@@ -53,6 +53,11 @@ def run(browser, base, width):
     line=p.locator('article [data-paragraph]:focus')
     bookmark=line.inner_text()
     click('Разделы')
+    click('Мой путь')
+    shared_map=p.locator('.skill-map').first
+    shared_map.get_by_text('Выезд с АЗС').wait_for()
+    assert shared_map.locator('li').count()==3
+    assert fits(p)
     click('Практика')
     original=profiles()
     click('Начать · 3 ситуации')
