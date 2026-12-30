@@ -1,0 +1,1070 @@
+{
+  "id": "practice.b.p0-02",
+  "status": "draft",
+  "reviewStatus": "pending",
+  "stage": "REVIEW",
+  "sourceRevision": "8c47ced",
+  "policy": {
+    "transfer": [
+      "practice.b.yellow-limit.transfer",
+      "practice.b.reverse-arrow.transfer",
+      "practice.b.reverse-dark.transfer",
+      "practice.b.inner-stop.transfer",
+      "practice.b.escort.transfer",
+      "practice.b.special-pass.transfer",
+      "practice.b.amber.transfer",
+      "practice.b.white-cane.transfer",
+      "practice.b.children-stop.transfer",
+      "practice.b.closing-gap.transfer",
+      "practice.b.hidden-road.transfer"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "practice.b.yellow-limit",
+      "title": "Граница исключения при смене сигнала",
+      "objective": "Критерий экстренного торможения и момент оценки",
+      "explanation": "Если в момент включения немигающего жёлтого остановиться в положенном месте можно только экстренно, разрешено продолжить движение. То же исключение действует, когда регулировщик поднимает руку вверх. При возможности остановиться без экстренного торможения нужно остановиться. Разрешение продолжить не отменяет обязанности избегать столкновения.",
+      "requires": [],
+      "matrixId": "B101",
+      "relatedLessonId": "s01.ch05.lesson01",
+      "clauses": "6.14",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.2, 6.10, 6.13"
+    },
+    {
+      "id": "practice.b.reverse-arrow",
+      "title": "Сигнал над своей полосой",
+      "objective": "Крест и две формы стрелок",
+      "explanation": "На реверсивном светофоре красный крест закрывает полосу под ним, зелёная стрелка вниз разрешает движение по ней. Жёлтая диагональная стрелка предупреждает о смене сигнала и требует перестроиться в указанную сторону. Перед перестроением нужно подать сигнал и уступить тем, кто продолжает движение по своей полосе.",
+      "requires": [],
+      "matrixId": "B111",
+      "relatedLessonId": "s01.ch04.lesson04",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.4"
+    },
+    {
+      "id": "practice.b.reverse-dark",
+      "title": "Реверсивные светофоры погасли",
+      "objective": "Реверсивные светофоры погасли",
+      "explanation": "На полосу, ограниченную с обеих сторон разметкой 1.9, при выключенном реверсивном светофоре въезжать нельзя. Если светофоры отключились, когда вы уже на этой полосе, нужно немедленно перестроиться вправо за 1.9 с соблюдением безопасности. При выключенных сигналах нельзя пересекать 1.9, разделяющую встречные потоки.",
+      "requires": [],
+      "matrixId": "B111",
+      "relatedLessonId": "s01.ch04.lesson04",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 2, разметка 1.9, пп. 8.1, 8.4"
+    },
+    {
+      "id": "practice.b.inner-stop",
+      "title": "Выход с перекрёстка и вторая стоп-линия",
+      "objective": "Сигнал на выходе и отдельная граница внутри перекрёстка",
+      "explanation": "Въехав на разрешающий сигнал, завершите проезд в намеченном направлении независимо от сигнала на выходе. Если внутри перекрёстка перед светофором на вашем пути есть отдельная стоп-линия или знак 6.16, подчинитесь и этому светофору. Важно отличить вторую границу остановки от дублирующего сигнала.",
+      "requires": [],
+      "matrixId": "B112",
+      "relatedLessonId": "s01.ch05.lesson01",
+      "clauses": "13.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/74cbe820904f4f8ce76047ddbd81d14c8b953d3e/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.13, знак 6.16"
+    },
+    {
+      "id": "practice.b.escort",
+      "title": "Кому уступать при сопровождении",
+      "objective": "Сопровождаемые транспортные средства",
+      "explanation": "Когда машина с синим и красным маячками и специальным звуковым сигналом сопровождает транспорт, нужно обеспечить проезд также сопровождаемым. При приближении по вашему ряду освобождайте путь разрешённым безопасным манёвром. Выезжать на красный ради этого нельзя.",
+      "requires": [],
+      "matrixId": "B109",
+      "relatedLessonId": "s01.ch05.lesson07",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "3.1, 6.2, 8.1"
+    },
+    {
+      "id": "practice.b.special-pass",
+      "title": "Когда нельзя опережать даже в своём ряду",
+      "objective": "Обгон спецмашины и опережение сопровождаемых",
+      "explanation": "Запрещён обгон машины со специальной цветографической схемой, работающими синим маячком и сиреной. При включённых синем и красном маячках вместе с сиреной запрет охватывает и опережение, в том числе сопровождаемых машин. Нельзя также мешать организованному движению, держась рядом с ними на одной скорости.",
+      "requires": [],
+      "matrixId": "B109",
+      "relatedLessonId": "s01.ch05.lesson07",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    },
+    {
+      "id": "practice.b.amber",
+      "title": "Жёлтый или оранжевый маячок",
+      "objective": "Маячок и самостоятельное основание приоритета",
+      "explanation": "Этот маячок предупреждает об опасности. Сам по себе он не даёт приоритета. Сначала оцените, откуда может возникнуть опасность. Очерёдность определяйте по применимым правилам, даже если маячок включён у машины с особыми условиями работы.",
+      "requires": [],
+      "matrixId": "B110",
+      "relatedLessonId": "s01.ch05.lesson07",
+      "clauses": "3.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.4, 10.1, 13.11"
+    },
+    {
+      "id": "practice.b.white-cane",
+      "title": "Белая трость как сигнал",
+      "objective": "Сигнал тростью в том числе вне перехода",
+      "explanation": "Если незрячий пешеход подаёт сигнал белой тростью, его нужно пропустить в том числе вне перехода. Оценивайте траекторию заранее. При необходимости остановитесь и дайте человеку закончить переход, не вынуждая его менять шаг или направление.",
+      "requires": [],
+      "matrixId": "B144",
+      "relatedLessonId": "s01.ch08.lesson01",
+      "clauses": "14.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.children-stop",
+      "title": "Остановка транспорта с детьми",
+      "objective": "Когда замедлиться и когда нужна остановка",
+      "explanation": "При приближении к остановившемуся транспорту со знаками «Перевозка детей» и включённой аварийной сигнализацией обязательно снизьте скорость. Если нужно для пропуска детей, остановитесь. Отсутствие видимых детей не отменяет первого действия.",
+      "requires": [],
+      "matrixId": "B146",
+      "relatedLessonId": "s01.ch08.lesson03",
+      "clauses": "14.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.closing-gap",
+      "title": "Хватит ли свободной встречной полосы",
+      "objective": "Встречное сближение за время манёвра",
+      "explanation": "Оцените, как сократится расстояние до встречного автомобиля за весь обгон. Учитывайте перемещение обеих машин до полного возвращения в свой ряд. Если в безопасности всего манёвра нет уверенности, оставайтесь позади. Расчёты в задачах — учебные оценки, а не нормативный запас в метрах.",
+      "requires": [],
+      "matrixId": "B135",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.1",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.hidden-road",
+      "title": "Когда рельеф или сооружение исключают обгон",
+      "objective": "Когда рельеф или сооружение исключают обгон",
+      "explanation": "В конце подъёма, на опасном повороте и на участках, где обзор дороги ограничен, обгон запрещён. В тоннеле запрет действует и при хорошей видимости. Прерывистая осевая сама по себе не даёт права на обгон. Каждая задача здесь предполагает выезд на встречную полосу.",
+      "requires": [],
+      "matrixId": "P02-VIS",
+      "relatedLessonId": "s01.ch07.lesson03",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    }
+  ],
+  "questions": [
+    {
+      "id": "practice.b.yellow-limit.initial",
+      "lessonId": "practice.b.yellow-limit",
+      "role": "initial",
+      "question": "На подъезде к светофору зелёный сменился немигающим жёлтым. До стоп-линии 9 м. По условиям задачи без экстренного торможения машине потребуется 17 м. Выезд свободен. Что разрешено?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Обязательно экстренно остановиться у линии"
+        },
+        {
+          "id": "opt2",
+          "text": "Продолжить, если путь безопасен"
+        },
+        {
+          "id": "opt3",
+          "text": "Остановиться в 8 м за линией"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "До установленного места не хватает 8 м для обычной остановки. Здесь допустимо продолжить движение. Переносить место остановки за линию по расчёту нельзя.",
+      "clauses": "6.14",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.2, 6.10, 6.13"
+    },
+    {
+      "id": "practice.b.yellow-limit.transfer",
+      "lessonId": "practice.b.yellow-limit",
+      "role": "transfer",
+      "question": "На площади регулировщик поднял руку вверх. Вы ещё не у стоп-линии, но успеть остановиться перед ней можно только экстренно. Путь свободен. Какое решение допустимо?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Можно продолжить движение без ускорения"
+        },
+        {
+          "id": "opt2",
+          "text": "Исключение касается только светофора"
+        },
+        {
+          "id": "opt3",
+          "text": "Нужно остановиться за линией у регулировщика"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Поднятая рука тоже предусмотрена исключением. Решает возможность остановки в положенном месте в момент сигнала.",
+      "clauses": "6.14",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.2, 6.10, 6.13"
+    },
+    {
+      "id": "practice.b.yellow-limit.review",
+      "lessonId": "practice.b.yellow-limit",
+      "role": "review",
+      "question": "При включении жёлтого до стоп-линии оставалось 35 м. Для остановки без экстренного торможения хватало 23 м. Водитель проехал ещё 20 м, сохранив скорость. Может ли он теперь сослаться на нехватку места?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, сейчас осталось меньше 23 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если перекрёсток ещё свободен"
+        },
+        {
+          "id": "opt3",
+          "text": "Нет, при смене сигнала места хватало"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Оценивать нужно исходные 35 м. Запоздалая реакция не создаёт права воспользоваться исключением.",
+      "clauses": "6.14",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.2, 6.10, 6.13",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.reverse-arrow.initial",
+      "lessonId": "practice.b.reverse-arrow",
+      "role": "initial",
+      "question": "Над средней полосой красный крест, над правой зелёная стрелка вниз. На перекрёстке впереди обычный зелёный. Вы справа. Можно ли занять пустую среднюю полосу?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, крест закрывает именно среднюю полосу"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, пока на перекрёстке зелёный"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если в средней полосе нет встречных"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Обычный светофор регулирует проезд перекрёстка. Крест над средней полосой запрещает движение по ней даже при свободной дороге.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.4"
+    },
+    {
+      "id": "practice.b.reverse-arrow.transfer",
+      "lessonId": "practice.b.reverse-arrow",
+      "role": "transfer",
+      "question": "Над вашей реверсивной полосой появилась жёлтая стрелка вниз направо. По правой полосе рядом с вами едет микроавтобус без перестроения. Как действовать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Продолжать до красного креста, ничего не меняя"
+        },
+        {
+          "id": "opt2",
+          "text": "Сразу уходить вправо, микроавтобус обязан уступить"
+        },
+        {
+          "id": "opt3",
+          "text": "Подать сигнал, пропустить микроавтобус и уйти вправо"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Стрелка задаёт сторону перестроения. Преимущества перед попутным микроавтобусом она не даёт.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.4"
+    },
+    {
+      "id": "practice.b.reverse-arrow.review",
+      "lessonId": "practice.b.reverse-arrow",
+      "role": "review",
+      "question": "На подходе к развязке реверсивный светофор над вашей полосой показывает зелёную стрелку вертикально вниз. Соседняя полоса закрыта крестом. Что разрешает ваша стрелка?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Повернуть направо на развязке при любом сигнале"
+        },
+        {
+          "id": "opt2",
+          "text": "Продолжить движение по своей полосе"
+        },
+        {
+          "id": "opt3",
+          "text": "Сменить полосу в сторону красного креста"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Стрелка вниз относится к полосе под светофором. Она не устанавливает разрешённое направление поворота на перекрёстке.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.1, 8.4",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.reverse-dark.initial",
+      "lessonId": "practice.b.reverse-dark",
+      "role": "initial",
+      "question": "Слева полоса с двойной прерывистой разметкой 1.9 по обоим краям. Все сигналы реверсивного светофора над ней выключены. Можно ли занять её, чтобы объехать очередь?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, если очередь стоит"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если слева нет встречных"
+        },
+        {
+          "id": "opt3",
+          "text": "Нет, въезд на эту полосу закрыт"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Обе границы обозначены 1.9. Когда сигналы выключены, отсутствие красного креста ещё не означает разрешение на въезд.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 2, разметка 1.9, пп. 8.1, 8.4"
+    },
+    {
+      "id": "practice.b.reverse-dark.transfer",
+      "lessonId": "practice.b.reverse-dark",
+      "role": "transfer",
+      "question": "Вы уже едете по полосе между двумя линиями 1.9. Реверсивные светофоры отключились. Справа свободная попутная полоса, перестроиться безопасно. Что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Сразу с сигналом уйти вправо за 1.9"
+        },
+        {
+          "id": "opt2",
+          "text": "Остаться до ближайшего перекрёстка"
+        },
+        {
+          "id": "opt3",
+          "text": "Остановиться в своей полосе до включения стрелки"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "При отключении сигналов находящемуся на полосе водителю нужно сразу освободить её вправо. Для этого предусмотрено пересечение правой линии 1.9.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 2, разметка 1.9, пп. 8.1, 8.4"
+    },
+    {
+      "id": "practice.b.reverse-dark.review",
+      "lessonId": "practice.b.reverse-dark",
+      "role": "review",
+      "question": "Перед мостом водитель собирается пересечь расположенную слева линию 1.9. Сигналы реверсивных светофоров выключены, линия разделяет встречные потоки. Какое решение верно?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Пересечь, если впереди нет машин"
+        },
+        {
+          "id": "opt2",
+          "text": "Остаться на своей стороне"
+        },
+        {
+          "id": "opt3",
+          "text": "Пересечь только для обгона"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "В этой ситуации линия разделяет противоположные направления. Пересекать её при выключенных сигналах запрещено.",
+      "clauses": "6.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/4b7a10a56ed37080fc96999db5f3db6f3aa58cc6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "Приложение 2, разметка 1.9, пп. 8.1, 8.4",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.inner-stop.initial",
+      "lessonId": "practice.b.inner-stop",
+      "role": "initial",
+      "question": "Вы въехали на зелёный, пропустили встречную машину перед левым поворотом. Теперь на выходе красный. Внутри этого перекрёстка на вашем пути нет ни стоп-линии, ни знака 6.16. Путь свободен. Что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Ждать следующего зелёного посередине"
+        },
+        {
+          "id": "opt2",
+          "text": "Завершить поворот"
+        },
+        {
+          "id": "opt3",
+          "text": "Остановиться у выходного светофора"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "После разрешённого въезда и уступки встречному можно закончить поворот. Вторая граница остановки здесь не установлена.",
+      "clauses": "13.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/74cbe820904f4f8ce76047ddbd81d14c8b953d3e/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.13, знак 6.16"
+    },
+    {
+      "id": "practice.b.inner-stop.transfer",
+      "lessonId": "practice.b.inner-stop",
+      "role": "transfer",
+      "question": "На широком перекрёстке первый светофор разрешил ехать прямо. Перед вторым на вашем пути внутри того же перекрёстка есть своя стоп-линия. Второй показывает красный, остановиться можно спокойно. Где ждать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "У дальней границы перекрёстка"
+        },
+        {
+          "id": "opt2",
+          "text": "Перед второй стоп-линией"
+        },
+        {
+          "id": "opt3",
+          "text": "За вторым светофором"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Внутренняя стоп-линия требует учитывать второй сигнал. Разрешение на въезд не позволяет проехать здесь на красный.",
+      "clauses": "13.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/74cbe820904f4f8ce76047ddbd81d14c8b953d3e/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.13, знак 6.16"
+    },
+    {
+      "id": "practice.b.inner-stop.review",
+      "lessonId": "practice.b.inner-stop",
+      "role": "review",
+      "question": "После разрешённого въезда на перекрёсток вы видите внутри него второй светофор для вашей полосы. Горит красный. Краска стёрлась, но перед светофором стоит знак 6.16 «Стоп-линия». Места для остановки хватает. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Остановиться перед границей, указанной знаком"
+        },
+        {
+          "id": "opt2",
+          "text": "Проехать, если линии на асфальте не видно"
+        },
+        {
+          "id": "opt3",
+          "text": "Остановиться только при появлении поперечного потока"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Знак 6.16 обозначает место остановки и без видимой линии краски. Сигнал второго светофора обязателен.",
+      "clauses": "13.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/74cbe820904f4f8ce76047ddbd81d14c8b953d3e/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "6.13, знак 6.16",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.escort.initial",
+      "lessonId": "practice.b.escort",
+      "role": "initial",
+      "question": "На вашем зелёном слева через перекрёсток проходит экипаж с включёнными синим и красным маячками и сиреной. Он сопровождает два автобуса. Экипаж уже проехал, автобусы ещё пересекают ваш путь. Когда трогаться?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "За экипажем, до первого автобуса"
+        },
+        {
+          "id": "opt2",
+          "text": "Между автобусами, если успею"
+        },
+        {
+          "id": "opt3",
+          "text": "После проезда обоих автобусов"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Обязанность уступить распространяется на оба сопровождаемых автобуса. Собственный зелёный не даёт права разрывать их движение.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "3.1, 6.2, 8.1"
+    },
+    {
+      "id": "practice.b.escort.transfer",
+      "lessonId": "practice.b.escort",
+      "role": "transfer",
+      "question": "Вы освободили ряд вправо для экипажа с синим и красным маячками и сиреной. За ним в этом ряду идут три сопровождаемые машины. Когда можно вернуться, если сейчас им пришлось бы тормозить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Когда вся группа пройдёт и путь будет свободен"
+        },
+        {
+          "id": "opt2",
+          "text": "Сразу за экипажем, ведь сирена впереди"
+        },
+        {
+          "id": "opt3",
+          "text": "Как только включу левый указатель"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Возврат сейчас помешает сопровождаемым машинам. Пропустите всю группу и заново оцените свободное место.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "3.1, 6.2, 8.1"
+    },
+    {
+      "id": "practice.b.escort.review",
+      "lessonId": "practice.b.escort",
+      "role": "review",
+      "question": "Вы подъехали к нерегулируемому перекрёстку по главной. По второстепенной приближается машина с включёнными красным и синим маячками и сиреной, она сопровождает фургон. Чей проезд вы обязаны обеспечить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Только машины с маячками"
+        },
+        {
+          "id": "opt2",
+          "text": "Машины с маячками и фургона"
+        },
+        {
+          "id": "opt3",
+          "text": "Только фургона, если он подаст сигнал"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Статус главной дороги не отменяет обязанности уступить обоим. Фургону не нужен собственный спецсигнал, чтобы пользоваться сопровождением.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "3.1, 6.2, 8.1",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.special-pass.initial",
+      "lessonId": "practice.b.special-pass",
+      "role": "initial",
+      "question": "Перед вами скорая с нанесённой специальной цветографической схемой. Синий маячок и сирена включены. Впереди прямая, осевая прерывистая. Можно ли обогнать скорую с выездом на встречную?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, обгон этой скорой запрещён"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если скорая едет медленнее потока"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если хватит места для возврата"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Свободная встречная полоса не отменяет специального запрета на обгон такой машины.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    },
+    {
+      "id": "practice.b.special-pass.transfer",
+      "lessonId": "practice.b.special-pass",
+      "role": "transfer",
+      "question": "На проспекте три попутные полосы. В средней едет машина с включёнными синим и красным маячками и сиреной. Можно ли по свободной левой полосе проехать быстрее неё без выезда на встречную?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, если не перестраиваться перед ней"
+        },
+        {
+          "id": "opt2",
+          "text": "Нет, запрещено и опережение"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если укладываюсь в предел скорости"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Встречная полоса здесь не нужна, поэтому это опережение. Сочетание двух цветов маячков и сирены запрещает и его.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    },
+    {
+      "id": "practice.b.special-pass.review",
+      "lessonId": "practice.b.special-pass",
+      "role": "review",
+      "question": "Машина сопровождения с синим и красным маячками и сиреной ведёт автобус. Вы идёте по соседней полосе позади автобуса. Можно ли опередить только автобус и остаться позади экипажа?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, не меняя полосу"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, если у автобуса нет сирены"
+        },
+        {
+          "id": "opt3",
+          "text": "Нет, запрет относится и к автобусу"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Автобус сопровождается этим экипажем. Опережение сопровождаемого транспорта тоже запрещено.",
+      "clauses": "3.2",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2",
+      "reviewDays": 7
+    },
+    {
+      "id": "practice.b.amber.initial",
+      "lessonId": "practice.b.amber",
+      "role": "initial",
+      "question": "На соседней полосе эвакуатор с оранжевым маячком везёт автомобиль. Он собирается перестроиться к вам. Вы едете прямо в своей полосе. Кто должен уступить при обычном перестроении?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Вы, потому что у него маячок"
+        },
+        {
+          "id": "opt2",
+          "text": "Эвакуатор, потому что меняет полосу"
+        },
+        {
+          "id": "opt3",
+          "text": "Кто движется медленнее"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Оранжевый маячок не даёт преимущества при перестроении. Следите за манёвром и будьте готовы снизить скорость, если возникнет опасность.",
+      "clauses": "3.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.4, 10.1, 13.11"
+    },
+    {
+      "id": "practice.b.amber.transfer",
+      "lessonId": "practice.b.amber",
+      "role": "transfer",
+      "question": "Слева за поворотом грузят разбитый автомобиль. У стоящего эвакуатора мигает жёлтый маячок. Рабочий может выйти на вашу полосу из-за платформы. Как учесть маячок?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Продолжать с прежней скоростью до жеста рабочего"
+        },
+        {
+          "id": "opt2",
+          "text": "Остановиться и ждать выключения маячка в любом случае"
+        },
+        {
+          "id": "opt3",
+          "text": "Заранее снизить скорость"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Маячок предупреждает о месте работ. Обзор ограничен платформой, поэтому нужен запас для остановки. Обязательного ожидания выключения маячка нет.",
+      "clauses": "3.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.4, 10.1, 13.11"
+    },
+    {
+      "id": "practice.b.amber.review",
+      "lessonId": "practice.b.amber",
+      "role": "review",
+      "question": "Автомобиль с жёлтым маячком подъехал справа к нерегулируемому перекрёстку равнозначных дорог. Вы оба едете прямо, пути пересекаются. Других сигналов нет. Почему вы уступаете?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Из-за приближения справа"
+        },
+        {
+          "id": "opt2",
+          "text": "Из-за жёлтого маячка"
+        },
+        {
+          "id": "opt3",
+          "text": "Уступать не нужно, ведь маячок не синий"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Маячок не создаёт приоритет и не отнимает его. В этой ситуации вы уступаете машине справа по правилу равнозначных дорог.",
+      "clauses": "3.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/367c97a177672081a40df5256f7b2150d8ff81c6/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "8.4, 10.1, 13.11",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.white-cane.initial",
+      "lessonId": "practice.b.white-cane",
+      "role": "initial",
+      "question": "У поликлиники незрячий пешеход сигнализирует белой тростью и начинает пересекать ваш путь. До ближайшей зебры 40 м. Что делать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Снизить скорость и пропустить его здесь"
+        },
+        {
+          "id": "opt2",
+          "text": "Показать поворотником, где находится зебра"
+        },
+        {
+          "id": "opt3",
+          "text": "Продолжить движение до перехода"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Расстояние до зебры не отменяет обязанности пропустить человека, который подал сигнал белой тростью.",
+      "clauses": "14.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.white-cane.transfer",
+      "lessonId": "practice.b.white-cane",
+      "role": "transfer",
+      "question": "На регулируемом переходе для машин загорелся зелёный. С края тротуара незрячий человек подаёт сигнал белой тростью и собирается шагнуть перед вами. Вы ещё стоите. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Тронуться, если соседний ряд уже поехал"
+        },
+        {
+          "id": "opt2",
+          "text": "Дождаться, пока человек пройдёт"
+        },
+        {
+          "id": "opt3",
+          "text": "Подать короткий сигнал и начать движение"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Сигнал белой тростью требует пропустить пешехода и при разрешающем сигнале для транспорта. Вы можете безопасно дождаться окончания перехода.",
+      "clauses": "14.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.white-cane.review",
+      "lessonId": "practice.b.white-cane",
+      "role": "review",
+      "question": "В посёлке на двухполосной дороге без перехода незрячий пешеход подал сигнал белой тростью с противоположного края. Он уже идёт к вашей полосе и при вашей нынешней скорости будет вынужден остановиться. Ваше решение?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Сохранить скорость, пока он на встречной половине"
+        },
+        {
+          "id": "opt2",
+          "text": "Объехать перед ним, если успею первым"
+        },
+        {
+          "id": "opt3",
+          "text": "Пропустить, при необходимости остановиться"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Траектории сходятся. Если отложить действие до выхода на вашу полосу, человеку придётся прервать движение.",
+      "clauses": "14.5",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.children-stop.initial",
+      "lessonId": "practice.b.children-stop",
+      "role": "initial",
+      "question": "Впереди у обочины остановился автобус со знаками «Перевозка детей». Работает аварийная сигнализация. Дверь с вашей стороны не видна, на дороге пока никого нет. Что обязательно уже при приближении?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Остановиться до выключения аварийки"
+        },
+        {
+          "id": "opt2",
+          "text": "Подать сигнал перед автобусом"
+        },
+        {
+          "id": "opt3",
+          "text": "Снизить скорость"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Все условия пункта 14.7 уже есть. Снижать скорость надо до появления детей в поле зрения. Обязательной остановки при любых условиях пункт не устанавливает.",
+      "clauses": "14.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.children-stop.transfer",
+      "lessonId": "practice.b.children-stop",
+      "role": "transfer",
+      "question": "Навстречу вам на узкой улице остановился микроавтобус со знаками «Перевозка детей» и аварийкой. Вы уже замедлились. Из-за него выходят дети, продолжая движение, вы перекроете им путь. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Остановиться и пропустить детей"
+        },
+        {
+          "id": "opt2",
+          "text": "Проехать шагом, ведь дети выходят слева"
+        },
+        {
+          "id": "opt3",
+          "text": "Продолжить, если сопровождающий не поднял руку"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Правило действует и при встречном приближении. Теперь снижения скорости недостаточно, остановка нужна для пропуска детей.",
+      "clauses": "14.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.children-stop.review",
+      "lessonId": "practice.b.children-stop",
+      "role": "review",
+      "question": "У спорткомплекса стоит автобус со знаками «Перевозка детей» и включённой аварийкой. Вы снизили скорость. Обзор полностью открыт, все дети за оградой, путь свободен. Нужно ли только из-за этих сигналов ждать отъезда автобуса?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, до начала движения автобуса"
+        },
+        {
+          "id": "opt2",
+          "text": "Нет, можно осторожно продолжить путь"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, до специального разрешения водителя автобуса"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Требование снизить скорость выполнено. При свободном пути и отсутствии необходимости пропускать детей обязательного ожидания нет.",
+      "clauses": "14.7",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/7c45508e360f5b7b8ae1443d73feb01f52a6199d/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 1
+    },
+    {
+      "id": "practice.b.closing-gap.initial",
+      "lessonId": "practice.b.closing-gap",
+      "role": "initial",
+      "question": "До встречной машины 300 м. Пока вы обгоните грузовик и вернётесь, ваш автомобиль пройдёт 180 м, встречный — 150 м. Скорости в расчёте постоянны. Можно ли начинать?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Да, ваш путь короче 300 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Нет, машины сблизятся раньше возврата"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если грузовик не прибавит скорость"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "Вместе машины пройдут 330 м при исходном расстоянии 300 м. Расчёт только своего пути пропускает движение встречного автомобиля.",
+      "clauses": "11.1",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.closing-gap.transfer",
+      "lessonId": "practice.b.closing-gap",
+      "role": "transfer",
+      "question": "В учебном расчёте расстояние между вами и встречным автомобилем уменьшается на 40 м каждую секунду. До него 320 м. Для полного обгона нужно не меньше 8 секунд. Как оценить запас?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Есть запас в 40 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Расстояния хватает, ведь время совпало"
+        },
+        {
+          "id": "opt3",
+          "text": "Свободного запаса нет, начинать нельзя"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "За 8 секунд расстояние сократится на все 320 м. Равенство времени не оставляет места для безопасного завершения обгона.",
+      "clauses": "11.1",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending"
+    },
+    {
+      "id": "practice.b.closing-gap.review",
+      "lessonId": "practice.b.closing-gap",
+      "role": "review",
+      "question": "На двухполосной дороге до встречной машины 450 м. Ваш полный манёвр займёт 10 секунд, за это время вы пройдёте 240 м. Встречная едет 25 м за секунду. Что показывает расчёт при неизменных скоростях?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Не хватает как минимум 40 м"
+        },
+        {
+          "id": "opt2",
+          "text": "Остаётся 210 м свободной дороги"
+        },
+        {
+          "id": "opt3",
+          "text": "Есть запас в 40 м для возврата"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Встречная машина пройдёт 250 м. Суммарное сближение составит 490 м при исходных 450. От обгона нужно отказаться.",
+      "clauses": "11.1",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "reviewDays": 3
+    },
+    {
+      "id": "practice.b.hidden-road.initial",
+      "lessonId": "practice.b.hidden-road",
+      "role": "initial",
+      "question": "Вы догнали фургон перед вершиной холма. Обгон с выездом на встречную придётся выполнять в конце подъёма. До перегиба встречных машин не видно. Как поступить?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Начать, пока фургон едет медленно"
+        },
+        {
+          "id": "opt2",
+          "text": "Начать, если позади никто не обгоняет"
+        },
+        {
+          "id": "opt3",
+          "text": "Отложить обгон до новой оценки за вершиной"
+        }
+      ],
+      "correctOptionId": "opt3",
+      "feedback": "Обгон в конце подъёма запрещён. На скрытой стороне холма может быть встречный автомобиль.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    },
+    {
+      "id": "practice.b.hidden-road.transfer",
+      "lessonId": "practice.b.hidden-road",
+      "role": "transfer",
+      "question": "На прямом участке дорога проходит в освещённом тоннеле. Вы видите свободную встречную полосу до самого выхода. Можно ли в пределах тоннеля обогнать трактор с выездом на встречную?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Можно, если выход уже виден"
+        },
+        {
+          "id": "opt2",
+          "text": "Нельзя, даже при полном обзоре"
+        },
+        {
+          "id": "opt3",
+          "text": "Можно при скорости трактора до 30 км/ч"
+        }
+      ],
+      "correctOptionId": "opt2",
+      "feedback": "В тоннеле запрет действует независимо от освещения, обзора и скорости трактора.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2"
+    },
+    {
+      "id": "practice.b.hidden-road.review",
+      "lessonId": "practice.b.hidden-road",
+      "role": "review",
+      "question": "На ровной дороге затяжной изгиб. Стена склада закрывает от вас продолжение встречной полосы. Знака «Опасный поворот» нет. Можно ли обогнать велосипедиста с выездом на встречную на этом участке?",
+      "options": [
+        {
+          "id": "opt1",
+          "text": "Нет, обзор дороги ограничен стеной"
+        },
+        {
+          "id": "opt2",
+          "text": "Да, велосипедист движется медленно"
+        },
+        {
+          "id": "opt3",
+          "text": "Да, если осевая прерывистая"
+        }
+      ],
+      "correctOptionId": "opt1",
+      "feedback": "Постройка ограничивает видимость дороги по ходу движения. Запрет обгона здесь не зависит от наличия предупреждающего знака или вида обгоняемого транспорта.",
+      "clauses": "11.4",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_2709/00933a31260a2f952961558c8915b2304c0d37a5/",
+      "status": "draft",
+      "reviewStatus": "pending",
+      "relatedClauses": "1.2",
+      "reviewDays": 7
+    }
+  ]
+}
