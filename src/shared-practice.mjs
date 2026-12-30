@@ -161,6 +161,8 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
   let raw=storage.getItem(key);
   let book=raw===null?{sessions:[]}:JSON.parse(raw);
   const history=book.sessions.flatMap(s=>s.answers);
+  const previous=book.sessions.at(-1);
+  const pending=previous&&!previous.finished;
   const sources=[];
   if(review){
     if(!test||!['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))throw Error('Local review only');
@@ -190,33 +192,42 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
       }
     }
     for(const a of history)if(!ids.includes(a.id.slice(0,8))&&bySkill(a.id))linked.add(a.id);
+    // A saved session remains authoritative even if the chapter error is fixed.
+    if(pending)for(const task of previous.tasks){
+      if(!ids.includes(task.id.slice(0,8)))linked.add(task.id);
+    }
+
+    // The first chapter can refer to the crossing before chapter 8 is opened.
+    const crossing='s01.ch08.q01';
+    const needsCrossing=linked.has(crossing)||sources.some(s=>s.errors.has(crossingDriver)||
+      s.attempts.some(a=>a.id===crossingDriver&&a.fresh&&a.correct));
+    if(!ids.includes('s01.ch08')){
+      if(needsCrossing)linked.add(crossing);
+      for(const src of sources)for(const id of src.errors.keys()){
+        if(id.startsWith('s01.ch08.'))linked.add(id);
+      }
+    }
+    const coachingOnly=new Set();
+    for(const [id,contrast] of Object.entries(contrasts)){
+      if(linked.has(id)||linked.has(contrast.next)){
+        linked.add(id);
+        linked.add(contrast.next);
+        coachingOnly.add(contrast.next);
+      }
+    }
     for(const id of new Set([...linked].map(q=>q.slice(0,8)))){
-      if(id==='s01.ch08')continue;
+      if(ids.includes(id))continue;
       const chapter=await loader(id);
       const data=collect(chapter,chapter.store.restore(null,null,at),at);
       data.items=data.items.filter(x=>linked.has(x.q.id));
-      for(const item of data.items)item.onlyForErrors=true;
-      sources.push(data);
-    }
-    // Two standalone crossing problems also fit the first chapter's legacy scenes.
-    const extra='s01.ch08';
-    const needsCrossing=linked.has('s01.ch08.q01')||sources.some(s=>s.errors.has(crossingDriver)||
-      s.attempts.some(a=>a.id===crossingDriver&&a.fresh&&a.correct));
-    const extraError=sources.some(s=>[...s.errors.keys()].some(id=>id.startsWith(extra+'.')));
-    if(!ids.includes(extra)&&(needsCrossing||extraError||linked.has('s01.ch08.q04'))){
-      const chapter=await loader(extra);
-      const data=collect(chapter,chapter.store.restore(null,null,at),at);
-      const variant=contrasts['s01.ch08.q01'].next;
-      data.items=data.items.filter(x=>linked.has(x.q.id)||['s01.ch08.q01','s01.ch08.q02',variant].includes(x.q.id));
       for(const item of data.items){
-        item.coachingOnly=item.q.id===variant;
-        item.onlyForErrors=!(needsCrossing&&item.q.id==='s01.ch08.q01');
+        item.coachingOnly=coachingOnly.has(item.q.id);
+        item.onlyForErrors=!(needsCrossing&&item.q.id===crossing);
       }
       sources.push(data);
     }
   }
   const index=new Map(sources.flatMap(s=>s.items.map(item=>[item.q.id,item])));
-  const previous=book.sessions.at(-1);
   const seenInChapters=new Set(sources.flatMap(s=>[...s.seen]));
   function coaching(){
     const session=book.sessions.at(-1);
@@ -234,7 +245,6 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
     return {reason,change:contrast.change,next:available?contrast.next:null};
   }
   const blocked=sources.some(s=>s.blocked)||book.lastAt>at;
-  const pending=previous&&!previous.finished;
   const skills=review||blocked?[]:sharedSkills(sources,book.sessions,at);
   // The current chapter has its own entry to this due item. Keep pending
   // sessions intact and offer other items in a new shared session.
