@@ -430,3 +430,36 @@ test('a hint and previously seen variations cannot earn or repeat a diagnostic t
   used.advance(t+2);
   assert.equal((await open(db,t+2)).skills.find(x=>x.id==='B118').status,'repair');
 });
+
+test('B142 contrast survives reload with only the first chapter profile',async()=>{
+  const db=profiles(),first=await load('s01.ch01'),state=first.store.restore(null,null,t);
+  state.metro.driver={first:true,last:true,at:t};
+  first.course.record(state.course,'metro',1,true);
+  first.store.save(db,state,testPrefix('s01.ch01'));
+  const original=db.getItem(profileKey('s01.ch01',true));
+  const training=await open(db);
+  const target='s01.ch08.q01',variant=target+'.change';
+  assert.ok(training.tasks.some(x=>x.id===target));
+  assert.ok(!training.tasks.some(x=>x.id===variant));
+  assert.equal(training.index.get(variant).coachingOnly,true);
+  training.start(t);
+  while(training.session.tasks[training.session.position].id!==target){
+    const task=training.session.tasks[training.session.position];
+    training.answer(training.index.get(task.id).q.correctOptionId,t);
+    training.advance(t);
+  }
+  training.answer('opt2',t+1);
+  const answer=structuredClone(training.session.answers.at(-1));
+  assert.equal(training.coaching.next,variant);
+  training.advance(t+2,true);
+  const restored=await open(db,t+3);
+  assert.equal(restored.session.tasks[restored.session.position].id,variant);
+  assert.equal(restored.index.get(variant).parent.id,target);
+  restored.answer('opt1',t+4);
+  const after=await open(db,t+5);
+  assert.deepEqual(after.session.answers.at(-2),answer);
+  assert.equal(after.session.answers.at(-1).guided,true);
+  assert.equal(after.skills.find(x=>x.id==='B142').status,'repair');
+  assert.equal(db.getItem(profileKey('s01.ch08',true)),null);
+  assert.equal(db.getItem(profileKey('s01.ch01',true)),original);
+});

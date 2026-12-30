@@ -111,7 +111,7 @@ export function selectSession(sources,history,at,skills=[]){
   const seen=new Set([...sources.flatMap(x=>[...x.seen]),...history.map(e=>e.id)]);
   const candidates=[],last=new Map(history.map(e=>[e.id,e]));
   function offer(item,kind,origin,deadline=0,failedAt=null){
-    if(!item||!Number.isFinite(deadline)||deadline>at)return;
+    if(!item||item.coachingOnly||!Number.isFinite(deadline)||deadline>at)return;
     const previous=last.get(item.q.id);
     if(previous&&(previous.at+day>at||previous.correct&&!previous.hinted&&
       !(kind==='review'&&deadline>previous.at)&&
@@ -182,8 +182,12 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
     if(!ids.includes(extra)&&(needsCrossing||extraError)){
       const chapter=await loader(extra);
       const data=collect(chapter,chapter.store.restore(null,null,at),at);
-      data.items=data.items.filter(x=>['s01.ch08.q01','s01.ch08.q02'].includes(x.q.id));
-      for(const item of data.items)item.onlyForErrors=!(needsCrossing&&item.q.id==='s01.ch08.q01');
+      const variant=contrasts['s01.ch08.q01'].next;
+      data.items=data.items.filter(x=>['s01.ch08.q01','s01.ch08.q02',variant].includes(x.q.id));
+      for(const item of data.items){
+        item.coachingOnly=item.q.id===variant;
+        item.onlyForErrors=!(needsCrossing&&item.q.id==='s01.ch08.q01');
+      }
       sources.push(data);
     }
   }
