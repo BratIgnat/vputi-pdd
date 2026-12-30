@@ -463,3 +463,35 @@ test('B142 contrast survives reload with only the first chapter profile',async()
   assert.equal(db.getItem(profileKey('s01.ch08',true)),null);
   assert.equal(db.getItem(profileKey('s01.ch01',true)),original);
 });
+
+test('current chapter review stays in its own entry, without editing a pending shared session',async()=>{
+  const db=profiles(),id='s01.ch02',c=await load(id);
+  const state=c.store.restore(null,null,t);
+  state.learning=c.learning.assignReviews(state.learning,t);
+  c.store.save(db,state,testPrefix(id));
+  const when=t+7*day;
+  const original=await open(db,when);
+  const localReview=original.tasks[0].id;
+  assert.equal(original.tasks[0].kind,'review');
+  const filtered=await prepare(db,{test:true,localReview},when,load);
+  assert.ok(!filtered.tasks.some(task=>task.id===localReview));
+  original.start(when);
+  const pending=await prepare(db,{test:true,localReview},when,load);
+  assert.deepEqual(pending.tasks,original.tasks);
+});
+
+test('a scene error can open an independent case without creating another chapter save',async()=>{
+  const db=profiles();
+  await answerChapter(db,'s01.ch16.q02',t,'practice',false);
+  await answerChapter(db,'s01.ch16.q02.change',t+1,'hinted');
+  const session=await open(db,t+2);
+  assert.equal(session.tasks[0].id,'s01.ch06.q04');
+  assert.equal(session.tasks[0].origin,'s01.ch16.q02');
+  assert.equal(db.getItem(profileKey('s01.ch06',true)),null);
+  session.start(t+2);
+  session.answer('opt1',t+3);
+  const after=await open(db,t+4);
+  assert.equal(after.resolved('s01.ch16.q02',t),true);
+  assert.equal(after.skills.find(s=>s.id==='B118').status,'studied');
+  assert.equal(db.getItem(profileKey('s01.ch06',true)),null);
+});

@@ -83,13 +83,16 @@ def run(browser, base, width):
     click('Вернуться к чтению')
     assert line.inner_text()==bookmark
     p.goto(base+'?readerTest=1&practiceReview=1')
+    click('P0-01 · REVIEW')
     click('Начать · 3 ситуации')
     answer()
-    click('Дальше')
+    click('‹ Проверка материалов')
+    click('P0-02 · REVIEW')
+    click('Начать · 3 ситуации')
     assert 'yellow-limit' in p.locator('#view').inner_text()
     answer()
     assert p.evaluate('localStorage.vp_reader_test_shared')==shared
-    assert p.evaluate('!!localStorage.vp_p0_review_sessions && !localStorage.vp_shared_practice_1')
+    assert p.evaluate("!!localStorage['vp_review_practice-b-p0'] && !!localStorage['vp_review_practice-b-p0-02'] && !localStorage.vp_shared_practice_1")
     assert all(profiles()[k]==v for k,v in original.items())
     assert not errors, errors
     p.context.close()

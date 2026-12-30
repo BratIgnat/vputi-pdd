@@ -1,3 +1,4 @@
+import {pilotSkills} from './shared-skills.mjs';
 import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
 import {prepare,testPrefix} from './shared-practice.mjs';
 import {streetArt} from './street-art.mjs?v=80';
@@ -69,9 +70,9 @@ try{
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
  let page=authorReview&&url.searchParams.get('assessment')==='1'?'exam':authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
- let ticketNumber=0;
- const parents={reviewFinal:'exam',risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
- const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
+ let ticketNumber=0,reviewBank=null;
+ const parents={p0:'practice',reviewFinal:'exam',risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
+ const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({risk:'practice',p0:'practice',reviewFinal:'exam',training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
  const now=()=>Date.now(),report=()=>learning.derive(state.learning,now());
  function save(){if(!storageBlocked){try{store.save(localStorage,state,profile);storageMessage=""}catch{storageMessage="Хранилище недоступно. Новый прогресс пока только в памяти."}}storage.textContent=storageMessage}
  function apply(){const pref=state.preferences;if(pref.theme==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=pref.theme;document.documentElement.dataset.readingSize=pref.readingSize}
@@ -437,6 +438,12 @@ try{
    node('p','Следующее задание откроется '+dateText(Math.min(...dates))+'. Проверь, сможешь ли ты вспомнить правило без подсказки.',topics,'vp-meta')
   }else node('p','Открой урок в «Практике». Через день можно будет проверить, что запомнилось.',topics,'vp-meta')
  }
+ function sharedLesson(id){
+  if(!id)return null;
+  const cases=practiceQuestions.filter(q=>q.lessonId===id&&!q.id.endsWith('.change'));
+  const topic=pilotSkills.find(s=>cases.length&&cases.every(q=>s.cases.includes(q.id)));
+  return topic?.id;
+ }
  function practiceState(){
   const at=now(),r=learning.derive(state.learning,at);
   const plan=practicePlan(c,r,state.course,at,rules);
@@ -483,6 +490,7 @@ try{
   const action=button(label,run,block,primary);
   action.setAttribute('aria-label',label);
   if(compact)action.title=title
+  return block
  }
  function showMistake(error){
   if(page!=='practice')go('practice');
@@ -512,12 +520,13 @@ try{
   practiceRow(node('summary',undefined,group),label,copy,shape);
   return group
  }
- function mistakes(plan){
+ function mistakes(plan,after,tasks=[]){
   const {errors,sceneErrors}=plan;
   const open=[...errors,...sceneErrors].filter(e=>!e.correct).length;
   const summary=open?'Осталось разобрать · '+open:errors.length||sceneErrors.length?
    'Ошибки исправлены. Можно вернуться к разбору.':'Пока нет ошибок';
   const group=practiceGroup('Разбор ошибок',summary,'redo','mistakes');
+  if(after)after.after(group);
   if(!errors.length&&!sceneErrors.length)node('p','Здесь появятся вопросы и сцены, в которых ты ошибся.',group,'vp-meta');
   for(const entry of errors){
    const q=entry.question,detail=node('details',undefined,group,'mistake');
@@ -526,7 +535,7 @@ try{
    node('p',q.feedback,detail);
    const other=practiceQuestions.filter(x=>x.lessonId===entry.unitId&&x.id!==q.id);
    const example=other.find(x=>!plan.report.outcomes.some(o=>o.questionId===x.id))||other[0];
-   if(example)button('Другой пример по теме',()=>{
+   if(example&&!tasks.some(t=>t.origin===q.id))button('Другой пример по теме',()=>{
     lessonOrigin='practice';
     lessonId=example.lessonId;
     questionIndex=practiceQuestions.filter(x=>x.lessonId===lessonId).indexOf(example);
@@ -534,9 +543,15 @@ try{
    },detail)
   }
   for(const {id,title,i,correct} of sceneErrors){
+   const source=points.find(p=>p.id===id)?.question?.id;
+   if(!correct&&tasks.some(t=>t.origin===source)){
+    node('p',title+' · В общей тренировке',group,'vp-meta');
+    continue;
+   }
    button(title+' · '+(decisionNames[id]?.[i]??'Вопрос')+(correct?' · Исправлено':''),
     ()=>launchScene(id,correct?'preview':'review'),group,'topic-link')
   }
+  return group
  }
  let training;
  const clockText='Проверьте дату и время устройства. Тренировка приостановлена, предыдущие ответы сохранены.';
@@ -553,25 +568,45 @@ try{
    storage.textContent=err.message==='clock'?clockText:'Не удалось сохранить тренировку. Откройте «Практику» заново.';
   }
  }
- async function trainingLead(){
+ async function trainingLead(local){
   const slot=node('section','Собираем ситуации…',view,'app-section');
   slot.setAttribute('aria-live','polite');
   try{
    // Allow the reader to finish opening a new chapter profile first.
    await Promise.resolve();
-   const next=await prepare(localStorage,{test:testing,review:authorReview},now());
+   const localReview=local?.plan.report.reviewQueue[0]?.questionId;
+   const next=await prepare(localStorage,{test:testing,review:authorReview?reviewBank:false,localReview},now());
    if(!slot.isConnected)return;
    training=next;
+   if(local&&!next.blocked){
+    const {plan,lead,group}=local;
+    const recommendation=plan.action;
+    const source=recommendation.error?.question.id??points.find(p=>p.id===recommendation.scene?.id)?.question?.id;
+    const due=plan.report.reviewQueue[0]?.questionId;
+    if(next.tasks.some(t=>t.origin===source||recommendation.kind==='review'&&t.id===due))lead.remove();
+    const resolved=id=>{
+     const error=plan.report.outcomes.findLast(o=>o.questionId===id&&!o.correct);
+     return error&&next.resolved(id,error.at);
+    };
+    for(const entry of plan.errors)if(resolved(entry.question.id))entry.correct=true;
+    for(const entry of plan.sceneErrors){
+     const id=points.find(p=>p.id===entry.id)?.question?.id;
+     if(id&&resolved(id))entry.correct=true;
+    }
+    if(source&&resolved(source))lead.remove();
+    group.remove();
+    mistakes(plan,lead.isConnected?lead:slot,next.tasks);
+   }
    slot.replaceChildren();
    if(next.blocked){slot.textContent=clockText;return}
    const n=next.tasks.length;
-   node('h2',authorReview?'REVIEW · P0-01 и P0-02':'Общая тренировка',slot);
+   node('h2',authorReview?'REVIEW · '+reviewBank:'Общая тренировка',slot);
    if(authorReview)node('p','Черновики без экспертной проверки. Ответы хранятся отдельно.',slot,'vp-meta');
    if(next.previous?.finished)node('p',resultText(next.previous),slot,'vp-meta');
    if(!n){node('p','Пока нет новых ситуаций. Вернитесь после следующего урока.',slot);return}
    const due=next.tasks.filter(t=>t.kind==='review').length;
-   const mistakes=next.tasks.filter(t=>['mistake','retry'].includes(t.kind)).length;
-   const summary=[due&&'К повторению · '+due,mistakes&&'По ошибкам · '+mistakes].filter(Boolean);
+   const errorCount=next.tasks.filter(t=>['mistake','retry'].includes(t.kind)).length;
+   const summary=[due&&'К повторению · '+due,errorCount&&'По ошибкам · '+errorCount].filter(Boolean);
    node('p',summary.join('   /   ')|| (authorReview?'Только для проверки материалов':'Задачи по темам открытых глав'),slot,'vp-meta');
    const target=next.tasks[next.pending?next.previous.position:0];
    const topic=next.skills.find(s=>s.id===target?.skill);
@@ -582,7 +617,7 @@ try{
  }
  function trainingPage(){
   const s=training.session;
-  backLink('Практика');
+  backLink(authorReview?'Проверка материалов':'Практика');
   if(s.finished){
    head('Тренировка завершена',authorReview?'REVIEW · Без зачёта':'Общая практика');
    node('p',resultText(s));
@@ -598,7 +633,7 @@ try{
     const target=state.lastEpisode||store.resume(state)?.id;
     button(target?'Вернуться к чтению':'К оглавлению',()=>target?openEpisode(target):go('story'),view,primary);
    }
-   button('К тренировкам',()=>go('practice'),view,quiet);
+   button(authorReview?'К проверке материалов':'К тренировкам',()=>go('practice'),view,quiet);
    return
   }
   const task=s.tasks[s.position],{q,parent,chapter,hint}=training.index.get(task.id);
@@ -683,16 +718,20 @@ try{
   const plan=practiceState();
   const fresh=!plan.report.attempts&&!Object.keys(state.course.answers).length&&!state.course.start;
   if(authorReview){
-   head('Проверка материалов','Локальный профиль');
+   head('Проверка материалов','Локальный REVIEW');
+   node('p','Черновики для авторской и экспертной проверки. Результаты отделены от обучения.',view,'vp-meta');
+   for(const bank of ['P0-01','P0-02']){
+    button(bank+' · REVIEW',()=>{reviewBank=bank;go('p0')},view,quiet);
+   }
    button('Предвидеть опасность · REVIEW',()=>go('risk'),view,quiet);
    button('Экзамен · REVIEW',()=>go('exam'),view,quiet);
-   trainingLead();
    return;
   }
   titleBlock('Практика',fresh?'Первая тренировка':'Сегодня  ·  Личная подборка',firstChapter?'scenes/metro-wheel':null);
-  trainingLead();
-  recommendation(plan);
-  mistakes(plan);
+  const local={plan};
+  trainingLead(local);
+  local.lead=recommendation(plan);
+  local.group=mistakes(plan);
   if(firstChapter){
   const crossing=hasScene('metro')||state.metro?.driver;
   if(crossing){
@@ -730,6 +769,7 @@ try{
    if(next.blocked){node('p',clockText,slot);return}
    for(const skill of next.skills){
     const row=node('li',undefined,list);
+    row.dataset.skill=skill.id;
     row.dataset.status=skill.status;
     const link=button('',()=>go('practice'),row,'skill-link');
     const marker=node('span',({confirmed:'✓',repair:'!',studied:'•'})[skill.status]||'',link,'skill-node');
@@ -741,10 +781,11 @@ try{
   }catch{node('p','Сейчас не удалось прочитать результаты глав.',slot)}
  }
  function skillMap(plan){
-  const {skills,report:r}=plan;
+  const {report:r}=plan;
+  const skills=plan.skills.filter(u=>!sharedLesson(u.id));
   const map=node('section',undefined,view,'skill-map');
   const line=node('div',undefined,map,'skill-heading');
-  node('h2','Навыки ПДД',line);
+  node('h2','Другие темы главы',line);
   const help=node('details',undefined,map,'skill-help');
   node('summary','Как считаем',help);
   node('p','Для подтверждения нужны верные первые ответы в разных заданиях и самостоятельное повторение спустя время. Чтение и исправление после подсказки не засчитываются.',help);
@@ -760,7 +801,9 @@ try{
    node('strong',u.title,text);
    node('small',skillLabels[u.status]+(u.reviewQuestion?' · Пора повторить':''),text)
   }
-  recommendation(plan,map);
+  const current=plan.action;
+  const source=current.error?.question.id??points.find(p=>p.id===current.scene?.id)?.question?.id;
+  if(!sharedLesson(current.unit?.id)&&!pilotSkills.some(s=>s.cases.includes(source)))recommendation(plan,map);
   const strengths=skills.filter(u=>u.status==='confirmed');
   if(strengths.length){
    node('div','Сильные стороны',map,'vp-kicker');
@@ -1056,6 +1099,8 @@ try{
    view.insertAdjacentHTML("beforeend",ruleCard("14.1–14.2"));
    button("К прогрессу",()=>go("progress"),view,primary)
   }
+ }else if(page==="p0"&&authorReview){
+  backLink('Проверка материалов');trainingLead()
  }else if(page==="risk"&&authorReview){riskPage()
  }else if(page==="training"){trainingPage()
  }else if(page==="practice"){
@@ -1145,7 +1190,9 @@ try{
   for(let i=0;i<n;i++){
    const a=state.course.answers[id+i]
    const reviewed=state.course.sceneReviews?.[id+i]?.correct;
-   const status=!a?'Впереди':reviewed?'Исправлено в практике':!a.last?'Повторить':a.first?'Верно':'Исправлено'
+   const linked=points.find(p=>p.id===id)?.question;
+   const shared=linked&&pilotSkills.some(topic=>topic.cases.includes(linked.id));
+   const status=!a?'Впереди':reviewed?'Исправлено в практике':!a.last?(shared?'Ошибка в сцене':'Повторить'):a.first?'Верно':'Исправлено'
    node('p',(decisionNames[id]?.[i]??'Вопрос')+' · '+status,log,'vp-meta')
   }
  }

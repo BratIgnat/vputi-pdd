@@ -105,6 +105,11 @@ export function collect(chapter,state,at){
   return {items,errors,seen,due,blocked,attempts,undated};
 }
 
+function resolvedError(history,id,failedAt){
+  return history.some(e=>e.origin===id&&e.correct&&!e.hinted&&!e.guided&&
+    (failedAt===null||e.at>=failedAt));
+}
+
 export function selectSession(sources,history,at,skills=[]){
   const all=sources.flatMap(x=>x.items);
   const index=new Map(all.map(x=>[x.q.id,x]));
@@ -123,15 +128,13 @@ export function selectSession(sources,history,at,skills=[]){
     if(src.blocked)continue;
     for(const d of src.due)offer(index.get(d.id),'review',d.id,d.at);
     for(const [id,failedAt] of src.errors){
-      const resolved=history.some(e=>e.origin===id&&e.correct&&!e.hinted&&!e.guided&&
-        (failedAt===null||e.at>=failedAt));
-      if(resolved)continue;
+      if(resolvedError(history,id,failedAt))continue;
       const base=index.get(id);
       const topic=bySkill(id);
-      const options=[...(topic?.cases??[]),...(topic?.queueOnly??[]),base?.q.followUpId,id];
+      const options=topic?[...topic.cases,...(topic.queueOnly??[])]:[base?.q.followUpId,id];
       const fresh=options.map(x=>index.get(x)).find(x=>x&&!seen.has(x.q.id)&&!x.q.reviewDays);
       if(fresh)offer(fresh,'mistake',id);
-      else if(base)offer(base,'retry',id,0,failedAt);
+      else if(base&&(!topic||failedAt===null||failedAt+day<=at))offer(base,'retry',id,0,failedAt);
       else if(id===crossingDriver)offer(index.get('s01.ch08.q01'),'retry',id,0,failedAt);
     }
   }
@@ -152,15 +155,16 @@ export function selectSession(sources,history,at,skills=[]){
   return selected;
 }
 
-export async function prepare(storage,{test,review},at,loader=loadChapter){
-  const key=review?'vp_p0_review_sessions':test?'vp_reader_test_shared':'vp_shared_practice_1';
+export async function prepare(storage,{test,review,localReview},at,loader=loadChapter){
+  const bank=review==='P0-01'?'practice-b-p0':review==='P0-02'?'practice-b-p0-02':null;
+  const key=bank?'vp_review_'+bank:review?'vp_p0_review_sessions':test?'vp_reader_test_shared':'vp_shared_practice_1';
   let raw=storage.getItem(key);
   let book=raw===null?{sessions:[]}:JSON.parse(raw);
   const history=book.sessions.flatMap(s=>s.answers);
   const sources=[];
   if(review){
     if(!test||!['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname))throw Error('Local review only');
-    for(const dir of ['practice-b-p0','practice-b-p0-02']){
+    for(const dir of bank?[bank]:['practice-b-p0','practice-b-p0-02']){
       const response=await fetch(new URL('../docs/'+dir+'/bank.json',import.meta.url));
       if(!response.ok)throw Error('REVIEW');
       const bank=await response.json();
@@ -174,16 +178,36 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
       const chapter=await loader(id);
       return collect(chapter,chapter.store.load(storage,at,test?testPrefix(id):''),at);
     })));
+    // Load only the matching case, without creating an unopened chapter profile.
+    const linked=new Set();
+    for(const src of sources){
+      for(const id of src.errors.keys()){
+        const topic=bySkill(id);
+        if(!topic||!pilotSkills.includes(topic))continue;
+        for(const candidate of topic.cases){
+          if(candidate!==crossingDriver&&!ids.includes(candidate.slice(0,8)))linked.add(candidate);
+        }
+      }
+    }
+    for(const a of history)if(!ids.includes(a.id.slice(0,8))&&bySkill(a.id))linked.add(a.id);
+    for(const id of new Set([...linked].map(q=>q.slice(0,8)))){
+      if(id==='s01.ch08')continue;
+      const chapter=await loader(id);
+      const data=collect(chapter,chapter.store.restore(null,null,at),at);
+      data.items=data.items.filter(x=>linked.has(x.q.id));
+      for(const item of data.items)item.onlyForErrors=true;
+      sources.push(data);
+    }
     // Two standalone crossing problems also fit the first chapter's legacy scenes.
     const extra='s01.ch08';
-    const needsCrossing=history.some(a=>a.id==='s01.ch08.q01')||sources.some(s=>s.errors.has(crossingDriver)||
+    const needsCrossing=linked.has('s01.ch08.q01')||sources.some(s=>s.errors.has(crossingDriver)||
       s.attempts.some(a=>a.id===crossingDriver&&a.fresh&&a.correct));
     const extraError=sources.some(s=>[...s.errors.keys()].some(id=>id.startsWith(extra+'.')));
-    if(!ids.includes(extra)&&(needsCrossing||extraError)){
+    if(!ids.includes(extra)&&(needsCrossing||extraError||linked.has('s01.ch08.q04'))){
       const chapter=await loader(extra);
       const data=collect(chapter,chapter.store.restore(null,null,at),at);
       const variant=contrasts['s01.ch08.q01'].next;
-      data.items=data.items.filter(x=>['s01.ch08.q01','s01.ch08.q02',variant].includes(x.q.id));
+      data.items=data.items.filter(x=>linked.has(x.q.id)||['s01.ch08.q01','s01.ch08.q02',variant].includes(x.q.id));
       for(const item of data.items){
         item.coachingOnly=item.q.id===variant;
         item.onlyForErrors=!(needsCrossing&&item.q.id==='s01.ch08.q01');
@@ -212,7 +236,10 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
   const blocked=sources.some(s=>s.blocked)||book.lastAt>at;
   const pending=previous&&!previous.finished;
   const skills=review||blocked?[]:sharedSkills(sources,book.sessions,at);
-  const tasks=pending?previous.tasks:selectSession(sources,history,at,skills);
+  // The current chapter has its own entry to this due item. Keep pending
+  // sessions intact and offer other items in a new shared session.
+  const available=localReview?sources.map(s=>({...s,due:s.due.filter(d=>d.id!==localReview)})):sources;
+  const tasks=pending?previous.tasks:selectSession(available,history,at,skills);
   if(tasks.some(x=>!index.has(x.id)))throw Error('Unknown task');
   function change(time,fn){
     if(!Number.isFinite(time)||blocked||time<at||time<book.lastAt)throw Error('clock');
@@ -232,6 +259,7 @@ export async function prepare(storage,{test,review},at,loader=loadChapter){
     });
   }
   return {blocked,tasks,pending,previous,index,skills,
+    resolved:(id,failedAt)=>resolvedError(history,id,failedAt),
     get session(){return book.sessions.at(-1)},
     get coaching(){return coaching()},
     start(time){
