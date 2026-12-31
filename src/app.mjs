@@ -624,7 +624,7 @@ try{
   }
   for(const {id,title,i,correct} of sceneErrors){
    const source=points.find(p=>p.id===id)?.question?.id;
-   if(!correct&&tasks.some(t=>t.origin===source)){
+   if(!correct&&tasks.some(t=>t.id===source)){
     node('p',title+' · В общей тренировке',group,'vp-meta');
     continue;
    }
@@ -659,7 +659,9 @@ try{
    // Allow the reader to finish opening a new chapter profile first.
    await Promise.resolve();
    const localReview=local?.plan.report.reviewQueue[0]?.questionId;
-   const next=await prepare(localStorage,{test:testing,review:authorReview?reviewBank:false,localReview},now());
+   const localScenes=local?.plan.sceneErrors.filter(e=>!e.correct)
+    .map(e=>points.find(p=>p.id===e.id)?.question?.id).filter(Boolean);
+   const next=await prepare(localStorage,{test:testing,review:authorReview?reviewBank:false,localReview,localScenes},now());
    if(!slot.isConnected)return;
    training=next;
    if(local&&!next.blocked){
@@ -667,7 +669,7 @@ try{
     const recommendation=plan.action;
     const source=recommendation.error?.question.id??points.find(p=>p.id===recommendation.scene?.id)?.question?.id;
     const due=plan.report.reviewQueue[0]?.questionId;
-    if(next.tasks.some(t=>t.origin===source||recommendation.kind==='review'&&t.id===due))lead.remove();
+    if(next.tasks.some(t=>t.id===source||recommendation.kind==='review'&&t.id===due))lead.remove();
     const resolved=id=>{
      const error=plan.report.outcomes.findLast(o=>o.questionId===id&&!o.correct);
      return error&&next.resolved(id,error.at);

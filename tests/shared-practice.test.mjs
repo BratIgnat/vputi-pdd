@@ -553,3 +553,31 @@ test('pending tasks and contrasts survive correction of the source scene in chap
   assert.equal(db.getItem(profileKey('s01.ch06',true)),original);
   assert.equal(db.getItem(profileKey('s01.ch16',true)),null);
 });
+
+test('chapter 2 scene repair reserves the original question only for new sessions',async()=>{
+  const db=profiles(),id='s01.ch02.q02',chapterId='s01.ch02';
+  const c=await load(chapterId);
+  const scene=c.points.find(p=>p.question.id===id);
+  await answerChapter(db,id,t,'practice',false);
+  await answerChapter(db,scene.followUp.id,t+1,'hinted');
+  const profile=profileKey(chapterId,true);
+  const original=db.getItem(profile);
+  const fresh=await prepare(db,{test:true,localScenes:[id]},t+2,load);
+  assert.ok(fresh.tasks.length>0);
+  assert.ok(!fresh.tasks.some(task=>task.id===id));
+  const session=await open(db,t+2);
+  assert.equal(session.tasks[0].id,id);
+  session.start(t+2);
+  const wrong=scene.question.options.find(o=>o.id!==scene.question.correctOptionId).id;
+  session.answer(wrong,t+3);
+  const first=structuredClone(session.session.answers[0]);
+  const saved=db.getItem('vp_reader_test_shared');
+  const resumed=await prepare(db,{test:true,localScenes:[id]},t+4,load);
+  assert.equal(resumed.pending,true);
+  assert.deepEqual(resumed.tasks,session.tasks);
+  assert.deepEqual(resumed.session.answers,[first]);
+  assert.throws(()=>resumed.answer(scene.question.correctOptionId,t+4),/invalid/);
+  assert.equal(db.getItem('vp_reader_test_shared'),saved);
+  assert.equal(db.getItem(profile),original);
+  assert.equal(JSON.parse(original).course.answers[scene.id+'0'].first,false);
+});

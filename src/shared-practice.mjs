@@ -160,7 +160,7 @@ export function selectSession(sources,history,at,skills=[]){
   return selected;
 }
 
-export async function prepare(storage,{test,review,localReview},at,loader=loadChapter){
+export async function prepare(storage,{test,review,localReview,localScenes=[]},at,loader=loadChapter){
   const bank=Object.hasOwn(reviewBanks,review)?reviewBanks[review]:null;
   const key=bank?'vp_review_'+bank:review?'vp_p0_review_sessions':test?'vp_reader_test_shared':'vp_shared_practice_1';
   let raw=storage.getItem(key);
@@ -264,7 +264,10 @@ export async function prepare(storage,{test,review,localReview},at,loader=loadCh
   const skills=review||blocked?[]:sharedSkills(sources,book.sessions,at);
   // The current chapter has its own entry to this due item. Keep pending
   // sessions intact and offer other items in a new shared session.
-  const available=localReview?sources.map(s=>({...s,due:s.due.filter(d=>d.id!==localReview)})):sources;
+  const available=localReview||localScenes.length?sources.map(s=>({...s,
+    due:s.due.filter(d=>d.id!==localReview),
+    items:s.items.filter(item=>!localScenes.includes(item.q.id))
+  })):sources;
   const tasks=pending?previous.tasks:selectSession(available,history,at,skills);
   if(tasks.some(x=>!index.has(x.id)))throw Error('Unknown task');
   function change(time,fn){
