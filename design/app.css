@@ -56,6 +56,12 @@ body:has(dialog.yard[open]) { overflow:hidden }
 .book-zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .edition-cover .book-zoom img{aspect-ratio:auto;object-fit:contain}
 body:has(.book-detail[open]){overflow:hidden}
+body:has(.reader-reset[open]){overflow:hidden}
+.reader-reset{width:min(420px,calc(100% - 24px));margin:auto auto 0;padding:24px 20px calc(20px + var(--vp-safe-bottom));border:0;border-radius:var(--vp-radius) var(--vp-radius) 0 0;background:var(--vp-bg);color:var(--vp-ink)}
+.reader-reset:not([open]),.reader-reset p:empty{display:none}
+.reader-reset::backdrop{background:rgba(0,0,0,.55)}
+.reader-reset h2,.reader-reset p{margin:0}
+.reader-reset .vp-btn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .book-detail{padding:0;border:none;background:var(--vp-bg);color:var(--vp-ink);width:100%;max-width:100%;max-height:100dvh}
 .book-detail[open]{display:flex;flex-direction:column;align-items:flex-end}
 .book-detail::backdrop{background:rgba(0,0,0,.8)}

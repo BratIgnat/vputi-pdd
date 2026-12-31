@@ -4,15 +4,59 @@ import {readFile} from 'node:fs/promises';
 import {contrasts} from '../src/practice-contrasts.mjs';
 import {pilotSkills,crossingDriver} from '../src/shared-skills.mjs';
 import {loadChapter,chapters} from '../src/chapter-registry.mjs';
-import {prepare,collect,selectSession,testPrefix,profileKey} from '../src/shared-practice.mjs';
+import {prepare,collect,selectSession,testPrefix,profileKey,resetReaderTest} from '../src/shared-practice.mjs';
 
 const load=id=>loadChapter(id,async url=>JSON.parse(await readFile(url,'utf8')));
 const t=1800000000000,day=86400000;
 function profiles(){
   const data=new Map();
-  return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
 }
 const open=(db,at=t)=>prepare(db,{test:true},at,load);
+
+test('reader reset restores fresh chapter defaults, keeps settings and touches only known test keys',async()=>{
+  const db=profiles();
+  const untouched=['vp_last_chapter','vp_living_20','vp_shared_practice_1','vp_p0_review_sessions',
+    'vp_risk_review_v1','vp_assessment_review_v1','vp_reader_test_other','access'];
+  for(const id of Object.keys(chapters)){
+    untouched.push(profileKey(id,false),'vp_p0_review_reader:'+id);
+    const ch=await load(id);
+    let s=ch.store.restore(null,null,t);
+    s=ch.store.position(s,ch.content.episodes[0].id,0);
+    s.preferences={theme:'dark',readingSize:'large'};
+    s.roadSound=false;
+    s.roadMotion=false;
+    s.course.start=t;
+    s.course.exam=[1];
+    ch.store.save(db,s,testPrefix(id));
+  }
+  for(const key of untouched)db.setItem(key,'  original '+key+'  ');
+  db.setItem('vp_reader_test_shared','{"sessions":[{}]}');
+  resetReaderTest(db);
+  assert.equal(db.getItem('vp_reader_test_shared'),null);
+  for(const key of untouched)assert.equal(db.getItem(key),'  original '+key+'  ');
+  for(const id of Object.keys(chapters)){
+    const ch=await load(id);
+    const fresh=ch.store.restore(null,null,t);
+    assert.deepEqual(ch.store.load(db,t,testPrefix(id)),{
+      ...fresh,preferences:{theme:'dark',readingSize:'large'},roadSound:false,roadMotion:false
+    });
+  }
+});
+
+test('reader reset restores the original bytes if a storage write fails',()=>{
+  const db=profiles();
+  const keys=['s01.ch01','s01.ch02'].map(id=>profileKey(id,true));
+  for(const key of keys)db.setItem(key,' {"version":1,"story":{"readIds":["old"]}} ');
+  const original=keys.map(key=>db.getItem(key));
+  const write=db.setItem;
+  db.setItem=(key,value)=>{
+    if(key===keys[1])throw new Error('storage blocked');
+    write(key,value);
+  };
+  assert.throws(()=>resetReaderTest(db),/storage blocked/);
+  assert.deepEqual(keys.map(key=>db.getItem(key)),original);
+});
 
 test('16 independent stores, options and hints, no test reads from normal profiles',async()=>{
   const db=profiles();

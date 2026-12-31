@@ -11,6 +11,36 @@ export const reviewBanks=Object.freeze({
 });
 export const testPrefix=id=>chapters[id].testProfile??'vp_reader_test_1:';
 export const profileKey=(id,test)=>test?testPrefix(id)+id:chapters[id].storageKey??'vp_app_30:'+id;
+const testPracticeKey='vp_reader_test_shared';
+
+export function resetReaderTest(storage){
+  const changes=[];
+  for(const chapterId of Object.keys(chapters)){
+    const key=profileKey(chapterId,true);
+    const before=storage.getItem(key);
+    if(before===null)continue;
+    let saved;
+    try{saved=JSON.parse(before)}catch{saved=null}
+    // The chapter store fills in fresh story, learning and course defaults on load.
+    const after=saved?.version===1&&(!saved.chapterId||saved.chapterId===chapterId)
+      ?JSON.stringify({version:1,chapterId,preferences:saved.preferences,
+        roadSound:saved.roadSound,roadMotion:saved.roadMotion}):null;
+    changes.push({key,before,after});
+  }
+  const practice=storage.getItem(testPracticeKey);
+  if(practice!==null)changes.push({key:testPracticeKey,before:practice,after:null});
+  let written=0;
+  try{
+    for(const {key,after} of changes){
+      if(after===null)storage.removeItem(key);
+      else storage.setItem(key,after);
+      written++;
+    }
+  }catch(error){
+    for(const {key,before} of changes.slice(0,written).reverse())storage.setItem(key,before);
+    throw error;
+  }
+}
 
 // Only standalone questions linked in the audit. Never borrow an unseen final or a scheduled case.
 const related=[
@@ -162,7 +192,7 @@ export function selectSession(sources,history,at,skills=[]){
 
 export async function prepare(storage,{test,review,localReview,localScenes=[]},at,loader=loadChapter){
   const bank=Object.hasOwn(reviewBanks,review)?reviewBanks[review]:null;
-  const key=bank?'vp_review_'+bank:review?'vp_p0_review_sessions':test?'vp_reader_test_shared':'vp_shared_practice_1';
+  const key=bank?'vp_review_'+bank:review?'vp_p0_review_sessions':test?testPracticeKey:'vp_shared_practice_1';
   let raw=storage.getItem(key);
   let book=raw===null?{sessions:[]}:JSON.parse(raw);
   const history=book.sessions.flatMap(s=>s.answers);

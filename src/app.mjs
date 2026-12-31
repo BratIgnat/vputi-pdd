@@ -1,7 +1,7 @@
 import {chapterLabel as guideChapterLabel,lessonIndex,searchLessons,referenceLabels} from './lesson-guide.mjs';
 import {pilotSkills} from './shared-skills.mjs';
 import {riskReview,zones,actions,assessZone} from './risk-review.mjs';
-import {prepare,testPrefix,reviewBanks} from './shared-practice.mjs';
+import {prepare,testPrefix,reviewBanks,resetReaderTest} from './shared-practice.mjs?v=reader-reset1';
 import {streetArt} from './street-art.mjs?v=80';
 import {preloadAudio} from "./audio-files.mjs?v=walk1";
 import {ruleCard} from "./rules.mjs?v=80rc2";
@@ -90,7 +90,7 @@ try{
  function go(p){recordPosition();if(p==="settings"){settingsOrigin=page;settingsFromReader=page==="reader"}if(p==="transfer")transferOrigin=page;if(p==="final")finalOrigin=page==="exam"?"exam":"progress";if(p==="review"||p==="spaced")reviewOrigin=page==="practice"?"practice":"progress";page=p;selection=[];feedback=null;if(p==="review"){reviewItem=null;reviewFeedback=null}renderAtTop()}
  function renderAtTop(){render();window.scrollTo(0,0);view.focus({preventScroll:true})}
  function back(){
-  const detailView=document.querySelector('dialog.book-detail[open]');
+  const detailView=document.querySelector('dialog.book-detail[open],dialog.reader-reset[open]');
   if(detailView){detailView.close();return}
   const scene=document.querySelector("dialog.yard[open]");
   if(scene){
@@ -1088,6 +1088,31 @@ try{
   node('h3','Вождение по Москве',future);
   node('p','Практическая мини-игра появится позже.',future,'vp-meta')
  }
+ function confirmReaderReset(trigger){
+  const dialog=node('dialog',undefined,document.body,'reader-reset vp-stack');
+  dialog.setAttribute('aria-labelledby','reset-title');
+  dialog.setAttribute('aria-describedby','reset-description');
+  node('h2','Начать обучение заново?',dialog).id='reset-title';
+  node('p','Тестовый прогресс всех 16 глав будет удалён. Настройки сохранятся.',dialog).id='reset-description';
+  const cancel=button('Отмена',()=>dialog.close(),dialog);
+  cancel.autofocus=true;
+  const confirm=button('Начать заново',()=>{
+   confirm.disabled=true;
+   try{resetReaderTest(localStorage)}catch{
+    message.textContent='Не удалось сбросить тестовый прогресс. Проверьте доступ к хранилищу.';
+    confirm.disabled=false;
+    cancel.focus();
+    return;
+   }
+   url.search='?readerTest=1';
+   url.hash='';
+   location.replace(url.href);
+  },dialog,primary);
+  const message=node('p','',dialog,'vp-meta');
+  message.setAttribute('role','alert');
+  dialog.onclose=()=>{dialog.remove();trigger.focus({preventScroll:true})};
+  dialog.showModal();
+ }
  function render(){
   view.style.removeProperty('padding-bottom');
  apply();view.replaceChildren();header.replaceChildren();nav.replaceChildren();nav.hidden=authorReview||page==="reader";header.hidden=authorReview;nav.classList.add("app-tabs");
@@ -1301,7 +1326,29 @@ try{
  if(p.legacyYard)node("p","Задачи ранней версии · "+p.legacyYard+" из 2",topics,"vp-meta");
  node("p","Оценки предварительные. Они не предсказывают результат экзамена.",topics,"app-draft");
  }else if(page==="settings"){
- backLink(settingsFromReader?"Чтение":"Назад");head("Настройки");const controls=node("div",undefined,view,"app-settings");for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){const l=node("label",title,controls),s=node("select",undefined,l);for(const [v,t] of opts){const o=node("option",t,s);o.value=v;o.selected=state.preferences[k]===v}s.onchange=()=>{state={...state,preferences:{...state.preferences,[k]:s.value}};apply();save()}}if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");node("p","В пути · Локальная версия для проверки интерфейса",view,"vp-meta");
+  backLink(settingsFromReader?"Чтение":"Назад");
+  head("Настройки");
+  const controls=node("div",undefined,view,"app-settings");
+  for(const [k,title,opts] of [["theme","Тема",[["system","Системная"],["light","Светлая"],["dark","Тёмная"]]],["readingSize","Размер текста",[["small","18 px"],["normal","20 px"],["large","23 px"],["xlarge","26 px"]]]]){
+   const label=node("label",title,controls),select=node("select",undefined,label);
+   for(const [value,text] of opts){
+    const option=node("option",text,select);
+    option.value=value;
+    option.selected=state.preferences[k]===value;
+   }
+   select.onchange=()=>{
+    state={...state,preferences:{...state.preferences,[k]:select.value}};
+    apply();
+    save();
+   };
+  }
+  if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));
+  node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");
+  if(testing&&!authorReview){
+   const reset=button('Начать обучение заново',()=>confirmReaderReset(reset));
+   reset.setAttribute('aria-haspopup','dialog');
+  }
+  node("p","В пути · Локальная версия для проверки интерфейса",view,"vp-meta");
  }
  }
  if(authorReview)render();
@@ -1313,6 +1360,9 @@ try{
   openEpisode(state.lastEpisode)
  }
  else render();
+ if(testing&&!authorReview&&page==='story'&&firstChapter&&!state.lastEpisode){
+  view.querySelector('.edition-resume')?.focus({preventScroll:true});
+ }
  save();
  if(!testing&&!storageBlocked&&!storageMessage&&(!sceneLink||requested!==null)&&
     (requested===null||requested===chapterId)){
