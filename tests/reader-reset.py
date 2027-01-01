@@ -1,5 +1,6 @@
 """Isolated test reader on one touch viewport. No installed profiles are used."""
 import os
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from browser import ROOT, server, url, fits, settled
@@ -131,12 +132,115 @@ def run(browser, base):
     print('PASS 390 × 844 · 16 profiles · cancel/Escape/BackButton · byte equality · fresh start after reload')
 
 
+def public_mode(browser, base):
+    context = browser.new_context(viewport={'width': 390, 'height': 844},
+                                  is_mobile=True, has_touch=True, reduced_motion='reduce')
+    origin = 'https://reader.example.invalid/'
+    errors = []
+
+    # Use a non-loopback origin for the browser, with all files served locally.
+    def route(request):
+        link = request.request.url
+        if link.startswith(origin):
+            request.fulfill(response=request.fetch(url=base + link[len(origin):]))
+        elif link.startswith('https://telegram.org/'):
+            request.fulfill(body='')
+        else:
+            request.abort()
+
+    context.route('**/*', route)
+
+    def launch(query=''):
+        p = context.new_page()
+        p.set_default_timeout(6000)
+        p.on('pageerror', lambda e: errors.append(str(e)))
+        p.goto(origin + query)
+        settled(p)
+        return p
+
+    def button(name):
+        return p.get_by_role('button', name=name, exact=True)
+
+    def ordinary():
+        return p.evaluate("""Object.fromEntries(Object.entries(localStorage)
+            .filter(([k])=>!k.startsWith('vp_reader_test_')&&k!=='vp_training_test_chapter'))""")
+
+    def snapshot():
+        return p.evaluate('Object.fromEntries(Object.entries(localStorage))')
+
+    def test_state():
+        return p.evaluate("JSON.parse(localStorage['vp_reader_test_1:s01.ch01'])")
+
+    p = launch('?readerTest=1&practiceReview=1&risk=1&assessment=1')
+    assert not p.get_by_text('REVIEW', exact=False).count()
+    button('Настройки').tap()
+    assert not button('Начать обучение заново').count()
+    p.evaluate("""()=>{
+        for(const k of ['vp_living_20','vp_shared_practice_1','vp_app_30:s01.ch02',
+            'vp_p0_review_sessions','vp_risk_review_v1','vp_assessment_review_v1','other'])
+            localStorage.setItem(k, '  original '+k+'  ');
+    }""")
+    before = ordinary()
+    button('Включить тестовый режим').tap()
+    p.wait_for_url(origin + '?trainingTest=1')
+    button('Начать главу').wait_for()
+    assert fits(p) and p.get_by_text('Тестовый режим', exact=True).is_visible()
+    if os.getenv('RESET_PREVIEW'):
+        p.screenshot(path=str(Path(os.environ['RESET_PREVIEW']) / 'training-start.png'))
+    button('Начать главу').tap()
+    for label in ('Посмотреть во двор', 'Водитель', 'Дальше', 'К пешеходам', 'Продолжить чтение'):
+        p.locator('button, summary').filter(has_text=label).first.tap()
+    p.locator('[data-paragraph="1"]:focus').wait_for()
+    assert test_state()['course']['answers']['yard0']['first'] is False
+    assert ordinary() == before
+    p.close()
+
+    p = launch()
+    p.locator('article [data-paragraph]').first.wait_for()
+    assert test_state()['course']['answers']['yard0']['first'] is False
+    assert p.get_by_text('Тест', exact=True).is_visible()
+    button('Настройки').tap()
+    reset = button('Начать обучение заново')
+    reset.wait_for()
+    saved = snapshot()
+    reset.tap()
+    assert p.locator('dialog[open] :focus').inner_text() == 'Отмена'
+    assert fits(p)
+    if os.getenv('RESET_PREVIEW'):
+        p.screenshot(path=str(Path(os.environ['RESET_PREVIEW']) / 'training-reset.png'))
+    p.keyboard.press('Escape')
+    p.locator('dialog[open]').wait_for(state='detached')
+    assert reset.evaluate('e=>e===document.activeElement') and snapshot() == saved
+    reset.tap()
+    button('Начать заново').tap()
+    p.wait_for_url(origin + '?trainingTest=1')
+    button('Начать главу').wait_for()
+    assert button('Начать главу').evaluate('e=>e===document.activeElement')
+    p.reload()
+    button('Начать главу').wait_for()
+    state = test_state()
+    assert not state['course']['answers'] and not state['positions'] and not state['learning']['events']
+    assert ordinary() == before
+    p.goto(origin + '?trainingTest=1&readerTest=1&practiceReview=1&risk=1&assessment=1')
+    button('Начать главу').wait_for()
+    assert not p.get_by_text('REVIEW', exact=False).count()
+    button('Настройки').tap()
+    button('Выйти из тестового режима').tap()
+    p.wait_for_url(origin)
+    button('Начать главу').wait_for()
+    assert not p.get_by_text('Тестовый режим', exact=True).count()
+    assert ordinary() == before and not errors, errors
+    assert not p.evaluate("localStorage.getItem('vp_training_test_chapter')")
+    context.close()
+    print('PASS 390 × 844 · public training, reopen, cancel, reset, exit, isolated bytes, REVIEW blocked')
+
+
 if __name__ == '__main__':
     site = server(ROOT)
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
-            run(browser, url(site))
+            (public_mode if '--public' in sys.argv else run)(browser, url(site))
             browser.close()
     finally:
         site.shutdown()

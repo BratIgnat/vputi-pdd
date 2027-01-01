@@ -35,13 +35,22 @@ function safeAreas(){const a=tg?.contentSafeAreaInset;for(const k of ["top","bot
 try{tg?.ready();tg?.expand();safeAreas();tg?.onEvent?.("contentSafeAreaChanged",safeAreas);tg?.onEvent?.("safeAreaChanged",safeAreas)}catch{}
 try{
  const url=new URL(location.href);
- const testing=['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
- const authorReview=testing&&url.searchParams.get('practiceReview')==='1';
+ const trainingKey='vp_training_test_chapter';
+ const explicitTraining=url.searchParams.get('trainingTest')==='1';
+ const localTest=!explicitTraining&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.searchParams.get('readerTest')==='1';
+ let trainingChapter=null;
+ if(explicitTraining||!url.search){
+  try{trainingChapter=localStorage.getItem(trainingKey)}catch{}
+ }
+ const publicTest=explicitTraining||Object.hasOwn(chapters,trainingChapter);
+ const testing=localTest||publicTest;
+ const authorReview=localTest&&url.searchParams.get('practiceReview')==='1';
  const reviewAssessment=authorReview?await import('./assessment-review.mjs'):null;
  const requested=url.searchParams.get('chapter');
  const lastChapterKey='vp_last_chapter';
  const sceneLink=['#chapter','#scenes','#film',...chapters[mainChapterId].legacyScenes.map(id=>'#'+id)].includes(url.hash);
  let remembered=null;
+ if(publicTest&&requested===null&&!sceneLink)remembered=trainingChapter;
  if(!testing&&requested===null&&!sceneLink){
   try{remembered=localStorage.getItem(lastChapterKey)}catch{}
  }
@@ -70,7 +79,7 @@ try{
  }
  let reread=null,settingsOrigin="story",lessonOrigin="practice",transferOrigin="practice",finalOrigin="progress";
  let reviewOrigin="progress";
- let page=authorReview&&url.searchParams.get('assessment')==='1'?'exam':authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(testing&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
+ let page=authorReview&&url.searchParams.get('assessment')==='1'?'exam':authorReview&&url.searchParams.get('risk')==='1'?'risk':authorReview||(localTest&&url.searchParams.get('shared')==='1')?'practice':'story' ,epId=null,lessonId=null,labId=null,caseIndex=0,selection=[],feedback=null,questionIndex=0,reviewItem=null,reviewFeedback=null,scrollTimer=null,restoring=false,settingsFromReader=false;
  let ticketNumber=0,reviewBank=null;
  const parents={p0:'practice',reviewFinal:'exam',risk:'practice',training:'practice',ticket:"exam",ending:"story",final:"progress",spaced:"progress",history:"progress",transfer:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",lesson:"practice",question:"lesson",labs:"practice",lab:"labs",review:"progress",settings:"story"};
  const active=()=>page==='sceneQuestion'?(parents[choice.origin]||choice.origin):page==="transfer"?transferOrigin:page==="lesson"||page==="question"?lessonOrigin:({risk:'practice',p0:'practice',reviewFinal:'exam',training:'practice',ticket:"exam",ending:"story",final:finalOrigin,spaced:reviewOrigin,history:"progress",scenes:"practice",reader:"story",calendar:"story",messages:"story",labs:"practice",lab:"practice",review:reviewOrigin,settings:"story"})[page]||page;
@@ -462,12 +471,13 @@ try{
   node('summary','Оглавление',list);
   for(const [i,id] of Object.keys(chapters).entries()){
    if(id===chapterId)continue;
-   const label=testing?'Тест · Перейти к главе '+(i+1):'Глава '+(i+1)+' · '+chapters[id].title;
+   const label=localTest?'Тест · Перейти к главе '+(i+1):'Глава '+(i+1)+' · '+chapters[id].title;
    button(label,()=>{
     url.hash='';
+    if(publicTest)url.searchParams.set('trainingTest','1');
     url.searchParams.set('chapter',id);
     location.assign(url.href);
-   },testing?view:list,quiet);
+   },localTest?view:list,quiet);
   }
   for(const [i,ep] of c.episodes.entries()){
    const read=state.story.readIds.includes(ep.id),locked=!story.canRead(state.story,ep.id);
@@ -1019,6 +1029,7 @@ try{
    const brand=node('div','В пути',header,'brand');
    node('span','.',brand)
   }
+  if(publicTest)node('span',reading?'Тест':'Тестовый режим',header,'vp-kicker');
   const size=button('Аа',()=>go('settings'),header,quiet+' text-size',page==='settings');
   size.setAttribute('aria-label','Настройки');
   size.title='Настройки и размер текста';
@@ -1088,6 +1099,18 @@ try{
   node('h3','Вождение по Москве',future);
   node('p','Практическая мини-игра появится позже.',future,'vp-meta')
  }
+ function switchTrainingMode(enabled){
+  try{
+   if(enabled)localStorage.setItem(trainingKey,mainChapterId);
+   else localStorage.removeItem(trainingKey);
+  }catch{
+   storage.textContent='Не удалось переключить режим. Проверьте доступ к хранилищу.';
+   return;
+  }
+  url.search=enabled?'?trainingTest=1':'';
+  url.hash='';
+  location.replace(url.href);
+ }
  function confirmReaderReset(trigger){
   const dialog=node('dialog',undefined,document.body,'reader-reset vp-stack');
   dialog.setAttribute('aria-labelledby','reset-title');
@@ -1102,6 +1125,10 @@ try{
     message.textContent='Не удалось сбросить тестовый прогресс. Проверьте доступ к хранилищу.';
     confirm.disabled=false;
     cancel.focus();
+    return;
+   }
+   if(publicTest){
+    switchTrainingMode(true);
     return;
    }
    url.search='?readerTest=1';
@@ -1146,7 +1173,7 @@ try{
  node("div",c.chapter.title+"  ·  "+(weekdays[ep.day-1]),a,"vp-kicker");
  node("h1",ep.title,a);
  const illustrations=c.assets.filter(asset=>asset.episodeId===ep.id&&
-   (asset.status==="ready"||(testing&&asset.status==="pending"&&asset.placeholder)));
+   (asset.status==="ready"||(localTest&&asset.status==="pending"&&asset.placeholder)));
  for(const [i,p] of ep.body.split("\n\n").entries()){
   const pivot=points.find(g=>g.ep===epId&&g.paragraph===i);
   if(pivot?.before){
@@ -1344,9 +1371,14 @@ try{
   }
   if(epId&&story.canRead(state.story,epId))button("Вернуться к чтению",()=>openEpisode(epId));
   node("p","Прогресс хранится на этом устройстве. Синхронизации и уведомлений пока нет.",view,"vp-meta");
+  if(!localTest){
+   node('p','Тестовый режим доступен всем. Прогресс хранится отдельно на этом устройстве.',view,'vp-meta');
+   if(!publicTest)button('Включить тестовый режим',()=>switchTrainingMode(true));
+  }
   if(testing&&!authorReview){
    const reset=button('Начать обучение заново',()=>confirmReaderReset(reset));
    reset.setAttribute('aria-haspopup','dialog');
+   if(publicTest)button('Выйти из тестового режима',()=>switchTrainingMode(false),view,quiet);
   }
   node("p","В пути · Локальная версия для проверки интерфейса",view,"vp-meta");
  }
@@ -1364,6 +1396,9 @@ try{
   view.querySelector('.edition-resume')?.focus({preventScroll:true});
  }
  save();
+ if(publicTest&&!storageBlocked&&!storageMessage){
+  try{localStorage.setItem(trainingKey,chapterId)}catch{}
+ }
  if(!testing&&!storageBlocked&&!storageMessage&&(!sceneLink||requested!==null)&&
     (requested===null||requested===chapterId)){
   try{localStorage.setItem(lastChapterKey,chapterId)}catch{}
